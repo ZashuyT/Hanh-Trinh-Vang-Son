@@ -2362,15 +2362,41 @@ class ProceduralModels {
         const instanceClone = (cachedProto && typeof cachedProto.clone === "function") ? cachedProto.clone(true) : cachedProto;
         if (instanceClone) group.add(instanceClone);
 
-        // Normalized "Fit-1-Hex" scale (~84% hex width r=1.30/1.55, balanced height ~1.44..1.51, below Ports & Monuments!)
+        // Vòng phát sáng mảnh sát mặt đất khi mỏ Sẵn Sàng (KHÔNG dùng PointLight, castShadow: false)
+        if (!ProceduralModels._resourceReadyRingGeo) {
+            ProceduralModels._resourceReadyRingGeo = new THREE.RingGeometry(0.90, 1.02, 24);
+            ProceduralModels._resourceReadyRingGeo.rotateX(-Math.PI / 2);
+        }
+        const readyRingColorByType = {
+            food: 0xfacc15, // Vàng lúa chín
+            wood: 0x4ade80, // Xanh lá lâm trường
+            iron: 0xbae6fd  // Xanh bạc quặng sắt
+        };
+        const ringMat = new THREE.MeshBasicMaterial({
+            color: readyRingColorByType[typeKey] || 0xfacc15,
+            transparent: true,
+            opacity: 0.55,
+            depthWrite: false,
+            side: THREE.DoubleSide
+        });
+        const readyRing = new THREE.Mesh(ProceduralModels._resourceReadyRingGeo, ringMat);
+        readyRing.position.y = 0.03;
+        readyRing.castShadow = false;
+        readyRing.receiveShadow = false;
+        readyRing.renderOrder = 6;
+        readyRing.userData = { isReadyGlowRing: true };
+        group.add(readyRing);
+
+        // Phóng to nổi bật khi Sẵn Sàng (nằm gọn trong hexRadius=1.55 và thấp hơn Thương Cảng & Di Tích)
         const scaleByType = {
-            food: { x: 1.36, y: 1.36, z: 1.36 },
-            wood: { x: 1.36, y: 1.28, z: 1.36 },
-            iron: { x: 1.36, y: 1.34, z: 1.36 }
+            food: { x: 1.58, y: 1.58, z: 1.58 },
+            wood: { x: 1.56, y: 1.48, z: 1.56 },
+            iron: { x: 1.58, y: 1.54, z: 1.58 }
         };
         const sc = scaleByType[typeKey] || scaleByType.food;
         group.scale.set(sc.x, sc.y, sc.z);
         group.userData.baseScale = sc;
+        group.userData.readyGlowRing = readyRing;
         return group;
     }
 

@@ -8,6 +8,1487 @@
 //   (All players see quizzes & Visual Memory Cards live; only active player can click A/B/C/D)
 // ============================================================================
 
+// ============================================================================
+// PHẦN 4A: PERSISTENT PLAYER PROFILE & KNOWLEDGE DEBT BANK (localStorage)
+// ============================================================================
+(function initPlayerProfileStore() {
+    const STORAGE_KEY = "tgj_player_profile_v1";
+    const LEGACY_NAME_KEY = "golden_player_name";
+    const MAX_MISSED_BANK = 40;
+
+    function createDefaultRegionStats() {
+        return {
+            0: { correct: 0, wrong: 0 },
+            1: { correct: 0, wrong: 0 },
+            2: { correct: 0, wrong: 0 },
+            3: { correct: 0, wrong: 0 },
+            4: { correct: 0, wrong: 0 },
+            5: { correct: 0, wrong: 0 }
+        };
+    }
+
+    function safeStorageGet(key) {
+        try {
+            return (typeof localStorage !== "undefined" && localStorage) ? localStorage.getItem(key) : null;
+        } catch (e) {
+            return null;
+        }
+    }
+
+    function safeStorageSet(key, val) {
+        try {
+            if (typeof localStorage !== "undefined" && localStorage) {
+                localStorage.setItem(key, val);
+                return true;
+            }
+        } catch (e) {}
+        return false;
+    }
+
+    function makeQuestionId(sourceType, q) {
+        const raw = `${String(sourceType || "mine").trim().toLowerCase()}|${String(q || "").trim().toLowerCase().replace(/\s+/g, " ")}`;
+        let hash = 2166136261;
+        for (let i = 0; i < raw.length; i++) {
+            hash ^= raw.charCodeAt(i);
+            hash = Math.imul(hash, 16777619);
+        }
+        return `q_${(hash >>> 0).toString(36)}_${raw.length}`;
+    }
+
+    function normalizeProfile(raw) {
+        const legacyName = (safeStorageGet(LEGACY_NAME_KEY) || "").trim();
+        const base = {
+            name: legacyName || "Thuyền Trưởng",
+            banner: { type: "preset", value: "preset_halong" },
+            regionStats: createDefaultRegionStats(),
+            missedBank: []
+        };
+        if (!raw || typeof raw !== "object") return base;
+
+        if (typeof raw.name === "string" && raw.name.trim()) {
+            base.name = raw.name.trim();
+        }
+        if (raw.banner && typeof raw.banner === "object" && (raw.banner.type === "preset" || raw.banner.type === "custom") && typeof raw.banner.value === "string" && raw.banner.value.trim()) {
+            base.banner = { type: raw.banner.type, value: raw.banner.value };
+        }
+        if (raw.regionStats && typeof raw.regionStats === "object") {
+            for (let r = 0; r <= 5; r++) {
+                const st = raw.regionStats[r];
+                if (st && typeof st === "object") {
+                    base.regionStats[r] = {
+                        correct: Math.max(0, Number(st.correct) || 0),
+                        wrong: Math.max(0, Number(st.wrong) || 0)
+                    };
+                }
+            }
+        }
+        if (Array.isArray(raw.missedBank)) {
+            base.missedBank = raw.missedBank
+                .filter(item => item && typeof item === "object" && typeof item.q === "string" && item.q.trim())
+                .slice(0, MAX_MISSED_BANK)
+                .map(item => ({
+                    id: item.id || makeQuestionId(item.sourceType, item.q),
+                    regionId: (item.regionId !== undefined && item.regionId !== null && !isNaN(Number(item.regionId))) ? Number(item.regionId) : null,
+                    sourceType: ["monument", "mine", "fdi", "storm"].includes(item.sourceType) ? item.sourceType : "mine",
+                    q: String(item.q),
+                    options: Array.isArray(item.options) ? item.options.slice(0, 4) : null,
+                    correct: (item.correct !== undefined && item.correct !== null && !isNaN(Number(item.correct))) ? Number(item.correct) : null,
+                    correctText: String(item.correctText || ""),
+                    explanation: String(item.explanation || ""),
+                    missedCount: Math.max(1, Number(item.missedCount) || 1),
+                    correctCount: Math.max(0, Number(item.correctCount) || 0),
+                    mastered: Boolean(item.mastered),
+                    lastMissedAt: Number(item.lastMissedAt) || Date.now()
+                }));
+        }
+        return base;
+    }
+
+    let cachedProfile = null;
+
+    const store = {
+        STORAGE_KEY,
+        MAX_MISSED_BANK,
+        makeQuestionId,
+        load() {
+            const rawStr = safeStorageGet(STORAGE_KEY);
+            let parsed = null;
+            if (rawStr) {
+                try { parsed = JSON.parse(rawStr); } catch (e) { parsed = null; }
+            }
+            cachedProfile = normalizeProfile(parsed);
+            return cachedProfile;
+        },
+        get() {
+            if (!cachedProfile) return this.load();
+            return cachedProfile;
+        },
+        save(nextProfile = null) {
+            if (nextProfile && typeof nextProfile === "object" && nextProfile !== cachedProfile) {
+                cachedProfile = normalizeProfile(nextProfile);
+            } else if (!cachedProfile) {
+                cachedProfile = this.load();
+            }
+            if (cachedProfile.missedBank.length > MAX_MISSED_BANK) {
+                cachedProfile.missedBank = cachedProfile.missedBank.slice(0, MAX_MISSED_BANK);
+            }
+            safeStorageSet(STORAGE_KEY, JSON.stringify(cachedProfile));
+            if (cachedProfile.name) {
+                safeStorageSet(LEGACY_NAME_KEY, cachedProfile.name);
+            }
+            return cachedProfile;
+        },
+        setName(name) {
+            const clean = String(name || "").trim();
+            if (!clean) return this.get();
+            const prof = this.get();
+            prof.name = clean;
+            this.save(prof);
+            const nameEl = (typeof document !== "undefined") ? document.getElementById("mm-captain-name") : null;
+            if (nameEl) nameEl.textContent = clean;
+            return prof;
+        },
+        setBanner(banner) {
+            if (!banner || (banner.type !== "preset" && banner.type !== "custom") || typeof banner.value !== "string") {
+                return this.get();
+            }
+            const prof = this.get();
+            prof.banner = { type: banner.type, value: banner.value };
+            this.save(prof);
+            return prof;
+        }
+    };
+
+    if (typeof window !== "undefined") {
+        window.PROFILE_BANNER_PRESETS = [
+            { id: "preset_sunset", label: "🌅 Hoàng Hôn Vàng Son", type: "gradient", css: "linear-gradient(135deg, #142B3B 0%, #244760 45%, #8f5c23 82%, #D9A441 100%)" },
+            { id: "preset_halong", label: "🏝️ Vịnh Hạ Long", type: "image", img: "assets/monuments/halong.jpg" },
+            { id: "preset_vanmieu", label: "🏛️ Văn Miếu – Hà Nội", type: "image", img: "assets/monuments/vanmieu.jpg" },
+            { id: "preset_hue", label: "🏯 Cố Đô Huế", type: "image", img: "assets/monuments/hue.jpg" },
+            { id: "preset_taynguyen", label: "⛰️ Đại Ngàn Tây Nguyên", type: "image", img: "assets/monuments/taynguyen.jpg" },
+            { id: "preset_saigon", label: "⚓ Bến Nhà Rồng – Sài Gòn", type: "image", img: "assets/monuments/bennharong.jpg" },
+            { id: "preset_mekong", label: "🛶 Chợ Nổi Cái Răng", type: "image", img: "assets/monuments/cairang.jpg" }
+        ];
+        window.PLAYER_PROFILE = store;
+        store.load();
+    }
+})();
+
+// ============================================================================
+// TUTORIAL CHI TIẾT — PHẦN 1: BỘ MÁY HỘP THOẠI TYPEWRITER & SPOTLIGHT UI
+// ============================================================================
+(function initTutorialUIModule() {
+    const TYPE_SPEED_MS = 34;
+    let mode = "hidden"; // "hidden" | "dialogue" | "action" | "praise"
+    let lines = [];
+    let lineIdx = 0;
+    let onDoneCb = null;
+    let focusTargetCb = null;
+    let exitHandlerCb = null;
+    let prevStepHandlerCb = null;
+    let reviewActionHandlerCb = null;
+    let canGoBackStep = false;
+    let lastFastForwardAt = 0;
+    let onTypingCompleteCb = null;
+    let praiseNextCb = null;
+    let typeTimer = null;
+    let isTyping = false;
+    let fullCurrentHtml = "";
+    let tokens = [];
+    let tokenCursor = 0;
+    let spotlightEl = null;
+    let wired = false;
+    let hudFocusSelector = null;
+    let hudFocusShape = "rounded";
+    let hudFocusLabel = "";
+    let hudFocusFadeTimer = null;
+    let chaptersList = [
+        { id: 1, title: "Chương 1/6: Làm Chủ Bản Đồ & Lái Tàu" },
+        { id: 2, title: "Chương 2/6: Đào Mỏ, Cẩm Nang & Cắm Cờ" },
+        { id: 3, title: "Chương 3/6: Đơn Hàng Mật & Thương Cảng" },
+        { id: 4, title: "Chương 4/6: Kiểm Định Vận Đơn Tàu FDI" },
+        { id: 5, title: "Chương 5/6: Chinh Phục Di Tích & Kho 16 Ô" },
+        { id: 6, title: "Chương 6/6: Thực Chiến PvP & Tốt Nghiệp" }
+    ];
+    let currentChapterId = 1;
+    let completedChapters = new Set();
+    let onChapterJumpCb = null;
+
+    function renderChaptersMenu() {
+        if (typeof document === "undefined") return;
+        const menuEl = document.getElementById("tut-chapters-menu");
+        if (!menuEl) return;
+        menuEl.innerHTML = chaptersList.map(ch => {
+            const isActive = ch.id === currentChapterId;
+            const isDone = completedChapters.has(ch.id);
+            const mark = isDone ? "✅" : (isActive ? "▶" : "○");
+            return `<button type="button" class="tut-chapter-item ${isActive ? 'is-active' : ''} ${isDone ? 'is-done' : ''}" data-tut-ch="${ch.id}">
+                <span>${ch.title}</span>
+                <span>${mark}</span>
+            </button>`;
+        }).join("");
+        menuEl.querySelectorAll("[data-tut-ch]").forEach(btn => {
+            btn.addEventListener("click", (e) => {
+                e.stopPropagation();
+                const chId = Number(btn.getAttribute("data-tut-ch"));
+                menuEl.classList.add("hidden");
+                window.SFX && window.SFX.playClick && window.SFX.playClick();
+                if (typeof onChapterJumpCb === "function" && !isNaN(chId)) {
+                    onChapterJumpCb(chId);
+                }
+            });
+        });
+    }
+
+    function updateHudFocusPosition() {
+        if (!hudFocusSelector || typeof document === "undefined" || typeof document.querySelectorAll !== "function") return;
+        const dimEl = document.getElementById("tut-dim-spotlight");
+        const ringEl = document.getElementById("tut-cutout-ring");
+        const lblEl = document.getElementById("tut-cutout-label");
+        const overlayEl = document.getElementById("tut-dialogue-overlay");
+        if (!dimEl || !ringEl) return;
+
+        let nodes = [];
+        try { nodes = Array.from(document.querySelectorAll(hudFocusSelector)); } catch (e) { nodes = []; }
+        let minL = Infinity, minT = Infinity, maxR = -Infinity, maxB = -Infinity;
+        nodes.forEach(el => {
+            if (!el || typeof el.getBoundingClientRect !== "function") return;
+            const r = el.getBoundingClientRect();
+            if (r.width <= 0 && r.height <= 0) return;
+            if (r.left < minL) minL = r.left;
+            if (r.top < minT) minT = r.top;
+            if (r.right > maxR) maxR = r.right;
+            if (r.bottom > maxB) maxB = r.bottom;
+        });
+        if (!isFinite(minL) || !isFinite(minT) || maxR <= minL || maxB <= minT) return;
+        const rect = { left: minL, top: minT, right: maxR, bottom: maxB, width: maxR - minL, height: maxB - minT };
+
+        // Nếu phần tử đích nằm trong khung cuộn .modal-card và đang bị cuộn khuất -> tự ẩn vòng sáng, hiện lại khi cuộn thấy
+        const firstEl = nodes[0];
+        const modalCard = (firstEl && typeof firstEl.closest === "function") ? firstEl.closest(".modal-card") : null;
+        if (modalCard && typeof modalCard.getBoundingClientRect === "function") {
+            const cardRect = modalCard.getBoundingClientRect();
+            const isOutOfModalView = (rect.bottom < cardRect.top + 6 || rect.top > cardRect.bottom - 6);
+            if (isOutOfModalView) {
+                dimEl.classList.add("hidden");
+                return;
+            }
+            dimEl.classList.remove("hidden", "is-fading");
+        }
+
+        const pad = 8;
+        const vw = (typeof window !== "undefined" && window.innerWidth) ? window.innerWidth : 1280;
+        const vh = (typeof window !== "undefined" && window.innerHeight) ? window.innerHeight : 720;
+
+        const left = Math.max(4, rect.left - pad);
+        const top = Math.max(4, rect.top - pad);
+        const width = Math.min(vw - left - 4, rect.width + pad * 2);
+        const height = Math.min(vh - top - 4, rect.height + pad * 2);
+
+        ringEl.style.left = `${left}px`;
+        ringEl.style.top = `${top}px`;
+        ringEl.style.width = `${width}px`;
+        ringEl.style.height = `${height}px`;
+        ringEl.classList.toggle("shape-circle", hudFocusShape === "circle");
+
+        if (lblEl) {
+            if (hudFocusLabel) {
+                lblEl.textContent = hudFocusLabel;
+                lblEl.classList.remove("hidden", "pos-top", "pos-bottom", "pos-left", "pos-right");
+                // Tự động chọn hướng nhãn để không bị cắt khỏi mép màn hình
+                if (top > 56) {
+                    lblEl.classList.add("pos-top");
+                } else if (vh - (top + height) > 56) {
+                    lblEl.classList.add("pos-bottom");
+                } else if (left > 190) {
+                    lblEl.classList.add("pos-left");
+                } else {
+                    lblEl.classList.add("pos-right");
+                }
+            } else {
+                lblEl.classList.add("hidden");
+            }
+        }
+
+        // Tự động dời hộp thoại lên trên nếu phần tử HUD khoanh tròn nằm ở nửa dưới màn hình
+        if (overlayEl) {
+            const isBottomTarget = (rect.bottom > vh * 0.52);
+            overlayEl.classList.toggle("avoid-bottom", isBottomTarget);
+        }
+    }
+
+    function tokenizeHtml(htmlStr) {
+        const str = String(htmlStr || "");
+        const out = [];
+        let i = 0;
+        while (i < str.length) {
+            if (str[i] === "<") {
+                const end = str.indexOf(">", i);
+                if (end !== -1) {
+                    out.push({ type: "tag", value: str.slice(i, end + 1) });
+                    i = end + 1;
+                    continue;
+                }
+            }
+            if (str[i] === "&") {
+                const semi = str.indexOf(";", i);
+                if (semi !== -1 && semi - i <= 8) {
+                    out.push({ type: "char", value: str.slice(i, semi + 1) });
+                    i = semi + 1;
+                    continue;
+                }
+            }
+            out.push({ type: "char", value: str[i] });
+            i++;
+        }
+        return out;
+    }
+
+    function buildPartialHtml(toks, count) {
+        let html = "";
+        const openStack = [];
+        for (let i = 0; i < count && i < toks.length; i++) {
+            const t = toks[i];
+            html += t.value;
+            if (t.type === "tag") {
+                const mClose = /^<\/\s*([a-z0-9]+)/i.exec(t.value);
+                const mOpen = /^<\s*([a-z0-9]+)(?:\s|>)/i.exec(t.value);
+                if (mClose) {
+                    const tagName = mClose[1].toLowerCase();
+                    for (let k = openStack.length - 1; k >= 0; k--) {
+                        if (openStack[k] === tagName) {
+                            openStack.splice(k, 1);
+                            break;
+                        }
+                    }
+                } else if (mOpen && !/\/>$/.test(t.value)) {
+                    const tagName = mOpen[1].toLowerCase();
+                    if (tagName !== "br" && tagName !== "img" && tagName !== "hr") {
+                        openStack.push(tagName);
+                    }
+                }
+            }
+        }
+        for (let k = openStack.length - 1; k >= 0; k--) {
+            html += `</${openStack[k]}>`;
+        }
+        return html;
+    }
+
+    function stopTypeTimer() {
+        if (typeTimer) {
+            clearInterval(typeTimer);
+            typeTimer = null;
+        }
+        isTyping = false;
+        const portrait = (typeof document !== "undefined") ? document.getElementById("tut-cat-portrait") : null;
+        const nextBtn = (typeof document !== "undefined") ? document.getElementById("tut-next-btn") : null;
+        if (portrait) portrait.classList.remove("is-typing");
+        if (nextBtn) nextBtn.classList.add("is-ready");
+    }
+
+    function finishCurrentLineImmediately(fireCompleteCb = true) {
+        stopTypeTimer();
+        const textEl = (typeof document !== "undefined") ? document.getElementById("tut-dialogue-text") : null;
+        if (textEl) textEl.innerHTML = fullCurrentHtml;
+        tokenCursor = tokens.length;
+        if (fireCompleteCb && typeof onTypingCompleteCb === "function") {
+            const cb = onTypingCompleteCb;
+            onTypingCompleteCb = null;
+            cb();
+        }
+    }
+
+    function startTypingHtml(htmlStr, onComplete = null) {
+        stopTypeTimer();
+        onTypingCompleteCb = typeof onComplete === "function" ? onComplete : null;
+        fullCurrentHtml = String(htmlStr || "");
+        tokens = tokenizeHtml(fullCurrentHtml);
+        tokenCursor = 0;
+
+        const textEl = (typeof document !== "undefined") ? document.getElementById("tut-dialogue-text") : null;
+        const portrait = (typeof document !== "undefined") ? document.getElementById("tut-cat-portrait") : null;
+        const nextBtn = (typeof document !== "undefined") ? document.getElementById("tut-next-btn") : null;
+
+        if (!textEl) {
+            if (typeof onTypingCompleteCb === "function") {
+                const cb = onTypingCompleteCb;
+                onTypingCompleteCb = null;
+                cb();
+            }
+            return;
+        }
+        textEl.innerHTML = "";
+        if (tokens.length === 0) {
+            if (nextBtn) nextBtn.classList.add("is-ready");
+            if (typeof onTypingCompleteCb === "function") {
+                const cb = onTypingCompleteCb;
+                onTypingCompleteCb = null;
+                cb();
+            }
+            return;
+        }
+
+        isTyping = true;
+        if (portrait) portrait.classList.add("is-typing");
+        if (nextBtn) nextBtn.classList.remove("is-ready");
+
+        typeTimer = setInterval(() => {
+            // Tiến 1 ký tự hiển thị mỗi nhịp ~34ms (gộp luôn các thẻ HTML đi kèm để không bao giờ lộ thẻ)
+            while (tokenCursor < tokens.length && tokens[tokenCursor].type === "tag") {
+                tokenCursor++;
+            }
+            if (tokenCursor < tokens.length) {
+                tokenCursor++;
+            }
+            while (tokenCursor < tokens.length && tokens[tokenCursor].type === "tag") {
+                tokenCursor++;
+            }
+
+            if (tokenCursor >= tokens.length) {
+                finishCurrentLineImmediately(true);
+            } else {
+                textEl.innerHTML = buildPartialHtml(tokens, tokenCursor);
+            }
+        }, TYPE_SPEED_MS);
+    }
+
+    function updatePrevButtonVisibility() {
+        if (typeof document === "undefined") return;
+        const prevBtn = document.getElementById("tut-prev-btn");
+        if (!prevBtn) return;
+        const showPrev = (mode === "dialogue") && (lineIdx > 0 || canGoBackStep);
+        prevBtn.classList.toggle("hidden", !showPrev);
+    }
+
+    function setPortraitSpeaking(speaking) {
+        if (typeof document === "undefined") return;
+        const portrait = document.getElementById("tut-cat-portrait");
+        if (portrait) portrait.classList.toggle("is-speaking", Boolean(speaking));
+    }
+
+    function stopTutorialVoice() {
+        setPortraitSpeaking(false);
+        if (typeof window !== "undefined" && window.BeCatVoice && typeof window.BeCatVoice.stop === "function") {
+            window.BeCatVoice.stop();
+        }
+    }
+
+    function speakTutorialLine(htmlStr, onVoiceDone = null) {
+        setPortraitSpeaking(false);
+        const v = (typeof window !== "undefined") ? window.BeCatVoice : null;
+        if (!v || !v.isEnabled()) {
+            if (typeof onVoiceDone === "function") onVoiceDone();
+            return false;
+        }
+        // Gỡ nút "Bỏ qua bước này" nếu có trong thanh Action Task trước khi đọc
+        const cleaned = String(htmlStr || "").replace(/<button\b[^>]*>[\s\S]*?<\/button>/gi, "");
+        return v.speak(cleaned, {
+            onSegmentStart: () => setPortraitSpeaking(true),
+            onComplete: () => {
+                setPortraitSpeaking(false);
+                if (typeof onVoiceDone === "function") onVoiceDone();
+            }
+        });
+    }
+
+    function syncTutorialVoiceBtn() {
+        if (typeof document === "undefined") return;
+        const btn = document.getElementById("tut-voice-btn");
+        if (!btn) return;
+        const v = (typeof window !== "undefined") ? window.BeCatVoice : null;
+        const on = Boolean(v && v.isEnabled());
+        btn.textContent = on ? "🔊" : "🔇";
+        btn.classList.toggle("is-muted", !on);
+        btn.title = on ? "Giọng Bé Cát: ĐANG BẬT (bấm để tắt)" : "Giọng Bé Cát: ĐANG TẮT (bấm để bật)";
+    }
+
+    function advanceDialogue() {
+        if (mode === "praise") {
+            if (isTyping) {
+                finishCurrentLineImmediately(true);
+                lastFastForwardAt = Date.now();
+                return;
+            }
+            if (Date.now() - lastFastForwardAt < 300) return;
+            stopTutorialVoice();
+            window.SFX && window.SFX.playClick && window.SFX.playClick();
+            const cb = praiseNextCb;
+            praiseNextCb = null;
+            if (typeof cb === "function") cb();
+            return;
+        }
+        if (mode !== "dialogue") return;
+        if (isTyping) {
+            finishCurrentLineImmediately(true);
+            lastFastForwardAt = Date.now();
+            return;
+        }
+        // Chống bấm đôi Space / click quá tay ngay sau khi vừa fast-forward chữ (khóa 300ms)
+        if (Date.now() - lastFastForwardAt < 300) return;
+        stopTutorialVoice();
+        window.SFX && window.SFX.playClick && window.SFX.playClick();
+        lineIdx++;
+        if (lineIdx < lines.length) {
+            startTypingHtml(lines[lineIdx]);
+            speakTutorialLine(lines[lineIdx]);
+            updatePrevButtonVisibility();
+        } else {
+            const cb = onDoneCb;
+            onDoneCb = null;
+            if (typeof cb === "function") cb();
+        }
+    }
+
+    function retreatDialogue() {
+        if (mode !== "dialogue") return;
+        stopTutorialVoice();
+        window.SFX && window.SFX.playClick && window.SFX.playClick();
+        if (lineIdx > 0) {
+            lineIdx--;
+            lastFastForwardAt = 0;
+            startTypingHtml(lines[lineIdx]);
+            speakTutorialLine(lines[lineIdx]);
+            updatePrevButtonVisibility();
+        } else if (canGoBackStep && typeof prevStepHandlerCb === "function") {
+            prevStepHandlerCb();
+        }
+    }
+
+    function ensureWired() {
+        if (wired || typeof document === "undefined") return;
+        wired = true;
+
+        const card = document.getElementById("tut-dialogue-card");
+        const nextBtn = document.getElementById("tut-next-btn");
+        const prevBtn = document.getElementById("tut-prev-btn");
+        const reviewBtn = document.getElementById("tut-review-btn");
+        const exitBtn = document.getElementById("tut-exit-btn");
+        const focusBtn = document.getElementById("tut-focus-btn");
+        const voiceBtn = document.getElementById("tut-voice-btn");
+        const chBtn = document.getElementById("tut-chapters-btn");
+        const chMenu = document.getElementById("tut-chapters-menu");
+
+        if (voiceBtn) {
+            syncTutorialVoiceBtn();
+            voiceBtn.addEventListener("click", (e) => {
+                e.stopPropagation();
+                window.SFX && window.SFX.playClick && window.SFX.playClick();
+                const v = (typeof window !== "undefined") ? window.BeCatVoice : null;
+                if (v && typeof v.setEnabled === "function") {
+                    const next = !v.isEnabled();
+                    v.setEnabled(next);
+                    if (!next) setPortraitSpeaking(false);
+                    syncTutorialVoiceBtn();
+                    if (window.GAME && typeof window.GAME.syncVoiceSettingsLabels === "function") {
+                        window.GAME.syncVoiceSettingsLabels();
+                    }
+                    if (window.GAME && typeof window.GAME.showToast === "function") {
+                        window.GAME.showToast(next ? "🐱 Đã BẬT giọng đọc Hoa Tiêu Bé Cát!" : "🔇 Đã TẮT giọng đọc Bé Cát.");
+                    }
+                }
+            });
+        }
+
+        if (chBtn && chMenu) {
+            chBtn.addEventListener("click", (e) => {
+                e.stopPropagation();
+                window.SFX && window.SFX.playClick && window.SFX.playClick();
+                renderChaptersMenu();
+                chMenu.classList.toggle("hidden");
+            });
+        }
+        if (typeof window !== "undefined" && typeof window.addEventListener === "function") {
+            window.addEventListener("resize", () => {
+                if (hudFocusSelector) updateHudFocusPosition();
+            });
+        }
+
+        if (card) {
+            card.addEventListener("click", (e) => {
+                if (e.target && e.target.closest && e.target.closest("button")) return;
+                if (mode === "dialogue") advanceDialogue();
+            });
+        }
+        if (nextBtn) {
+            nextBtn.addEventListener("click", (e) => {
+                e.stopPropagation();
+                advanceDialogue();
+            });
+        }
+        if (prevBtn) {
+            prevBtn.addEventListener("click", (e) => {
+                e.stopPropagation();
+                retreatDialogue();
+            });
+        }
+        if (reviewBtn) {
+            reviewBtn.addEventListener("click", (e) => {
+                e.stopPropagation();
+                stopTutorialVoice();
+                window.SFX && window.SFX.playClick && window.SFX.playClick();
+                if (typeof reviewActionHandlerCb === "function") {
+                    reviewActionHandlerCb();
+                } else if (typeof prevStepHandlerCb === "function") {
+                    prevStepHandlerCb();
+                }
+            });
+        }
+        if (focusBtn) {
+            focusBtn.addEventListener("click", (e) => {
+                e.stopPropagation();
+                window.SFX && window.SFX.playClick && window.SFX.playClick();
+                if (typeof focusTargetCb === "function") focusTargetCb();
+            });
+        }
+        if (exitBtn) {
+            exitBtn.addEventListener("click", (e) => {
+                e.stopPropagation();
+                stopTutorialVoice();
+                window.SFX && window.SFX.playClick && window.SFX.playClick();
+                if (typeof exitHandlerCb === "function") {
+                    exitHandlerCb();
+                } else {
+                    api.hideAll();
+                    if (window.GAME && window.GAME.world && typeof window.GAME.world.clearTutorialBeacon === "function") {
+                        window.GAME.world.clearTutorialBeacon();
+                    }
+                }
+            });
+        }
+
+        if (typeof document.addEventListener === "function") {
+            document.addEventListener("keydown", (e) => {
+                if (mode !== "dialogue" && mode !== "praise") return;
+                // Bỏ qua hoàn toàn sự kiện giữ đè phím để không skip nhầm
+                if (e.repeat) return;
+                const tag = (e.target && e.target.tagName) ? e.target.tagName.toUpperCase() : "";
+                if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return;
+                if (e.key === " " || e.key === "Enter") {
+                    e.preventDefault();
+                    advanceDialogue();
+                } else if (e.key === "Backspace" && mode === "dialogue") {
+                    e.preventDefault();
+                    retreatDialogue();
+                }
+            });
+        }
+    }
+
+    const api = {
+        setBackHandlers(opts = {}) {
+            if (typeof opts.canGoBack === "boolean") canGoBackStep = opts.canGoBack;
+            if (typeof opts.onPrevStep === "function" || opts.onPrevStep === null) prevStepHandlerCb = opts.onPrevStep;
+            if (typeof opts.onReview === "function" || opts.onReview === null) reviewActionHandlerCb = opts.onReview;
+            updatePrevButtonVisibility();
+        },
+
+        showDialogue(stepLabel = "", purposeTitle = "", linesArray = [], onDone = null) {
+            ensureWired();
+            const overlay = (typeof document !== "undefined") ? document.getElementById("tut-dialogue-overlay") : null;
+            if (!overlay) return;
+
+            mode = "dialogue";
+            lines = Array.isArray(linesArray) ? linesArray.filter(Boolean) : [String(linesArray || "")];
+            lineIdx = 0;
+            lastFastForwardAt = 0;
+            onDoneCb = typeof onDone === "function" ? onDone : null;
+            praiseNextCb = null;
+            focusTargetCb = null;
+
+            const stepEl = document.getElementById("tut-step-label");
+            const purposeEl = document.getElementById("tut-purpose-label");
+            const focusBtn = document.getElementById("tut-focus-btn");
+            const reviewBtn = document.getElementById("tut-review-btn");
+            const nextBtn = document.getElementById("tut-next-btn");
+            const keyHint = overlay.querySelector(".tut-key-hint");
+            const exitBtn = document.getElementById("tut-exit-btn");
+
+            if (stepEl) stepEl.textContent = stepLabel || "Hướng Dẫn";
+            if (purposeEl) purposeEl.textContent = purposeTitle || "";
+            if (focusBtn) focusBtn.classList.add("hidden");
+            if (reviewBtn) reviewBtn.classList.add("hidden");
+            if (nextBtn) nextBtn.classList.remove("hidden");
+            if (keyHint) keyHint.textContent = "Bấm khung / Space để tiếp • Backspace để quay lại";
+            if (exitBtn) exitBtn.textContent = "⏭️ Thoát Hướng Dẫn";
+
+            overlay.classList.remove("hidden", "mode-action", "mode-praise");
+            overlay.classList.add("mode-dialogue");
+
+            syncTutorialVoiceBtn();
+            updatePrevButtonVisibility();
+            startTypingHtml(lines[0] || "");
+            speakTutorialLine(lines[0] || "");
+        },
+
+        showActionTask(stepLabel = "", taskHtml = "", focusTargetFn = null) {
+            ensureWired();
+            const overlay = (typeof document !== "undefined") ? document.getElementById("tut-dialogue-overlay") : null;
+            if (!overlay) return;
+
+            mode = "action";
+            lines = [];
+            lineIdx = 0;
+            onDoneCb = null;
+            praiseNextCb = null;
+            focusTargetCb = typeof focusTargetFn === "function" ? focusTargetFn : null;
+
+            const stepEl = document.getElementById("tut-step-label");
+            const purposeEl = document.getElementById("tut-purpose-label");
+            const focusBtn = document.getElementById("tut-focus-btn");
+            const reviewBtn = document.getElementById("tut-review-btn");
+            const prevBtn = document.getElementById("tut-prev-btn");
+            const exitBtn = document.getElementById("tut-exit-btn");
+
+            if (stepEl) stepEl.textContent = stepLabel || "Thực Hành";
+            if (purposeEl) purposeEl.textContent = "";
+            if (focusBtn) focusBtn.classList.toggle("hidden", !focusTargetCb);
+            if (reviewBtn) reviewBtn.classList.toggle("hidden", typeof reviewActionHandlerCb !== "function" && typeof prevStepHandlerCb !== "function");
+            if (prevBtn) prevBtn.classList.add("hidden");
+            if (exitBtn) exitBtn.textContent = "⏭️ Thoát";
+
+            overlay.classList.remove("hidden", "mode-dialogue", "mode-praise");
+            overlay.classList.add("mode-action");
+
+            syncTutorialVoiceBtn();
+            startTypingHtml(taskHtml || "");
+            speakTutorialLine(taskHtml || "");
+        },
+
+        showPraise(stepLabel = "✅ Hoàn Thành!", praiseHtml = "", onTypingDone = null, onManualNext = null, onVoiceDone = null) {
+            ensureWired();
+            const overlay = (typeof document !== "undefined") ? document.getElementById("tut-dialogue-overlay") : null;
+            if (!overlay) return;
+
+            mode = "praise";
+            lines = [];
+            lineIdx = 0;
+            lastFastForwardAt = 0;
+            onDoneCb = null;
+            praiseNextCb = typeof onManualNext === "function" ? onManualNext : null;
+            focusTargetCb = null;
+
+            const stepEl = document.getElementById("tut-step-label");
+            const purposeEl = document.getElementById("tut-purpose-label");
+            const focusBtn = document.getElementById("tut-focus-btn");
+            const reviewBtn = document.getElementById("tut-review-btn");
+            const prevBtn = document.getElementById("tut-prev-btn");
+            const nextBtn = document.getElementById("tut-next-btn");
+            const keyHint = overlay.querySelector(".tut-key-hint");
+
+            if (stepEl) stepEl.textContent = stepLabel || "✅ Hoàn Thành!";
+            if (purposeEl) purposeEl.textContent = "";
+            if (focusBtn) focusBtn.classList.add("hidden");
+            if (reviewBtn) reviewBtn.classList.toggle("hidden", typeof reviewActionHandlerCb !== "function" && typeof prevStepHandlerCb !== "function");
+            if (prevBtn) prevBtn.classList.add("hidden");
+            // Ẩn nút Tiếp tục trong khi đang gõ chữ, chỉ hiện khi ký tự cuối cùng đã xuất hiện
+            if (nextBtn) nextBtn.classList.add("hidden");
+            if (keyHint) keyHint.textContent = "Hoa Tiêu Bé Cát đang khen...";
+
+            overlay.classList.remove("hidden", "mode-dialogue", "mode-action");
+            overlay.classList.add("mode-action", "mode-praise");
+
+            syncTutorialVoiceBtn();
+            startTypingHtml(praiseHtml || "", () => {
+                if (mode !== "praise") return;
+                if (nextBtn) {
+                    nextBtn.classList.remove("hidden");
+                    nextBtn.classList.add("is-ready");
+                }
+                if (keyHint) keyHint.textContent = "Đang tự động chuyển bước... hoặc bấm Tiếp tục ▶";
+                if (typeof onTypingDone === "function") onTypingDone();
+            });
+            speakTutorialLine(praiseHtml || "", onVoiceDone);
+        },
+
+        syncVoiceBtn: syncTutorialVoiceBtn,
+
+        setSpotlight(cssSelector, hintText = "👇 Bấm vào đây") {
+            this.clearSpotlight();
+            if (!cssSelector || typeof document === "undefined" || typeof document.querySelector !== "function") return null;
+            try {
+                const el = document.querySelector(cssSelector);
+                if (!el) return null;
+                el.classList.add("tut-spotlight");
+                if (hintText && typeof el.setAttribute === "function") {
+                    el.setAttribute("data-tut-hint", hintText);
+                }
+                spotlightEl = el;
+                return el;
+            } catch (e) {
+                return null;
+            }
+        },
+
+        clearSpotlight() {
+            if (spotlightEl) {
+                try {
+                    spotlightEl.classList.remove("tut-spotlight");
+                    if (typeof spotlightEl.removeAttribute === "function") {
+                        spotlightEl.removeAttribute("data-tut-hint");
+                    }
+                } catch (e) {}
+                spotlightEl = null;
+            }
+            if (typeof document !== "undefined" && typeof document.querySelectorAll === "function") {
+                try {
+                    document.querySelectorAll(".tut-spotlight").forEach(el => {
+                        el.classList.remove("tut-spotlight");
+                        if (typeof el.removeAttribute === "function") el.removeAttribute("data-tut-hint");
+                    });
+                } catch (e) {}
+            }
+        },
+
+        focusHudRegion(cssSelector, shape = "rounded", labelText = "") {
+            ensureWired();
+            if (!cssSelector || typeof document === "undefined") return false;
+            clearTimeout(hudFocusFadeTimer);
+            hudFocusSelector = cssSelector;
+            hudFocusShape = shape === "circle" ? "circle" : "rounded";
+            hudFocusLabel = String(labelText || "");
+
+            const dimEl = document.getElementById("tut-dim-spotlight");
+            if (dimEl) {
+                dimEl.classList.remove("hidden", "is-fading");
+            }
+            updateHudFocusPosition();
+            return true;
+        },
+
+        repositionHudFocus() {
+            if (hudFocusSelector) updateHudFocusPosition();
+        },
+
+        clearHudFocus() {
+            hudFocusSelector = null;
+            hudFocusLabel = "";
+            const dimEl = (typeof document !== "undefined") ? document.getElementById("tut-dim-spotlight") : null;
+            const overlayEl = (typeof document !== "undefined") ? document.getElementById("tut-dialogue-overlay") : null;
+            if (overlayEl) overlayEl.classList.remove("avoid-bottom", "tut-port-compact");
+            if (dimEl && !dimEl.classList.contains("hidden")) {
+                dimEl.classList.add("is-fading");
+                clearTimeout(hudFocusFadeTimer);
+                hudFocusFadeTimer = setTimeout(() => {
+                    if (!hudFocusSelector && dimEl) {
+                        dimEl.classList.add("hidden");
+                        dimEl.classList.remove("is-fading");
+                    }
+                }, 280);
+            }
+        },
+
+        setChaptersConfig(list, onJump) {
+            if (Array.isArray(list) && list.length > 0) chaptersList = list;
+            onChapterJumpCb = typeof onJump === "function" ? onJump : null;
+            renderChaptersMenu();
+        },
+
+        setCurrentChapter(chId, doneIds = null) {
+            currentChapterId = Number(chId) || 1;
+            if (doneIds instanceof Set) {
+                completedChapters = new Set(doneIds);
+            } else if (Array.isArray(doneIds)) {
+                completedChapters = new Set(doneIds);
+            }
+            renderChaptersMenu();
+        },
+
+        setExitHandler(fn) {
+            exitHandlerCb = typeof fn === "function" ? fn : null;
+        },
+
+        advance: advanceDialogue,
+        isTypingNow() { return isTyping; },
+        getMode() { return mode; },
+        _tokenizeHtml: tokenizeHtml,
+        _buildPartialHtml: buildPartialHtml,
+
+        hideAll() {
+            stopTypeTimer();
+            stopTutorialVoice();
+            this.clearSpotlight();
+            this.clearHudFocus();
+            mode = "hidden";
+            lines = [];
+            lineIdx = 0;
+            onDoneCb = null;
+            focusTargetCb = null;
+            const overlay = (typeof document !== "undefined") ? document.getElementById("tut-dialogue-overlay") : null;
+            const chMenu = (typeof document !== "undefined") ? document.getElementById("tut-chapters-menu") : null;
+            if (chMenu) chMenu.classList.add("hidden");
+            if (overlay) {
+                overlay.classList.add("hidden");
+                overlay.classList.remove("mode-dialogue", "mode-action", "avoid-bottom");
+            }
+        }
+    };
+
+    if (typeof window !== "undefined") {
+        window.TutorialUI = api;
+    }
+})();
+
+// ============================================================================
+// PHẦN 2A+2C: HỆ THỐNG GIỌNG ĐỌC AI BÉ CÁT (GOOGLE VIETNAMESE TTS QUA /api/tts)
+// ============================================================================
+(function initBeCatVoiceModule() {
+    const STORAGE_AUTO = "tgj_voice_auto";
+    const STORAGE_RATE = "tgj_voice_rate";
+    const STORAGE_TONE = "tgj_voice_tone";
+
+    const DEFAULT_RATE = 1.0;
+    const CLIENT_CACHE_MAX = 150;
+
+    let voicesCache = [];
+    let playToken = 0;
+    let isSpeaking = false;
+    let activeAudio = null;
+    let activeAbortController = null;
+    let activeUtterance = null;
+    const clientAudioCache = new Map(); // key: `${tone}:${text}` -> { blobUrl, engine }
+
+    function isAudioSupported() {
+        return typeof window !== "undefined" && typeof window.Audio !== "undefined" && typeof fetch === "function";
+    }
+
+    function isSpeechSynthSupported() {
+        return typeof window !== "undefined" &&
+            typeof window.speechSynthesis !== "undefined" &&
+            window.speechSynthesis !== null &&
+            typeof window.SpeechSynthesisUtterance !== "undefined";
+    }
+
+    function isSupported() {
+        return isAudioSupported() || isSpeechSynthSupported();
+    }
+
+    function safeGet(key) {
+        try { return (typeof localStorage !== "undefined" && localStorage) ? localStorage.getItem(key) : null; } catch (e) { return null; }
+    }
+
+    function safeSet(key, val) {
+        try { if (typeof localStorage !== "undefined" && localStorage) localStorage.setItem(key, String(val)); } catch (e) {}
+    }
+
+    let autoEnabled = (() => {
+        const raw = safeGet(STORAGE_AUTO);
+        if (raw === null) return isSupported();
+        return raw === "1" || raw === "true";
+    })();
+
+    let speechRate = (() => {
+        const n = parseFloat(safeGet(STORAGE_RATE));
+        return (!isNaN(n) && n >= 0.85 && n <= 1.25) ? n : DEFAULT_RATE;
+    })();
+
+    let voiceTone = (() => {
+        const raw = safeGet(STORAGE_TONE);
+        return (raw === "becat" || raw === "standard" || raw === "becat_cute") ? raw : "becat_cute";
+    })();
+    let lastEngine = "";
+
+    function updateEngineStatusUI(engineName) {
+        if (engineName) lastEngine = engineName;
+        if (typeof document === "undefined") return;
+        const el = document.getElementById("voice-engine-status");
+        if (!el) return;
+        if (lastEngine === "edge-neural-namminh") {
+            el.innerHTML = `<span style="color:#86efac">✅ Đang dùng: <strong>AI Tiếng Việt NamMinh Neural</strong></span>`;
+        } else if (lastEngine === "google-cloud-neural2") {
+            el.innerHTML = `<span style="color:#86efac">✅ Đang dùng: <strong>Google Cloud Neural2 Tiếng Việt</strong></span>`;
+        } else if (lastEngine === "google-translate-vi") {
+            el.innerHTML = `<span style="color:#fde68a">⚠️ Đang chạy dự phòng <strong>Google TTS Tiếng Việt</strong></span>`;
+        } else if (lastEngine === "browser-vi") {
+            el.innerHTML = `<span style="color:#fde68a">⚠️ Đang chạy dự phòng giọng <strong>vi-VN trình duyệt</strong></span>`;
+        } else {
+            el.innerHTML = `<span style="color:#cbd5e1">🎙️ Bấm <strong>Nghe thử</strong> để kiểm tra giọng AI Tiếng Việt NamMinh Neural</span>`;
+        }
+    }
+
+    function refreshVoices() {
+        if (!isSpeechSynthSupported()) return [];
+        try {
+            const list = window.speechSynthesis.getVoices() || [];
+            if (list.length > 0) voicesCache = list;
+        } catch (e) {}
+        return voicesCache;
+    }
+
+    if (typeof window !== "undefined") {
+        if (isSpeechSynthSupported()) {
+            refreshVoices();
+            try {
+                if (typeof window.speechSynthesis.addEventListener === "function") {
+                    window.speechSynthesis.addEventListener("voiceschanged", refreshVoices);
+                } else {
+                    window.speechSynthesis.onvoiceschanged = refreshVoices;
+                }
+            } catch (e) {}
+        }
+        try {
+            window.addEventListener("beforeunload", () => stop());
+        } catch (e) {}
+    }
+
+    // CHỈ trả về giọng tiếng Việt thực thụ (tuyệt đối không lấy giọng tiếng Anh en-US / David / Zira)
+    function getStrictVietnameseVoices() {
+        return refreshVoices().filter(v => {
+            if (!v || !v.lang) return false;
+            return String(v.lang).toLowerCase().startsWith("vi");
+        });
+    }
+
+    function normalizeSpeechText(rawHtmlOrText) {
+        let text = String(rawHtmlOrText || "");
+        if (!text.trim()) return "";
+
+        // 1. Gỡ thẻ HTML và giữ nhịp ngắt câu tự nhiên
+        text = text
+            .replace(/<br\s*\/?>/gi, ". ")
+            .replace(/<\/(p|div|li|h[1-6])>/gi, ". ")
+            .replace(/<[^>]+>/g, " ")
+            .replace(/&nbsp;/gi, " ")
+            .replace(/&amp;/gi, "&")
+            .replace(/&lt;/gi, "<")
+            .replace(/&gt;/gi, ">")
+            .replace(/&quot;/gi, '"')
+            .replace(/&#39;/gi, "'");
+
+        // 2. Từ điển giải nghĩa từ viết tắt & ký hiệu Địa lý / Game (cụm dài trước, giữ ranh giới từ tiếng Việt)
+        const wordBound = (pattern) => {
+            try {
+                return new RegExp(`(?<![\\p{L}\\p{N}_])(?:${pattern})(?![\\p{L}\\p{N}_])`, "giu");
+            } catch (e) {
+                return new RegExp(`(^|[^A-Za-z0-9_])(${pattern})(?=$|[^A-Za-z0-9_])`, "gi");
+            }
+        };
+
+        const directRules = [
+            [/(\d+)\s*⭐/g, "$1 điểm vinh quang"],
+            [/⭐/g, " điểm vinh quang "],
+            [/💰/g, " xu vàng "],
+            [/❤️|❤/g, " máu tàu "],
+            [/⚡\s*AP\b/gi, " điểm hành động ây pi "],
+            [/50\s*\/\s*50/g, "năm mươi năm mươi"],
+            [/\b5\/5\b/g, "5 trên 5"],
+            [/\b6\/6\b/g, "6 trên 6"],
+            [/\b0\/12\b/g, "0 trên 12"],
+            [/\b0\/15\b/g, "0 trên 15"],
+            [/km²|km2/gi, "ki lô mét vuông"],
+            [/°\s*C/gi, "độ Xê"],
+            [/T9\s*[–-]\s*T12/gi, "tháng 9 đến tháng 12"],
+            [/TD\s*&\s*MN\s*Bắc\s*Bộ/gi, "Trung du và miền núi Bắc Bộ"],
+            [/BTB\s*&\s*DH\s*Miền\s*Trung/gi, "Bắc Trung Bộ và Duyên hải miền Trung"],
+            [/MN\s*Bắc\s*Bộ/gi, "Trung du và miền núi Bắc Bộ"],
+            [/TP\.?\s*HCM/gi, "Thành phố Hồ Chí Minh"],
+            [/QL\s*19\b/gi, "Quốc lộ 19"],
+            [/QL\s*1A\b/gi, "Quốc lộ 1 ây"],
+            // Chuyển toàn bộ ký tự & còn lại giữa các từ thành " và " (tránh vỡ SSML & đọc mượt tự nhiên)
+            [/\s*&\s*/g, " và "]
+        ];
+        for (const [re, rep] of directRules) {
+            text = text.replace(re, rep);
+        }
+
+        // 2B. Dịch viết tắt Địa lý 12 trước, sau đó áp dụng từ điển phát âm chuẩn tiếng Anh cho NamMinhNeural
+        const boundedRules = [
+            ["ĐBSCL", "Đồng bằng sông Cửu Long"],
+            ["ĐBSH", "Đồng bằng sông Hồng"],
+            ["DHNTB", "Duyên hải Nam Trung Bộ"],
+            ["BTB", "Bắc Trung Bộ"],
+            ["ĐNB", "Đông Nam Bộ"],
+            ["QL", "Quốc lộ"],
+            ["KCN", "khu công nghiệp"],
+            ["KTTĐ", "kinh tế trọng điểm"],
+            ["THPT", "trung học phổ thông"],
+            ["K1", "Chìa khóa cấp 1"],
+            ["K2", "Chìa khóa cấp 2"],
+            ["K3", "Chìa khóa cấp 3"],
+            // Định dạng 2D / 3D & Phím tổ hợp
+            ["3D", "ba đi"],
+            ["2D", "hai đi"],
+            ["WASD", "đắp liu, ây, ét, đi"],
+            ["W\\s+A\\s+S\\s+D", "đắp liu, ây, ét, đi"],
+            ["Backspace", "bách xờ pây"],
+            ["Space", "xờ pây"],
+            ["Enter", "en tơ"],
+            ["Shift", "síp"],
+            ["Ctrl", "cân trôn"],
+            ["Esc", "ét kếp"],
+            // Từ viết tắt & thuật ngữ tiếng Anh trong game (giữ chuẩn âm tiếng Anh bằng giọng NamMinh)
+            ["Zoom", "zum"],
+            ["Reset", "ri xét"],
+            ["Rank", "reng"],
+            ["Sandbox", "xen bóc"],
+            ["PvP", "pi vi pi"],
+            ["P2P", "pi tu pi"],
+            ["FDI", "ép đi ai"],
+            ["GRDP", "gi a đi pi"],
+            ["GDP", "gi đi pi"],
+            ["AP", "ây pi"],
+            ["HP", "ết pi"],
+            ["HUD", "ết diu đi"],
+            ["AI", "ây ai"],
+            ["Key", "ki"],
+            ["Bot", "bót"],
+            ["Quiz", "quít"],
+            ["FlashCard", "phờ lát các"],
+            ["Tutorial", "tiu to ri ồ"],
+            ["Online", "on lai"],
+            ["Click", "cờ lích"],
+            ["Atlat", "át lát"],
+            ["UNESCO", "diu nét cô"],
+            ["Karst", "các xtơ"]
+        ];
+        for (const [pat, rep] of boundedRules) {
+            const re = wordBound(pat);
+            text = text.replace(re, rep);
+        }
+
+        // 2C. Bảng chữ cái tiếng Anh (chỉ áp dụng đúng ngữ cảnh chữ cái: sau "phím", mã "1A/1B/1C/1D", và "Phương án A/B/C/D")
+        const EN_ALPHA = {
+            A: "ây", B: "bi", C: "xi", D: "đi", E: "i", F: "ép", G: "gi", H: "ết",
+            I: "ai", J: "dây", K: "kây", L: "eo", M: "em", N: "en", O: "âu", P: "pi",
+            Q: "kiu", R: "a", S: "ét", T: "ti", U: "diu", V: "vi", W: "đắp liu",
+            X: "ếch", Y: "oai", Z: "di"
+        };
+        const toEnLetter = (ch) => EN_ALPHA[String(ch || "").toUpperCase()] || ch;
+        // (1) Sau chữ "phím" (ví dụ: phím L -> phím eo, phím W -> phím đắp liu)
+        text = text.replace(/\b(phím)\s+([A-Z])\b/gi, (_, p, ch) => `${p} ${toEnLetter(ch)}`);
+        // (2) Mã bước số + chữ cái hoa (ví dụ: Bước 1A -> Bước 1 ây, 1B -> 1 bi, 2C -> 2 xi)
+        try {
+            text = text.replace(/(?<![\p{L}])(\d+)([A-Z])(?![\p{L}\p{N}])/gu, (_, num, ch) => `${num} ${toEnLetter(ch)}`);
+        } catch (e) {
+            text = text.replace(/\b(\d+)([A-Z])\b/g, (_, num, ch) => `${num} ${toEnLetter(ch)}`);
+        }
+        // (3) Nhãn đáp án Quiz (Phương án A/B/C/D -> Phương án ây/bi/xi/đi)
+        text = text.replace(/\b(Phương\s+án)\s+([A-Z])\b/gi, (_, lbl, ch) => `${lbl} ${toEnLetter(ch)}`);
+
+        // 3. Thay gạch nối dài / bullet thành dấu phẩy nghỉ nhịp, xóa emoji trang trí còn lại
+        text = text.replace(/\s*[—–•→➔]\s*/g, ", ");
+        try {
+            text = text.replace(/[\p{Extended_Pictographic}\uFE0F\u200D]/gu, " ");
+        } catch (e) {}
+        text = text
+            .replace(/[◀▶▼▲✕✓✔✅❌⏳🔥💡🎯📌📍🧭🚩⛏🏛⚓🎉👇]/g, " ")
+            .replace(/\s*,\s*,+/g, ", ")
+            .replace(/\s*\.\s*\.+/g, ". ")
+            .replace(/\s+/g, " ")
+            .trim();
+
+        return text;
+    }
+
+    // Tách đoạn mượt tối đa 165 ký tự, tuyệt đối không cắt giữa từ
+    function splitIntoTtsChunks(normalizedText, maxLen = 165) {
+        if (!normalizedText) return [];
+        const rawSentences = normalizedText
+            .split(/(?<=[.!?\n])\s+/)
+            .map(s => s.trim())
+            .filter(Boolean);
+
+        const chunks = [];
+        const pushWordsSafe = (str) => {
+            const words = str.split(/\s+/).filter(Boolean);
+            let cur = "";
+            for (const w of words) {
+                if (!cur) cur = w;
+                else if ((cur.length + 1 + w.length) <= maxLen) cur += " " + w;
+                else {
+                    chunks.push(cur.trim());
+                    cur = w;
+                }
+            }
+            if (cur.trim()) chunks.push(cur.trim());
+        };
+
+        for (const sent of rawSentences) {
+            if (sent.length <= maxLen) {
+                chunks.push(sent);
+                continue;
+            }
+            const parts = sent.split(/(?<=[,;:])\s+/);
+            let buf = "";
+            for (const part of parts) {
+                if (part.length > maxLen) {
+                    if (buf.trim()) { chunks.push(buf.trim()); buf = ""; }
+                    pushWordsSafe(part);
+                } else if (!buf) {
+                    buf = part;
+                } else if ((buf.length + 1 + part.length) <= maxLen) {
+                    buf += " " + part;
+                } else {
+                    chunks.push(buf.trim());
+                    buf = part;
+                }
+            }
+            if (buf.trim()) chunks.push(buf.trim());
+        }
+        return chunks;
+    }
+
+    function getClientCachedAudio(cacheKey) {
+        if (!clientAudioCache.has(cacheKey)) return null;
+        const entry = clientAudioCache.get(cacheKey);
+        clientAudioCache.delete(cacheKey);
+        clientAudioCache.set(cacheKey, entry);
+        return entry;
+    }
+
+    function setClientCachedAudio(cacheKey, entry) {
+        if (clientAudioCache.has(cacheKey)) clientAudioCache.delete(cacheKey);
+        clientAudioCache.set(cacheKey, entry);
+        if (clientAudioCache.size > CLIENT_CACHE_MAX) {
+            const oldestKey = clientAudioCache.keys().next().value;
+            if (oldestKey !== undefined) {
+                const old = clientAudioCache.get(oldestKey);
+                if (old && old.blobUrl && typeof URL !== "undefined" && typeof URL.revokeObjectURL === "function") {
+                    try { URL.revokeObjectURL(old.blobUrl); } catch (e) {}
+                }
+                clientAudioCache.delete(oldestKey);
+            }
+        }
+    }
+
+    async function fetchTtsChunk(text, tone, signal) {
+        const cacheKey = `namminh_v2:${tone}:${text}`;
+        const cached = getClientCachedAudio(cacheKey);
+        if (cached) return cached;
+
+        const url = `/api/tts?text=${encodeURIComponent(text)}&tone=${encodeURIComponent(tone)}&v=namminh_v2`;
+        const resp = await fetch(url, { signal });
+        if (!resp.ok) throw new Error(`TTS HTTP ${resp.status}`);
+        const engine = resp.headers.get("X-TTS-Engine") || "google-translate-vi";
+        updateEngineStatusUI(engine);
+        const blob = await resp.blob();
+        if (!blob || blob.size < 64) throw new Error("Empty audio blob");
+        const blobUrl = URL.createObjectURL(blob);
+        const entry = { blobUrl, engine };
+        setClientCachedAudio(cacheKey, entry);
+        return entry;
+    }
+
+    function stop() {
+        playToken++;
+        isSpeaking = false;
+        if (activeAbortController) {
+            try { activeAbortController.abort(); } catch (e) {}
+            activeAbortController = null;
+        }
+        if (activeAudio) {
+            try {
+                activeAudio.onended = null;
+                activeAudio.onerror = null;
+                activeAudio.pause();
+                activeAudio.src = "";
+            } catch (e) {}
+            activeAudio = null;
+        }
+        activeUtterance = null;
+        if (isSpeechSynthSupported()) {
+            try { window.speechSynthesis.cancel(); } catch (e) {}
+        }
+        if (typeof document !== "undefined") {
+            const portrait = document.getElementById("tut-cat-portrait");
+            if (portrait && portrait.classList) portrait.classList.remove("is-speaking");
+        }
+    }
+
+    function playFallbackVietnameseSynth(text, myToken, useRate, onDone) {
+        // Cấm tuyệt đối rơi về giọng tiếng Anh (en-US / David / Zira); ưu tiên giọng nam NamMinh nếu có
+        const viVoices = getStrictVietnameseVoices();
+        if (!isSpeechSynthSupported() || viVoices.length === 0) {
+            onDone();
+            return;
+        }
+        const preferredVi = viVoices.find(v => /namminh/i.test(String(v.name || ""))) || viVoices[0];
+        updateEngineStatusUI("browser-vi");
+        const utt = new window.SpeechSynthesisUtterance(text);
+        utt.lang = preferredVi.lang || "vi-VN";
+        utt.voice = preferredVi;
+        utt.rate = Math.max(0.85, Math.min(1.25, useRate));
+        utt.pitch = voiceTone === "becat_cute" ? 1.18 : (voiceTone === "becat" ? 1.08 : 1.0);
+        utt.onend = () => { if (myToken === playToken) onDone(); };
+        utt.onerror = () => { if (myToken === playToken) onDone(); };
+        activeUtterance = utt;
+        try {
+            window.speechSynthesis.speak(utt);
+        } catch (e) {
+            onDone();
+        }
+    }
+
+    function speakQueue(segments, options = {}) {
+        const force = Boolean(options && options.force);
+        if (!isSupported()) return false;
+        if (!force && !autoEnabled) return false;
+
+        stop();
+        const myToken = playToken;
+        const arr = Array.isArray(segments) ? segments : [segments];
+        const queue = [];
+
+        arr.forEach((rawSeg, segIdx) => {
+            const norm = normalizeSpeechText(rawSeg);
+            if (!norm) return;
+            const chunks = splitIntoTtsChunks(norm, 165);
+            chunks.forEach((txt, cIdx) => {
+                queue.push({ text: txt, segIdx, isFirstOfSeg: cIdx === 0 });
+            });
+        });
+
+        if (queue.length === 0) {
+            if (options && typeof options.onComplete === "function") options.onComplete();
+            return false;
+        }
+
+        const useTone = (options && options.tone) ? options.tone : voiceTone;
+        const useRate = (options && typeof options.rate === "number") ? options.rate : speechRate;
+        const abortCtrl = (typeof AbortController !== "undefined") ? new AbortController() : null;
+        activeAbortController = abortCtrl;
+        const signal = abortCtrl ? abortCtrl.signal : undefined;
+
+        const prefetchPromises = new Map();
+        const getChunkPromise = (idx) => {
+            if (idx < 0 || idx >= queue.length) return null;
+            if (!prefetchPromises.has(idx)) {
+                prefetchPromises.set(idx, fetchTtsChunk(queue[idx].text, useTone, signal).catch(() => null));
+            }
+            return prefetchPromises.get(idx);
+        };
+
+        let cursor = 0;
+        isSpeaking = true;
+
+        const finishAll = () => {
+            if (myToken !== playToken) return;
+            isSpeaking = false;
+            activeAudio = null;
+            activeAbortController = null;
+            if (options && typeof options.onComplete === "function") {
+                try { options.onComplete(); } catch (e) {}
+            }
+        };
+
+        const playNext = async () => {
+            if (myToken !== playToken) return;
+            if (cursor >= queue.length) {
+                finishAll();
+                return;
+            }
+            const idx = cursor++;
+            const item = queue[idx];
+
+            // Tải trước đoạn kế tiếp (Prefetch) ngay khi bắt đầu đoạn hiện tại
+            if (idx + 1 < queue.length && isAudioSupported()) {
+                getChunkPromise(idx + 1);
+            }
+
+            if (item.isFirstOfSeg && options && typeof options.onSegmentStart === "function") {
+                try { options.onSegmentStart(item.segIdx); } catch (e) {}
+            }
+
+            if (isAudioSupported()) {
+                const audioData = await getChunkPromise(idx);
+                if (myToken !== playToken) return;
+
+                if (audioData && audioData.blobUrl) {
+                    updateEngineStatusUI(audioData.engine);
+                    const audio = new window.Audio(audioData.blobUrl);
+                    activeAudio = audio;
+                    if (audioData.engine === "edge-neural-namminh" || audioData.engine === "google-cloud-neural2") {
+                        // Giữ nguyên độ tự nhiên gốc của giọng AI Neural
+                        audio.preservesPitch = true;
+                        audio.webkitPreservesPitch = true;
+                        audio.mozPreservesPitch = true;
+                        audio.playbackRate = Math.max(0.85, Math.min(1.25, useRate));
+                    } else if (useTone === "becat_cute" || useTone === "becat") {
+                        audio.preservesPitch = false;
+                        audio.webkitPreservesPitch = false;
+                        audio.mozPreservesPitch = false;
+                        audio.playbackRate = Math.min(1.18, Math.max(0.9, useRate * 1.06));
+                    } else {
+                        audio.preservesPitch = true;
+                        audio.webkitPreservesPitch = true;
+                        audio.mozPreservesPitch = true;
+                        audio.playbackRate = Math.max(0.85, Math.min(1.25, useRate));
+                    }
+
+                    audio.onended = () => {
+                        if (myToken !== playToken) return;
+                        playNext();
+                    };
+                    audio.onerror = () => {
+                        if (myToken !== playToken) return;
+                        playNext();
+                    };
+
+                    try {
+                        await audio.play();
+                        return;
+                    } catch (playErr) {
+                        if (myToken !== playToken) return;
+                        // Trình duyệt chặn autoplay -> kết thúc êm để không treo Tutorial
+                        finishAll();
+                        return;
+                    }
+                }
+            }
+
+            // Chỉ dùng dự phòng speechSynthesis nếu mất mạng VÀ máy có giọng vi thực thụ
+            playFallbackVietnameseSynth(item.text, myToken, useRate, () => playNext());
+        };
+
+        playNext();
+        return true;
+    }
+
+    const voiceApi = {
+        isSupported,
+        isEnabled() { return Boolean(autoEnabled && isSupported()); },
+        setEnabled(val) {
+            autoEnabled = Boolean(val);
+            safeSet(STORAGE_AUTO, autoEnabled ? "1" : "0");
+            if (!autoEnabled) stop();
+            return autoEnabled;
+        },
+        getRate() { return speechRate; },
+        setRate(val) {
+            const n = parseFloat(val);
+            if (!isNaN(n)) {
+                speechRate = Math.max(0.85, Math.min(1.25, Math.round(n * 100) / 100));
+                safeSet(STORAGE_RATE, speechRate);
+            }
+            return speechRate;
+        },
+        getTone() { return voiceTone; },
+        setTone(tone) {
+            voiceTone = (tone === "becat" || tone === "standard" || tone === "becat_cute") ? tone : "becat_cute";
+            safeSet(STORAGE_TONE, voiceTone);
+            return voiceTone;
+        },
+        getLastEngine() { return lastEngine; },
+        updateEngineStatusUI,
+        normalizeSpeechText,
+        splitIntoTtsChunks,
+        speakQueue,
+        speak(text, options = {}) {
+            return speakQueue([text], options);
+        },
+        speakSample() {
+            const sample = "Meo meo! Chào Thuyền Trưởng! Bé Cát sẽ cùng bạn khám phá ĐBSCL, ĐBSH và TD & MN Bắc Bộ để chinh phục 15 ⭐ Vinh Quang nhé!";
+            return speakQueue([sample], { force: true });
+        },
+        isSpeaking() { return isSpeaking; },
+        stop
+    };
+
+    if (typeof window !== "undefined") {
+        window.BeCatVoice = voiceApi;
+    }
+})();
+
 class GoldenJourneyGame {
     constructor() {
         this.players = [];
@@ -16,6 +1497,21 @@ class GoldenJourneyGame {
         this.monumentAssignments = {};
         this.isBusy = false;
         this.isGameStarted = false;
+        this.state = {
+            sessionMissedQueue: [],
+            sessionMissedLog: [],
+            sessionRegionStats: {
+                0: { correct: 0, wrong: 0 }, 1: { correct: 0, wrong: 0 }, 2: { correct: 0, wrong: 0 },
+                3: { correct: 0, wrong: 0 }, 4: { correct: 0, wrong: 0 }, 5: { correct: 0, wrong: 0 }
+            }
+        };
+        this._knowledgeFilter = "unmastered";
+        this._revealedMissedIds = new Set();
+        this.consecutiveWrong = 0;
+        this.createRoomIsRookieMode = false;
+        this.isRookieMode = false;
+        this.rookieRetryReadyRound = 0;
+        this.rookieSurveyGrantLastRound = null;
 
         // Unique client ID per browser tab so multiple tabs or devices never collide
         this.clientId = sessionStorage.getItem("golden_journey_client_id");
@@ -97,6 +1593,16 @@ class GoldenJourneyGame {
         this.matchWinner = null;
         this.victoryShownForMatch = false;
         this.victoryCountdownInterval = null;
+        this.mysteryRevealLogs = [];
+        this._seenMysteryLogIds = new Set();
+        this.recentFDIManifestIds = [];
+        this.pendingFDIManifestContext = null;
+        this._returnToFDIManifestAfterAtlas = false;
+        this.fdiRevealLogs = [];
+        this._seenFdiLogIds = new Set();
+        this.mineFlagLogs = [];
+        this._seenMineFlagLogIds = new Set();
+        this._pendingMineChoiceTile = null;
 
         // Opening Turn-Order Speed Quiz state + 10s Pre-Game Countdown
         this.openingQuizState = null;
@@ -119,7 +1625,7 @@ class GoldenJourneyGame {
             roomName: "",
             isPrivate: false,
             isHost: false,
-            localPlayerName: localStorage.getItem("golden_player_name") || "Thuyền Trưởng",
+            localPlayerName: (window.PLAYER_PROFILE && window.PLAYER_PROFILE.get().name) || localStorage.getItem("golden_player_name") || "Thuyền Trưởng",
             localSeatIdx: 0,
             status: "waiting", // 'waiting' | 'turn_order_quiz' | 'playing'
             seats: this.createEmptyLobbySeats(),
@@ -250,10 +1756,38 @@ class GoldenJourneyGame {
     // ========================================================================
     // MAIN MENU LOBBY SCREEN (#main-menu-screen) & UNIFIED EXIT FLOW
     // ========================================================================
+    getProfileBannerStyleAttr(bannerInput) {
+        let val = "";
+        if (typeof bannerInput === "string") val = bannerInput.trim();
+        else if (bannerInput && typeof bannerInput === "object" && typeof bannerInput.value === "string") val = bannerInput.value.trim();
+        if (!val) val = "preset_halong";
+
+        if (val.startsWith("data:image/")) {
+            return `background-image:url('${val.replace(/'/g, "%27")}')`;
+        }
+        const presets = (window.PROFILE_BANNER_PRESETS || []);
+        const found = presets.find(p => p.id === val) || presets[0];
+        if (!found) return "background:linear-gradient(135deg,#142B3B,#244760,#D9A441)";
+        if (found.type === "gradient") {
+            return `background:${found.css}`;
+        }
+        return `background-image:url('${found.img}')`;
+    }
+
     syncMainMenuUI() {
         const nameEl = document.getElementById("mm-captain-name");
         if (nameEl) {
             nameEl.textContent = this.roomState.localPlayerName || "Thuyền Trưởng";
+        }
+        const bannerBgEl = document.getElementById("mm-profile-banner-bg");
+        if (bannerBgEl && window.PLAYER_PROFILE) {
+            const prof = window.PLAYER_PROFILE.get();
+            const styleStr = this.getProfileBannerStyleAttr(prof.banner);
+            if (typeof bannerBgEl.setAttribute === "function") {
+                bannerBgEl.setAttribute("style", styleStr);
+            } else if (bannerBgEl.style) {
+                bannerBgEl.style.cssText = styleStr;
+            }
         }
         const gfxBtn = document.getElementById("btn-mm-graphics");
         if (gfxBtn && this.world) {
@@ -306,6 +1840,76 @@ class GoldenJourneyGame {
         if (this.world && typeof this.world.setMenuOrbitMode === "function") {
             this.world.setMenuOrbitMode(true);
         }
+        this.maybeShowFirstTimeTutorialInvite();
+    }
+
+    maybeShowFirstTimeTutorialInvite() {
+        if (this.isGameStarted || this._tutorialInviteShownThisSession) return;
+        let seen = null;
+        try {
+            seen = (typeof localStorage !== "undefined" && localStorage) ? localStorage.getItem("tgj_tutorial_seen") : "1";
+        } catch (e) {
+            seen = "1";
+        }
+        if (seen) return;
+        // Không bật tự động khi chưa có modal DOM (môi trường test headless)
+        if (typeof document === "undefined" || !document.getElementById("modal-overlay")) return;
+        this._tutorialInviteShownThisSession = true;
+
+        const catSvgEl = (typeof document.querySelector === "function") ? document.querySelector("#tut-cat-portrait svg") : null;
+        const catSvgHtml = catSvgEl ? catSvgEl.outerHTML : `<div style="font-size:44px; text-align:center">🐱</div>`;
+
+        const html = `
+            <div class="tut-welcome-card">
+                <div class="tut-cat-portrait" style="width:76px; height:76px">${catSvgHtml}</div>
+                <div class="tut-welcome-body">
+                    <h3 class="tut-welcome-title">🧭 Chào Mừng Thuyền Trưởng Mới!</h3>
+                    <p class="tut-welcome-desc">
+                        Đừng lo phải đọc luật dài dòng! Hãy cùng <strong>Hoa Tiêu Bé Cát</strong> ra khơi thực hành 2 phút ngay trên bản đồ 3D để nắm trọn cách kiếm <strong>15 ⭐ Vinh Quang</strong>.
+                    </p>
+                </div>
+            </div>
+            <div class="modal-actions" style="justify-content:space-between; gap:10px; flex-wrap:wrap">
+                <button type="button" class="btn-secondary" onclick="window.GAME && window.GAME.dismissFirstTimeTutorialInvite()">
+                    Tôi đã biết chơi, bỏ qua
+                </button>
+                <button type="button" class="btn-primary-gold" onclick="window.GAME && window.GAME.acceptFirstTimeTutorialInvite()">
+                    🎓 Bắt Đầu Hướng Dẫn
+                </button>
+            </div>
+        `;
+        setTimeout(() => {
+            if (!this.isGameStarted && !this.isTutorialActive()) {
+                this.showModal(html);
+            }
+        }, 320);
+    }
+
+    markTutorialSeenFlag() {
+        try {
+            if (typeof localStorage !== "undefined" && localStorage) {
+                localStorage.setItem("tgj_tutorial_seen", "1");
+            }
+        } catch (e) {}
+    }
+
+    isTutorialCompletedFlag() {
+        try {
+            return Boolean(typeof localStorage !== "undefined" && localStorage && localStorage.getItem("tgj_tutorial_completed") === "1");
+        } catch (e) {
+            return false;
+        }
+    }
+
+    dismissFirstTimeTutorialInvite() {
+        this.markTutorialSeenFlag();
+        this.closeModal();
+    }
+
+    acceptFirstTimeTutorialInvite() {
+        this.markTutorialSeenFlag();
+        this.closeModal();
+        this.startTutorialMode();
     }
 
     async checkMainMenuServerStatus(attempt = 0) {
@@ -344,33 +1948,676 @@ class GoldenJourneyGame {
     }
 
     startMainMenuNameEdit() {
+        this.openPlayerProfileModal("customize");
+    }
+
+    openPlayerProfileModal(activeTab = "customize") {
+        if (!window.PLAYER_PROFILE) return;
         window.SFX && window.SFX.playClick && window.SFX.playClick();
-        const disp = document.getElementById("mm-name-display-row");
-        const edit = document.getElementById("mm-name-edit-row");
-        const inp = document.getElementById("mm-captain-name-input");
-        if (disp) disp.classList.add("hidden");
-        if (edit) edit.classList.remove("hidden");
-        if (inp) {
-            inp.value = this.roomState.localPlayerName || "Thuyền Trưởng";
-            inp.focus();
-            inp.select();
+        const prof = window.PLAYER_PROFILE.get();
+        const tab = activeTab === "knowledge" ? "knowledge" : "customize";
+        const bannerVal = (prof.banner && prof.banner.value) || "preset_halong";
+        const previewStyle = this.getProfileBannerStyleAttr(bannerVal);
+
+        let bodyHtml = "";
+        if (tab === "customize") {
+            const presets = window.PROFILE_BANNER_PRESETS || [];
+            const presetsHtml = presets.map(pr => {
+                const selected = (prof.banner && prof.banner.type === "preset" && prof.banner.value === pr.id);
+                const tileStyle = pr.type === "gradient"
+                    ? `background:${pr.css}`
+                    : `background-image:url('${pr.img}')`;
+                return `
+                    <button type="button" class="prof-preset-tile ${selected ? 'is-selected' : ''}" style="${tileStyle}"
+                        onclick="window.GAME.selectProfileBannerPreset('${pr.id}')">
+                        <span class="prof-preset-label">${selected ? '✅ ' : ''}${pr.label}</span>
+                    </button>
+                `;
+            }).join("");
+
+            bodyHtml = `
+                <div class="prof-preview-wrap">
+                    <div class="prof-preview-banner" style="${previewStyle}">
+                        <div class="mm-avatar-crest" style="width:40px; height:40px; font-size:19px">⚓</div>
+                        <div style="min-width:0; flex:1">
+                            <div class="prof-preview-name">${prof.name || 'Thuyền Trưởng'}</div>
+                            <div class="prof-preview-sub">👑 Xem trước thẻ tên trong Phòng Chờ PvP</div>
+                        </div>
+                    </div>
+                    <div style="display:flex; align-items:center; gap:6px; flex:1; min-width:210px">
+                        <input type="text" id="prof-modal-name-input" class="mm-name-input" maxlength="24"
+                            value="${(prof.name || 'Thuyền Trưởng').replace(/"/g, '&quot;')}"
+                            placeholder="Tên Thuyền Trưởng..." style="flex:1; padding:7px 10px" />
+                        <button type="button" class="btn-primary-gold" style="padding:7px 12px; font-size:12px"
+                            onclick="window.GAME.saveProfileModalName()">💾 Lưu tên</button>
+                    </div>
+                </div>
+
+                <div style="font-size:12.5px; font-weight:800; color:var(--ink-primary); margin-bottom:4px">
+                    🖼️ Chọn Hình Nền (Banner) Đại Diện 6 Vùng
+                </div>
+                <div class="prof-presets-grid">
+                    ${presetsHtml}
+                </div>
+
+                <div class="prof-upload-row">
+                    <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap">
+                        <input type="file" id="prof-banner-file-input" accept="image/png,image/jpeg,image/webp" style="display:none"
+                            onchange="window.GAME.handleProfileBannerFileSelect(this)" />
+                        <button type="button" class="btn-primary-gold" style="padding:7px 13px; font-size:12px"
+                            onclick="document.getElementById('prof-banner-file-input').click()">
+                            📤 Tải Ảnh Nền Từ Máy
+                        </button>
+                        <button type="button" class="btn-secondary" style="padding:7px 12px; font-size:12px"
+                            onclick="window.GAME.selectProfileBannerPreset('preset_halong')">
+                            ↺ Về Nền Mặc Định
+                        </button>
+                    </div>
+                    <span style="font-size:11px; color:var(--ink-secondary)">Tự động cắt ngang 320×96 &amp; nén JPEG nhẹ (&lt;25 KB)</span>
+                </div>
+            `;
+        } else {
+            bodyHtml = this.buildKnowledgeProfileTabHtml(prof);
         }
+
+        const graduatedBadgeHtml = this.isTutorialCompletedFlag()
+            ? `<span class="prof-graduated-badge">🎓 Đã Tốt Nghiệp</span>`
+            : "";
+
+        const html = `
+            <div class="modal-header-badge" style="background:#142B3B; border-color:#D9A441; color:#F5E8C7">
+                <span>👤 HỒ SƠ THUYỀN TRƯỞNG — ${prof.name || 'Thuyền Trưởng'}${graduatedBadgeHtml}</span>
+                <span class="badge-tag">Lưu cục bộ</span>
+            </div>
+            <div class="prof-tabs-bar">
+                <button type="button" class="prof-tab-btn ${tab === 'customize' ? 'active' : ''}" onclick="window.GAME.openPlayerProfileModal('customize')">🎨 Cá Nhân Hóa</button>
+                <button type="button" class="prof-tab-btn ${tab === 'knowledge' ? 'active' : ''}" onclick="window.GAME.openPlayerProfileModal('knowledge')">📚 Hồ Sơ Tri Thức</button>
+            </div>
+            ${bodyHtml}
+        `;
+        this.showModal(html);
+    }
+
+    resetSessionKnowledgeTracking() {
+        this.consecutiveWrong = 0;
+        this.rookieRetryReadyRound = 0;
+        this.rookieSurveyGrantLastRound = null;
+        this.state = {
+            isRookieMode: Boolean(this.isRookieMode || (this.roomState && this.roomState.isRookieMode)),
+            sessionMissedQueue: [],
+            sessionMissedLog: [],
+            sessionRegionStats: {
+                0: { correct: 0, wrong: 0 }, 1: { correct: 0, wrong: 0 }, 2: { correct: 0, wrong: 0 },
+                3: { correct: 0, wrong: 0 }, 4: { correct: 0, wrong: 0 }, 5: { correct: 0, wrong: 0 }
+            }
+        };
+    }
+
+    isRookieModeActive() {
+        return Boolean((this.state && this.state.isRookieMode) || this.isRookieMode);
+    }
+
+    setRookieModeFlag(enabled) {
+        const val = Boolean(enabled);
+        this.isRookieMode = val;
+        if (this.roomState) this.roomState.isRookieMode = val;
+        if (!this.state) this.state = { sessionMissedQueue: [], sessionMissedLog: [], sessionRegionStats: {} };
+        this.state.isRookieMode = val;
+    }
+
+    buildRookieKeywordHint(quiz, regionId = null) {
+        if (!this.isRookieModeActive()) return "";
+        if (quiz && typeof quiz.hint === "string" && quiz.hint.trim()) {
+            return quiz.hint.trim();
+        }
+        const regNames = [
+            "Trung du & Miền núi Bắc Bộ",
+            "Đồng bằng Sông Hồng",
+            "Bắc Trung Bộ & Duyên hải Miền Trung",
+            "Tây Nguyên",
+            "Đông Nam Bộ",
+            "Đồng bằng Sông Cửu Long"
+        ];
+        const correctOpt = (quiz && Array.isArray(quiz.options) && quiz.correct !== undefined && quiz.options[quiz.correct])
+            ? String(quiz.options[quiz.correct]).trim().toLowerCase()
+            : "";
+        let exp = (quiz && typeof quiz.explanation === "string") ? quiz.explanation.trim() : "";
+        if (exp && correctOpt && correctOpt.length >= 5) {
+            const escaped = correctOpt.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+            exp = exp.replace(new RegExp(escaped, "gi"), "...");
+        }
+        const words = exp ? exp.split(/\s+/).filter(Boolean).slice(0, 11).join(" ") : "";
+        if (regionId !== null && regionId !== undefined && regNames[regionId]) {
+            return words ? `Vùng ${regNames[regionId]} — chú ý: ${words}...` : `Gắn với đặc trưng tự nhiên – kinh tế vùng ${regNames[regionId]}.`;
+        }
+        return words ? `Chú ý trọng tâm: ${words}...` : "Đối chiếu vị trí địa lý, khí hậu và thế mạnh kinh tế vùng.";
+    }
+
+    formatRookieQuestionHtml(questionText, correctOptionText = "") {
+        const raw = String(questionText || "");
+        const escaped = this.escapeHtmlText(raw);
+        if (!this.isRookieModeActive() || !raw.trim()) return escaped;
+
+        const normCorrect = String(correctOptionText || "").trim().toLowerCase();
+        const KEYWORDS = [
+            // Nhóm từ khóa bẫy đề & so sánh
+            "hạn chế lớn nhất", "biện pháp hàng đầu", "nguyên nhân chính", "quan trọng nhất",
+            "đặc trưng nhất", "lớn nhất", "cao nhất", "nhiều nhất", "nhỏ nhất", "duy nhất",
+            "chủ yếu", "dẫn đầu", "năng suất", "sản lượng", "mùa mưa lệch", "xâm nhập mặn",
+            "đất đỏ bazan", "đất bazan", "đất phèn", "đê ngăn lũ", "nước trồi", "thuận thiên",
+            "3 đai cao", "Thu – Đông", "Thu - Đông", "mùa đông", "mùa khô", "gió Lào", "gió Phơn",
+            "Vụ Đông", "Karst", "số 1", "KHÔNG",
+            // Nhóm địa danh, khoáng sản & kinh tế tiêu biểu
+            "BTB & DH Miền Trung", "TD & MN Bắc Bộ", "ĐB Sông Cửu Long", "ĐB Sông Hồng",
+            "Cái Mép – Thị Vải", "Cái Mép - Thị Vải", "Tam Giang – Cầu Hai", "Tam Giang - Cầu Hai",
+            "Hồ Dầu Tiếng", "Đèo Hải Vân", "Đông Nam Bộ", "Quốc lộ 19", "Quảng Ninh",
+            "Tây Nguyên", "Hải Phòng", "Sóc Trăng", "Quy Nhơn", "Sông Hồng", "Sông Tiền",
+            "Sông Hậu", "Cần Thơ", "Đà Nẵng", "Lào Cai", "Cái Lân", "Tiên Sa", "Sông Đà",
+            "Than đá", "Antraxit", "Cà Mau", "TP.HCM", "Sê San", "Srêpốk", "Apatit",
+            "Bô-xít", "Dầu mỏ", "Cà phê", "Cao su", "ĐBSCL", "ĐBSH", "GRDP", "ST25", "Chè", "FDI"
+        ].sort((a, b) => b.length - a.length);
+
+        const isWordChar = (ch) => {
+            if (!ch) return false;
+            try { return /[\p{L}\p{N}_]/u.test(ch); } catch (e) { return /[A-Za-z0-9_\u00C0-\u1EF9]/.test(ch); }
+        };
+
+        const lowerRaw = raw.toLowerCase();
+        const matches = [];
+        const occupied = new Array(raw.length).fill(false);
+
+        for (const kw of KEYWORDS) {
+            if (matches.length >= 5) break;
+            const kwLower = kw.toLowerCase();
+            // Chống lộ đáp án: bỏ qua nếu cụm từ khóa trùng khớp với nội dung đáp án đúng
+            if (normCorrect && (normCorrect.includes(kwLower) || (normCorrect.length >= 3 && kwLower.includes(normCorrect)))) {
+                continue;
+            }
+            let startSearch = 0;
+            while (startSearch < lowerRaw.length && matches.length < 5) {
+                const idx = lowerRaw.indexOf(kwLower, startSearch);
+                if (idx === -1) break;
+                const end = idx + kwLower.length;
+                startSearch = idx + 1;
+
+                // Kiểm tra ranh giới từ tiếng Việt (không cắt ngang giữa 1 từ)
+                const prevCh = idx > 0 ? raw[idx - 1] : "";
+                const nextCh = end < raw.length ? raw[end] : "";
+                if (isWordChar(prevCh) || isWordChar(nextCh)) continue;
+
+                let overlap = false;
+                for (let k = idx; k < end; k++) {
+                    if (occupied[k]) { overlap = true; break; }
+                }
+                if (overlap) continue;
+
+                for (let k = idx; k < end; k++) occupied[k] = true;
+                matches.push({ start: idx, end });
+                break; // Mỗi cụm từ khóa tối đa 1 lần để tránh tô dày đặc
+            }
+        }
+
+        if (matches.length === 0) return escaped;
+        matches.sort((a, b) => a.start - b.start);
+
+        let out = "";
+        let cursor = 0;
+        for (const m of matches) {
+            if (m.start > cursor) {
+                out += this.escapeHtmlText(raw.slice(cursor, m.start));
+            }
+            out += `<strong class="rookie-kw">${this.escapeHtmlText(raw.slice(m.start, m.end))}</strong>`;
+            cursor = m.end;
+        }
+        if (cursor < raw.length) {
+            out += this.escapeHtmlText(raw.slice(cursor));
+        }
+        return out;
+    }
+
+    pickFiftyFiftyEliminatedIndices(quiz) {
+        if (!quiz || !Array.isArray(quiz.options) || quiz.options.length < 4) return [];
+        const wrongIndices = [0, 1, 2, 3].filter(i => i !== quiz.correct);
+        for (let i = wrongIndices.length - 1; i > 0; i--) {
+            const j = Math.floor(Math.random() * (i + 1));
+            [wrongIndices[i], wrongIndices[j]] = [wrongIndices[j], wrongIndices[i]];
+        }
+        return wrongIndices.slice(0, 2).sort((a, b) => a - b);
+    }
+
+    tryConsumeRookieRetry(ctx, chosenIdx, rebuildHtmlFn) {
+        if (!this.isRookieModeActive() || !ctx || !ctx.quiz) return false;
+        if (ctx.usedRookieRetry) return false;
+        if (chosenIdx < 0 || chosenIdx === ctx.quiz.correct) return false;
+        const curRound = this.roundNumber || 1;
+        if (curRound < (this.rookieRetryReadyRound || 0)) return false;
+
+        ctx.usedRookieRetry = true;
+        ctx.rookieRetryNotice = "🌱 Tân Thủ: Bạn được chọn lại 1 lần! (Hồi chiêu 3 lượt)";
+        if (!Array.isArray(ctx.disabledOptionIndices)) ctx.disabledOptionIndices = [];
+        if (!ctx.disabledOptionIndices.includes(chosenIdx)) {
+            ctx.disabledOptionIndices.push(chosenIdx);
+        }
+        this.rookieRetryReadyRound = curRound + 3;
+
+        window.SFX && window.SFX.playClick && window.SFX.playClick();
+        const updatedHtml = typeof rebuildHtmlFn === "function" ? rebuildHtmlFn() : "";
+        if (this.activePendingQuiz && updatedHtml) {
+            this.activePendingQuiz.html = updatedHtml;
+        }
+        if (updatedHtml) {
+            this.showModal(updatedHtml);
+            this.updatePendingQuizTimerUI();
+        }
+        this.showToast("🌱 Tân Thủ: Bạn được chọn lại 1 lần! (Hồi chiêu 3 lượt)");
+        return true;
+    }
+
+    applyStormQuizDamageWithRookieFloor(player, dmg, reason) {
+        if (!player || player.eliminated) return "";
+        if (!this.isRookieModeActive()) {
+            this.applyPlayerDamage(player, dmg, reason);
+            return "";
+        }
+        const curHp = player.hp || 0;
+        const maxAllowedDmg = Math.max(0, curHp - 1);
+        const actualDmg = Math.min(dmg, maxAllowedDmg);
+        if (actualDmg < dmg) {
+            if (actualDmg > 0) {
+                this.applyPlayerDamage(player, actualDmg, reason);
+            }
+            player.hp = Math.max(1, player.hp || 1);
+            const floorMsg = "🛡️ Đệm Tân Thủ: Giữ lại tối thiểu 1 ❤️ HP để bạn tiếp tục hành trình!";
+            this.showToast(floorMsg);
+            return floorMsg;
+        }
+        this.applyPlayerDamage(player, dmg, reason);
+        return "";
+    }
+
+    buildKnowledgeProfileTabHtml(prof) {
+        const regionNames = [
+            "1. TD & MN Bắc Bộ",
+            "2. ĐB Sông Hồng",
+            "3. BTB & DH Miền Trung",
+            "4. Tây Nguyên",
+            "5. Đông Nam Bộ",
+            "6. ĐB Sông Cửu Long"
+        ];
+        const stats = prof.regionStats || {};
+        const rows = regionNames.map((label, rId) => {
+            const st = stats[rId] || { correct: 0, wrong: 0 };
+            const correct = Math.max(0, Number(st.correct) || 0);
+            let tierClass = "tier-0";
+            let tierLabel = "Chưa mở khóa";
+            if (correct >= 6) {
+                tierClass = "tier-3";
+                tierLabel = "👑 Bậc Thầy Vùng";
+            } else if (correct >= 3) {
+                tierClass = "tier-2";
+                tierLabel = "🧭 Thông Thạo";
+            } else if (correct >= 1) {
+                tierClass = "tier-1";
+                tierLabel = "🌱 Khám Phá";
+            }
+            const fillPct = Math.min(100, Math.round((correct / 6) * 100));
+            return { rId, label, correct, tierClass, tierLabel, fillPct };
+        });
+
+        const selectedRegion = (this._knowledgeRegionFilter === undefined || this._knowledgeRegionFilter === null)
+            ? "all"
+            : this._knowledgeRegionFilter;
+
+        const regionBarsHtml = rows.map(r => {
+            const isSelected = selectedRegion !== "all" && Number(selectedRegion) === r.rId;
+            return `
+                <div class="prof-region-row is-clickable ${isSelected ? 'is-selected-region' : ''}"
+                     onclick="window.GAME.toggleKnowledgeRegionFilter(${r.rId})"
+                     title="Bấm để lọc Nhật Ký Thuyền Trưởng theo vùng này">
+                    <div class="prof-region-top">
+                        <span class="prof-region-name">${r.label}<span class="prof-region-tier-pill ${r.tierClass}">${r.tierLabel}</span></span>
+                        <span style="color:#86efac; font-weight:800">✅ ${r.correct} câu đúng</span>
+                    </div>
+                    <div class="prof-region-bar-track">
+                        <div class="prof-region-bar-fill" style="width:${r.fillPct}%"></div>
+                    </div>
+                </div>
+            `;
+        }).join("");
+
+        const shortRegionButtons = [
+            { id: "all", label: "🗺️ Tất cả vùng" },
+            { id: 0, label: "1. Bắc Bộ" },
+            { id: 1, label: "2. ĐBSH" },
+            { id: 2, label: "3. Miền Trung" },
+            { id: 3, label: "4. Tây Nguyên" },
+            { id: 4, label: "5. Đông Nam Bộ" },
+            { id: 5, label: "6. ĐBSCL" }
+        ];
+
+        const bank = Array.isArray(prof.missedBank) ? prof.missedBank : [];
+        const regionScopedBank = selectedRegion === "all"
+            ? bank
+            : bank.filter(m => m && m.regionId !== null && m.regionId !== undefined && Number(m.regionId) === Number(selectedRegion));
+
+        const unmasteredCount = regionScopedBank.filter(m => !m.mastered).length;
+        const masteredCount = regionScopedBank.filter(m => m.mastered).length;
+        const curFilter = this._knowledgeFilter || "unmastered";
+        const filtered = regionScopedBank.filter(m => {
+            if (curFilter === "unmastered") return !m.mastered;
+            if (curFilter === "mastered") return Boolean(m.mastered);
+            return true;
+        });
+
+        const srcLabelMap = { monument: "🏛️ Di tích", mine: "⛏️ Mỏ", fdi: "🚢 FDI", storm: "⛈️ Bão" };
+        if (!this._revealedMissedIds) this._revealedMissedIds = new Set();
+
+        const missedListHtml = filtered.length > 0 ? filtered.map(item => {
+            const isRevealed = this._revealedMissedIds.has(item.id);
+            const srcTag = srcLabelMap[item.sourceType] || "⛏️ Mỏ";
+            const regTag = (item.regionId !== null && item.regionId !== undefined && regionNames[item.regionId])
+                ? `• ${regionNames[item.regionId]}`
+                : "• Toàn quốc";
+            const cCount = Math.max(0, Number(item.correctCount) || 0);
+            const mCount = Math.max(1, Number(item.missedCount) || 1);
+            const answerBlock = isRevealed ? `
+                <div class="prof-missed-answer-box">
+                    <div>✅ <strong>Đáp án đúng:</strong> ${this.escapeHtmlText(item.correctText || "(Xem giải thích)")}</div>
+                    ${item.explanation ? `<div style="margin-top:3px; color:#f5e8c7">💡 <strong>Giải thích:</strong> ${this.escapeHtmlText(item.explanation)}</div>` : ''}
+                </div>
+            ` : "";
+            return `
+                <div class="prof-missed-card ${item.mastered ? 'is-mastered' : ''}">
+                    <div class="prof-missed-meta">
+                        <span><strong>${srcTag}</strong> ${regTag}</span>
+                        <span class="prof-history-pill">🎮 Trong game: <span style="color:#86efac">✅ Đúng ${cCount} lần</span> • <span style="color:#fca5a5">❌ Sai ${mCount} lần</span></span>
+                    </div>
+                    <div class="prof-missed-q">${this.escapeHtmlText(item.q)}</div>
+                    ${answerBlock}
+                    <div class="prof-missed-actions">
+                        <button type="button" class="btn-quest-atlas" onclick="window.GAME.toggleMissedAnswerReveal('${item.id}')">
+                            ${isRevealed ? '🙈 Ẩn Đáp Án' : '👁️ Hiện Đáp Án &amp; Giải Thích'}
+                        </button>
+                        ${item.mastered
+                            ? `<button type="button" class="btn-secondary" style="padding:4px 9px; font-size:11px" onclick="window.GAME.toggleMissedQuestionMastery('${item.id}', false)">↺ Chưa Thuộc</button>`
+                            : `<button type="button" class="fdi-btn-approve" style="padding:4px 10px; font-size:11px" onclick="window.GAME.toggleMissedQuestionMastery('${item.id}', true)">✅ Đã Thuộc</button>`}
+                    </div>
+                </div>
+            `;
+        }).join("") : `
+            <div style="padding:14px; text-align:center; font-size:12px; color:#9CC4D4; background:rgba(9,24,39,0.65); border-radius:8px; display:flex; flex-direction:column; align-items:center; gap:8px">
+                <div>${selectedRegion !== "all"
+                    ? "Chưa có câu hỏi nào của vùng này ở trạng thái hiện tại."
+                    : (curFilter === "unmastered"
+                        ? "🎉 Tuyệt vời! Bạn không còn câu hỏi nào cần ôn trong Nhật Ký Thuyền Trưởng."
+                        : "Chưa có câu hỏi nào trong mục này.")}</div>
+                ${selectedRegion !== "all"
+                    ? `<button type="button" class="prof-region-chip" onclick="window.GAME.setKnowledgeRegionFilter('all')">🗺️ Xem tất cả vùng</button>`
+                    : ""}
+            </div>
+        `;
+
+        return `
+            <div class="prof-knowledge-wrap" id="prof-knowledge-tab-root">
+                <div class="prof-section-box">
+                    <div class="prof-section-head">
+                        <span class="prof-section-title">🏆 Thành Tựu Đã Làm</span>
+                        <button type="button" class="btn-primary-gold" style="padding:5px 11px; font-size:11.5px" onclick="window.GAME.exportKnowledgeStudySheet()">
+                            📥 Tải Phiếu Ôn Tập
+                        </button>
+                    </div>
+                    <div style="font-size:11px; color:#9CC4D4; margin:-2px 0 8px 0">
+                        Tính theo số câu trả lời đúng thực tế trong trận • Bấm vào từng vùng để lọc Nhật Ký bên dưới.
+                    </div>
+                    <div class="prof-region-grid">
+                        ${regionBarsHtml}
+                    </div>
+                </div>
+
+                <div class="prof-section-box">
+                    <div class="prof-section-head">
+                        <span class="prof-section-title">📖 Nhật Ký Thuyền Trưởng</span>
+                        <div class="prof-filter-bar">
+                            <button type="button" class="prof-filter-btn ${curFilter === 'unmastered' ? 'active' : ''}" onclick="window.GAME.setKnowledgeFilter('unmastered')">Chưa thuộc (${unmasteredCount})</button>
+                            <button type="button" class="prof-filter-btn ${curFilter === 'mastered' ? 'active' : ''}" onclick="window.GAME.setKnowledgeFilter('mastered')">Đã thuộc (${masteredCount})</button>
+                            <button type="button" class="prof-filter-btn ${curFilter === 'all' ? 'active' : ''}" onclick="window.GAME.setKnowledgeFilter('all')">Tất cả (${regionScopedBank.length})</button>
+                        </div>
+                    </div>
+                    <div class="prof-region-filter-bar">
+                        ${shortRegionButtons.map(b => {
+                            const active = (b.id === "all" && selectedRegion === "all") || (b.id !== "all" && selectedRegion !== "all" && Number(selectedRegion) === b.id);
+                            const arg = b.id === "all" ? "'all'" : String(b.id);
+                            return `<button type="button" class="prof-region-chip ${active ? 'active' : ''}" onclick="window.GAME.setKnowledgeRegionFilter(${arg})">${b.label}</button>`;
+                        }).join("")}
+                    </div>
+                    <div class="prof-missed-list">
+                        ${missedListHtml}
+                    </div>
+                </div>
+            </div>
+        `;
+    }
+
+    escapeHtmlText(str) {
+        return String(str || "")
+            .replace(/&/g, "&amp;")
+            .replace(/</g, "&lt;")
+            .replace(/>/g, "&gt;")
+            .replace(/"/g, "&quot;");
+    }
+
+    setKnowledgeFilter(filter) {
+        this._knowledgeFilter = filter || "unmastered";
+        this.openPlayerProfileModal("knowledge");
+    }
+
+    setKnowledgeRegionFilter(regionId) {
+        this._knowledgeRegionFilter = (regionId === "all" || regionId === null || regionId === undefined)
+            ? "all"
+            : Number(regionId);
+        this.openPlayerProfileModal("knowledge");
+    }
+
+    toggleKnowledgeRegionFilter(regionId) {
+        const cur = this._knowledgeRegionFilter;
+        if (cur !== undefined && cur !== null && cur !== "all" && Number(cur) === Number(regionId)) {
+            this._knowledgeRegionFilter = "all";
+        } else {
+            this._knowledgeRegionFilter = Number(regionId);
+        }
+        this.openPlayerProfileModal("knowledge");
+    }
+
+    toggleMissedAnswerReveal(id) {
+        if (!this._revealedMissedIds) this._revealedMissedIds = new Set();
+        if (this._revealedMissedIds.has(id)) this._revealedMissedIds.delete(id);
+        else this._revealedMissedIds.add(id);
+        this.openPlayerProfileModal("knowledge");
+    }
+
+    toggleMissedQuestionMastery(id, mastered) {
+        if (!window.PLAYER_PROFILE || !id) return;
+        const prof = window.PLAYER_PROFILE.get();
+        const entry = (prof.missedBank || []).find(x => x && x.id === id);
+        if (!entry) return;
+        entry.mastered = Boolean(mastered);
+        window.PLAYER_PROFILE.save(prof);
+        this.openPlayerProfileModal("knowledge");
+    }
+
+    clearMasteredAndRefresh() {
+        const count = this.clearMasteredQuestions();
+        if (count > 0) this.showToast(`🧹 Đã dọn ${count} câu đã thuộc khỏi Nhật Ký Thuyền Trưởng!`);
+        this.openPlayerProfileModal("knowledge");
+    }
+
+    buildStudySheetHtmlString() {
+        const prof = window.PLAYER_PROFILE ? window.PLAYER_PROFILE.get() : { name: "Thuyền Trưởng", regionStats: {}, missedBank: [] };
+        const regionNames = [
+            "1. Trung du & Miền núi Bắc Bộ",
+            "2. Đồng bằng Sông Hồng",
+            "3. Bắc Trung Bộ & Duyên hải Miền Trung",
+            "4. Tây Nguyên",
+            "5. Đông Nam Bộ",
+            "6. Đồng bằng Sông Cửu Long"
+        ];
+        const srcMap = { monument: "Di tích", mine: "Mỏ tài nguyên", fdi: "Vận đơn FDI", storm: "Giông Bão" };
+        const regionRowsHtml = regionNames.map((name, idx) => {
+            const st = (prof.regionStats && prof.regionStats[idx]) || { correct: 0, wrong: 0 };
+            const c = Math.max(0, Number(st.correct) || 0);
+            const tierLabel = c >= 6 ? "👑 Bậc Thầy Vùng" : (c >= 3 ? "🧭 Thông Thạo" : (c >= 1 ? "🌱 Khám Phá" : "Chưa mở khóa"));
+            return `<tr><td>${name}</td><td style="text-align:center"><strong>${c}</strong></td><td style="text-align:center">${tierLabel}</td></tr>`;
+        }).join("");
+
+        const bank = Array.isArray(prof.missedBank) ? prof.missedBank : [];
+        const missedCardsHtml = bank.length > 0 ? bank.map((m, i) => {
+            const regLabel = (m.regionId !== null && m.regionId !== undefined && regionNames[m.regionId]) ? regionNames[m.regionId] : "Địa lý chung";
+            const cCount = Math.max(0, Number(m.correctCount) || 0);
+            const mCount = Math.max(1, Number(m.missedCount) || 1);
+            return `
+                <div class="card">
+                    <div class="meta"><strong>#${i + 1} • ${srcMap[m.sourceType] || 'Quiz'}</strong> • ${regLabel} • Trong game: Đúng ${cCount} lần • Sai ${mCount} lần ${m.mastered ? '• [Đã thuộc]' : '• [Chưa thuộc]'}</div>
+                    <div class="q">${this.escapeHtmlText(m.q)}</div>
+                    <div class="ans"><strong>✅ Đáp án đúng:</strong> ${this.escapeHtmlText(m.correctText || '')}</div>
+                    ${m.explanation ? `<div class="exp"><strong>💡 Giải thích:</strong> ${this.escapeHtmlText(m.explanation)}</div>` : ''}
+                </div>
+            `;
+        }).join("") : `<p class="empty">Chưa có câu hỏi sai nào được ghi nhận — hãy tiếp tục giữ vững phong độ!</p>`;
+
+        const dateStr = new Date().toLocaleString("vi-VN");
+        return `<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Phiếu Ôn Tập Địa Lý 6 Vùng — ${this.escapeHtmlText(prof.name)}</title>
+<style>
+  body { font-family: "Segoe UI", Arial, sans-serif; background: #f8f3e6; color: #142B3B; margin: 0; padding: 24px; line-height: 1.5; }
+  .sheet { max-width: 840px; margin: 0 auto; background: #fffdf7; border: 2px solid #D9A441; border-radius: 14px; padding: 24px 28px; box-shadow: 0 8px 24px rgba(20,43,59,0.12); }
+  h1 { margin: 0 0 4px; color: #142B3B; font-size: 22px; }
+  .sub { color: #52687a; font-size: 13px; margin-bottom: 18px; }
+  h2 { font-size: 16px; color: #142B3B; border-bottom: 2px solid #D9A441; padding-bottom: 5px; margin: 20px 0 12px; }
+  table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+  th, td { border: 1px solid #d8c8a2; padding: 8px 10px; }
+  th { background: #142B3B; color: #F5E8C7; text-align: left; }
+  tr:nth-child(even) { background: #fbf6e9; }
+  .card { border: 1px solid #d8c8a2; border-left: 4px solid #D9A441; border-radius: 8px; padding: 10px 14px; margin-bottom: 10px; background: #fff; break-inside: avoid; }
+  .meta { font-size: 11.5px; color: #64748b; margin-bottom: 4px; }
+  .q { font-weight: 700; margin-bottom: 6px; color: #0f2942; }
+  .ans { color: #065f46; font-size: 13px; margin-bottom: 4px; }
+  .exp { color: #334155; font-size: 12.5px; background: #f8f3e6; padding: 6px 9px; border-radius: 6px; }
+  .empty { color: #065f46; font-weight: 700; }
+  @media print { body { background: #fff; padding: 0; } .sheet { border: none; box-shadow: none; padding: 0; } }
+</style>
+</head>
+<body>
+  <div class="sheet">
+    <h1>🧭 PHIẾU ÔN TẬP ĐỊA LÝ 12 — 6 VÙNG KINH TẾ VIỆT NAM</h1>
+    <div class="sub">Thuyền Trưởng: <strong>${this.escapeHtmlText(prof.name)}</strong> • Xuất từ <em>Hành Trình Vàng Son (The Golden Journey)</em> lúc ${dateStr} • Bấm Ctrl+P để in</div>
+    <h2>1. Thành Tựu Đã Làm — 6 Vùng Kinh Tế</h2>
+    <table>
+      <thead><tr><th>Vùng Kinh Tế</th><th style="text-align:center">Câu đúng trong game</th><th style="text-align:center">Danh hiệu thành tựu</th></tr></thead>
+      <tbody>${regionRowsHtml}</tbody>
+    </table>
+    <h2>2. Nhật Ký Thuyền Trưởng (${bank.length} câu)</h2>
+    ${missedCardsHtml}
+  </div>
+</body>
+</html>`;
+    }
+
+    exportKnowledgeStudySheet() {
+        const htmlContent = this.buildStudySheetHtmlString();
+        try {
+            if (typeof Blob !== "undefined" && typeof URL !== "undefined" && typeof document !== "undefined") {
+                const blob = new Blob([htmlContent], { type: "text/html;charset=utf-8" });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement("a");
+                a.href = url;
+                a.download = "Phieu_On_Tap_Dia_Ly_6_Vung.html";
+                if (document.body && typeof document.body.appendChild === "function") {
+                    document.body.appendChild(a);
+                    a.click();
+                    document.body.removeChild(a);
+                } else if (typeof a.click === "function") {
+                    a.click();
+                }
+                setTimeout(() => { try { URL.revokeObjectURL(url); } catch (e) {} }, 2000);
+                this.showToast("📥 Đã tải xuống Phieu_On_Tap_Dia_Ly_6_Vung.html!");
+                return htmlContent;
+            }
+        } catch (err) {
+            this.showToast("⚠️ Không thể tải file trên trình duyệt này!");
+        }
+        return htmlContent;
+    }
+
+    saveProfileModalName() {
+        const inp = document.getElementById("prof-modal-name-input");
+        if (!inp) return;
+        const clean = inp.value.trim();
+        if (!clean) {
+            this.showToast("⚠️ Vui lòng nhập tên Thuyền Trưởng!");
+            return;
+        }
+        this.updateLocalPlayerName(clean);
+        this.syncMainMenuUI();
+        this.showToast(`✅ Đã lưu tên Thuyền Trưởng: ${clean}`);
+        this.openPlayerProfileModal("customize");
+    }
+
+    selectProfileBannerPreset(presetId) {
+        if (!window.PLAYER_PROFILE) return;
+        window.PLAYER_PROFILE.setBanner({ type: "preset", value: presetId });
+        this.syncMainMenuUI();
+        this.openPlayerProfileModal("customize");
+    }
+
+    handleProfileBannerFileSelect(inputEl) {
+        const file = inputEl && inputEl.files && inputEl.files[0];
+        if (!file) return;
+        if (!/^image\/(png|jpeg|webp)$/i.test(file.type)) {
+            this.showToast("⚠️ Vui lòng chọn ảnh PNG, JPG hoặc WebP!");
+            return;
+        }
+        const reader = new FileReader();
+        reader.onload = () => {
+            const img = new Image();
+            img.onload = () => {
+                try {
+                    const targetW = 320;
+                    const targetH = 96;
+                    const canvas = document.createElement("canvas");
+                    canvas.width = targetW;
+                    canvas.height = targetH;
+                    const ctx2d = canvas.getContext("2d");
+                    const scale = Math.max(targetW / img.width, targetH / img.height);
+                    const drawW = img.width * scale;
+                    const drawH = img.height * scale;
+                    const offsetX = (targetW - drawW) / 2;
+                    const offsetY = (targetH - drawH) / 2;
+                    ctx2d.drawImage(img, offsetX, offsetY, drawW, drawH);
+                    const compressed = canvas.toDataURL("image/jpeg", 0.68);
+                    if (compressed.length > 44000) {
+                        const tighter = canvas.toDataURL("image/jpeg", 0.50);
+                        window.PLAYER_PROFILE.setBanner({ type: "custom", value: tighter });
+                    } else {
+                        window.PLAYER_PROFILE.setBanner({ type: "custom", value: compressed });
+                    }
+                    this.syncMainMenuUI();
+                    this.showToast("✅ Đã cập nhật ảnh nền Thuyền Trưởng!");
+                    this.openPlayerProfileModal("customize");
+                } catch (err) {
+                    this.showToast("⚠️ Không thể xử lý ảnh này, vui lòng thử ảnh khác!");
+                }
+            };
+            img.src = reader.result;
+        };
+        reader.readAsDataURL(file);
     }
 
     saveMainMenuNameEdit() {
-        const disp = document.getElementById("mm-name-display-row");
-        const edit = document.getElementById("mm-name-edit-row");
-        const inp = document.getElementById("mm-captain-name-input");
-        if (inp) {
-            const clean = inp.value.trim();
-            if (clean) {
-                this.updateLocalPlayerName(clean);
-            }
-        }
-        if (edit) edit.classList.add("hidden");
-        if (disp) disp.classList.remove("hidden");
         this.syncMainMenuUI();
-        window.SFX && window.SFX.playClick && window.SFX.playClick();
     }
 
     toggleMainMenuSettings(ev) {
@@ -380,6 +2627,7 @@ class GoldenJourneyGame {
         if (pop) {
             pop.classList.toggle("hidden");
             this.syncMainMenuUI();
+            this.syncVoiceSettingsLabels();
         }
     }
 
@@ -407,6 +2655,116 @@ class GoldenJourneyGame {
             }
             this.syncMainMenuUI();
         }
+    }
+
+    syncVoiceSettingsLabels() {
+        const v = (typeof window !== "undefined") ? window.BeCatVoice : null;
+        const on = Boolean(v && v.isEnabled());
+        const mmBtn = (typeof document !== "undefined") ? document.getElementById("btn-mm-voice") : null;
+        const hudBtn = (typeof document !== "undefined") ? document.getElementById("btn-hud-voice-settings") : null;
+        if (mmBtn) mmBtn.textContent = on ? "🐱 Tự Đọc Bé Cát: Bật" : "🔇 Tự Đọc Bé Cát: Tắt";
+        if (hudBtn) hudBtn.textContent = on ? "🐱 Tự Đọc: Bật" : "🔇 Tự Đọc: Tắt";
+        if (typeof window !== "undefined" && window.TutorialUI && typeof window.TutorialUI.syncVoiceBtn === "function") {
+            window.TutorialUI.syncVoiceBtn();
+        }
+    }
+
+    openVoiceSettingsModal() {
+        window.SFX && window.SFX.playClick && window.SFX.playClick();
+        const mmPop = (typeof document !== "undefined") ? document.getElementById("mm-settings-popover") : null;
+        if (mmPop) mmPop.classList.add("hidden");
+        const hudMenu = (typeof document !== "undefined") ? document.getElementById("hud-settings-menu") : null;
+        if (hudMenu) hudMenu.classList.add("hidden");
+
+        const v = (typeof window !== "undefined") ? window.BeCatVoice : null;
+        const supported = Boolean(v && v.isSupported());
+        const enabled = Boolean(v && v.isEnabled());
+        const rate = v ? v.getRate() : 1.0;
+        const tone = v ? v.getTone() : "becat_cute";
+
+        const html = `
+            <div class="modal-header-badge" style="background:#142B3B; border-color:#F2C96B; color:#fde68a">
+                <span>🔊 TỰ ĐỌC (GIỌNG NAM AI TIẾNG VIỆT — BÉ CÁT)</span>
+                <span class="badge-tag">${supported ? (enabled ? "Đang Bật" : "Đang Tắt") : "Không hỗ trợ"}</span>
+            </div>
+            <div class="voice-settings-box">
+                <div class="voice-setting-row">
+                    <div class="voice-toggle-head">
+                        <div>
+                            <div class="voice-toggle-title">🔊 Tự đọc câu hỏi, đáp án &amp; hướng dẫn</div>
+                            <div class="voice-toggle-sub">Dùng giọng Nam AI Microsoft Neural (vi-VN-NamMinhNeural) lưu đệm MP3 tức thì • Tự dịch rõ ĐBSCL, ĐBSH, TD &amp; MN Bắc Bộ, GRDP, FDI...</div>
+                        </div>
+                        <button type="button" id="voice-auto-switch" class="voice-switch-btn ${enabled ? "is-on" : ""}" ${!supported ? "disabled" : ""} onclick="window.GAME && window.GAME.toggleVoiceAutoFromModal()">
+                            ${enabled ? "✅ ĐANG BẬT" : "🔇 ĐANG TẮT"}
+                        </button>
+                    </div>
+                </div>
+
+                <div class="voice-setting-row">
+                    <div class="voice-toggle-head">
+                        <div class="voice-toggle-title">⚡ Tốc độ đọc</div>
+                        <strong id="voice-rate-val" style="color:#fde047; font-size:13px">${rate.toFixed(2)}x</strong>
+                    </div>
+                    <input type="range" id="voice-rate-slider" class="voice-range-input" min="0.85" max="1.25" step="0.01" value="${rate}" ${!supported ? "disabled" : ""} oninput="window.GAME && window.GAME.updateVoiceRateFromModal(this.value)" />
+                    <div class="voice-rate-labels">
+                        <span>Chậm 0.85x</span>
+                        <span>Vừa 1.00x</span>
+                        <span>Nhanh 1.25x</span>
+                    </div>
+                </div>
+
+                <div class="voice-setting-row">
+                    <div class="voice-toggle-title">🎙️ Tông giọng Nam Bé Cát (AI Tiếng Việt)</div>
+                    <select id="voice-tone-select" class="voice-select-input" ${!supported ? "disabled" : ""} onchange="window.GAME && window.GAME.updateVoiceToneFromModal(this.value)">
+                        <option value="becat_cute" ${tone === "becat_cute" ? "selected" : ""}>🐱 Bé Cát Lanh Lợi (Nam thiếu niên, tươi vui)</option>
+                        <option value="becat" ${tone === "becat" ? "selected" : ""}>✨ Nam Trẻ Năng Động (Sáng rõ, vừa phải)</option>
+                        <option value="standard" ${tone === "standard" ? "selected" : ""}>🎙️ Nam Chuẩn Trầm Ấm (Rõ ràng, điềm đạm)</option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="modal-actions" style="justify-content:space-between; flex-wrap:wrap; gap:8px">
+                <button type="button" class="btn-secondary" ${!supported ? "disabled" : ""} onclick="window.BeCatVoice && window.BeCatVoice.speakSample()">
+                    🐱 Nghe thử giọng Bé Cát
+                </button>
+                <div style="display:flex; gap:8px">
+                    <button type="button" class="btn-secondary" onclick="window.BeCatVoice && window.BeCatVoice.stop()">⏹️ Dừng đọc</button>
+                    <button type="button" class="btn-primary-gold" onclick="window.GAME && window.GAME.closeModal()">✓ Đóng</button>
+                </div>
+            </div>
+            <div id="voice-engine-status" style="margin-top:8px; font-size:12px; color:#cbd5e1; text-align:left"></div>
+        `;
+        this.showModal(html);
+        this.syncVoiceSettingsLabels();
+        if (v && typeof v.updateEngineStatusUI === "function") v.updateEngineStatusUI();
+    }
+
+    toggleVoiceAutoFromModal() {
+        const v = (typeof window !== "undefined") ? window.BeCatVoice : null;
+        if (!v) return;
+        const next = !v.isEnabled();
+        v.setEnabled(next);
+        this.syncVoiceSettingsLabels();
+        const btn = (typeof document !== "undefined") ? document.getElementById("voice-auto-switch") : null;
+        if (btn) {
+            btn.classList.toggle("is-on", next);
+            btn.textContent = next ? "✅ ĐANG BẬT" : "🔇 ĐANG TẮT";
+        }
+        this.showToast(next ? "🐱 Đã BẬT Tự đọc giọng Google Tiếng Việt Bé Cát!" : "🔇 Đã TẮT Tự đọc giọng Bé Cát.");
+    }
+
+    updateVoiceRateFromModal(val) {
+        const v = (typeof window !== "undefined") ? window.BeCatVoice : null;
+        if (!v) return;
+        const r = v.setRate(val);
+        const lbl = (typeof document !== "undefined") ? document.getElementById("voice-rate-val") : null;
+        if (lbl) lbl.textContent = `${r.toFixed(2)}x`;
+    }
+
+    updateVoiceToneFromModal(tone) {
+        const v = (typeof window !== "undefined") ? window.BeCatVoice : null;
+        if (!v) return;
+        v.setTone(tone);
     }
 
     openPvpLobbyFromMainMenu() {
@@ -467,15 +2825,53 @@ class GoldenJourneyGame {
         this.clearZeroApAutoPassCountdown();
 
         // 2. Đóng toàn bộ modal, bảng thông báo AFK, Chat Phòng, Quiz & Sảnh trong trận
+        if (typeof window !== "undefined" && window.BeCatVoice && typeof window.BeCatVoice.stop === "function") {
+            window.BeCatVoice.stop();
+        }
         this.resetRoomChatState();
         this.closeAtlasLightbox();
         this.hideAfkWarningBanner();
         this.hideAfkAutoNotice();
         this.closeInMatchLobbyOverlay();
+        if (typeof this.clearPendingQuiz === "function") {
+            this.clearPendingQuiz();
+        }
         if (typeof this.closeModal === "function") {
             this.closeModal();
         }
         this.pendingQuiz = null;
+        this.pendingFDIManifestContext = null;
+        this._returnToFDIManifestAfterAtlas = false;
+        this.recentFDIManifestIds = [];
+        this.fdiRevealLogs = [];
+        this._seenFdiLogIds = new Set();
+        this.mineFlagLogs = [];
+        this._seenMineFlagLogIds = new Set();
+        this._pendingMineChoiceTile = null;
+        this.isRookieMode = false;
+        this.createRoomIsRookieMode = false;
+        if (this.roomState) this.roomState.isRookieMode = false;
+        this.isTutorial = false;
+        this.tutorialTargets = null;
+        if (this.state) {
+            this.state.isTutorial = false;
+            this.state.tutorialStep = 0;
+        }
+        if (typeof window !== "undefined" && window.TutorialUI && typeof window.TutorialUI.hideAll === "function") {
+            window.TutorialUI.hideAll();
+            window.TutorialUI.setExitHandler(null);
+        }
+        if (this.world && typeof this.world.clearTutorialBeacon === "function") {
+            this.world.clearTutorialBeacon();
+        }
+        this.cleanupTutorialInputListeners();
+        this.clearTutorialHudStaging();
+        this.resetSessionKnowledgeTracking();
+        if (this.world && Array.isArray(this.world.hexTiles)) {
+            this.world.hexTiles.forEach(t => {
+                if (t && t.resourceType) this.clearMineFlag(t);
+            });
+        }
         this.liveQuizState = null;
         this.currentPortTile = null;
         this.cancelLockedMovePath(false);
@@ -673,15 +3069,16 @@ class GoldenJourneyGame {
             const savedJoinCode = (curCodeEl && curCodeEl.value) || this.prefilledRoomCode || "";
 
             const openRoomsHtml = this.openRoomsList.length === 0
-                ? `<div style="color:var(--ink-secondary); font-size:13px; font-weight:600; text-align:center; padding:22px 0">Hiện chưa có phòng nào đang mở. Bạn có thể nhập mã phòng ở trên hoặc quay lại tạo phòng mới!</div>`
+                ? `<div class="rooms-empty-parchment">Hiện chưa có phòng nào đang mở. Bạn có thể nhập mã phòng ở trên hoặc bấm Tạo Phòng Mới!</div>`
                 : this.openRoomsList.map(r => `
                     <div class="room-item-row">
                         <div>
-                            <div style="display:flex; align-items:center; gap:6px">
+                            <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap">
                                 <strong style="color:#f8fafc; font-size:14.5px">${r.roomName || ('Phòng ' + r.code)}</strong>
                                 <span class="room-privacy-tag ${r.isPrivate ? 'private' : 'public'}">
                                     ${r.isPrivate ? '🔒 Riêng tư' : '🌐 Công khai'}
                                 </span>
+                                ${r.isRookieMode ? '<span class="room-rookie-tag">🌱 Tân Thủ</span>' : ''}
                             </div>
                             <div style="font-size:12px; color:#cbd5e1; margin-top:3px">
                                 Mã: <strong style="color:#fde68a">${r.code}</strong> • Chủ phòng: <strong>${r.hostName}</strong> • Người chơi: <strong>${r.activeCount}/5</strong>
@@ -694,22 +3091,18 @@ class GoldenJourneyGame {
                 `).join("");
 
             container.innerHTML = `
-                <div class="browse-top-bar">
-                    <button class="btn-secondary" onclick="window.GAME.showMainMenuScreen()">⬅️ Màn Hình Chính</button>
-                    <div style="display:flex; align-items:center; gap:9px">
-                        <img src="assets/logo.png" alt="Logo" class="lobby-mini-logo" />
-                        <h3 style="font-size:16px; font-weight:800; margin:0">⚔️ Phòng Đấu PvP (2–5 Người)</h3>
-                    </div>
-                    <div style="display:flex; gap:6px; align-items:center">
-                        <button class="btn-primary-gold" style="padding:7px 12px; font-size:12.5px" onclick="window.GAME.openCreateRoomModal()">➕ Tạo Phòng Mới</button>
-                        <button class="btn-secondary" onclick="window.GAME.fetchOpenRoomsList()">🔄 Làm mới</button>
+                <div class="browse-top-bar cabin-top-bar">
+                    <button type="button" class="cabin-btn-navy" onclick="window.GAME.showMainMenuScreen()">← Màn Hình Chính</button>
+                    <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap">
+                        <button type="button" class="cabin-btn-brass" onclick="window.GAME.openCreateRoomModal()">+ Tạo Phòng Mới</button>
+                        <button type="button" class="cabin-btn-navy" onclick="window.GAME.fetchOpenRoomsList()">🔄 Làm mới</button>
                     </div>
                 </div>
 
                 <div class="quick-code-bar">
-                    <input type="text" id="wait-join-code" class="clean-input code-input"
+                    <input type="text" id="wait-join-code" class="clean-input code-input cabin-code-input"
                         maxlength="8" placeholder="NHẬP MÃ PHÒNG (6 KÝ TỰ)..." value="${savedJoinCode}" />
-                    <button class="btn-primary-gold" style="white-space:nowrap" onclick="window.GAME.joinMultiplayerRoomByCode()">
+                    <button type="button" class="btn-primary-gold" style="white-space:nowrap" onclick="window.GAME.joinMultiplayerRoomByCode()">
                         Vào Bằng Mã
                     </button>
                 </div>
@@ -718,9 +3111,9 @@ class GoldenJourneyGame {
                     ${openRoomsHtml}
                 </div>
 
-                <div style="display:flex; justify-content:space-between; align-items:center; padding-top:10px; border-top:1.5px dashed rgba(110, 70, 32, 0.35); font-size:12.5px; color:var(--ink-secondary); font-weight:600">
-                    <span>Thuyền trưởng: <strong style="color:var(--ink-primary)">${this.roomState.localPlayerName}</strong></span>
-                    <button class="btn-trade-action" onclick="window.GAME.openCreateRoomModal()">➕ Tạo Phòng Mới</button>
+                <div class="cabin-bottom-bar">
+                    <span class="cabin-captain-plaque">Thuyền trưởng: <strong>${this.roomState.localPlayerName}</strong></span>
+                    <button type="button" class="cabin-btn-navy" onclick="window.GAME.openCreateRoomModal()">+ Tạo Phòng Mới</button>
                 </div>
             `;
             return;
@@ -775,12 +3168,19 @@ class GoldenJourneyGame {
                 }
             }
 
+            const bannerVal = seat.type === "human"
+                ? (seat.profileBanner || (seat.clientId === this.clientId && window.PLAYER_PROFILE ? window.PLAYER_PROFILE.get().banner.value : "preset_halong"))
+                : null;
+            const slotNameBlockHtml = bannerVal
+                ? `<div class="slot-banner-chip" style="${this.getProfileBannerStyleAttr(bannerVal)}"><span class="slot-banner-name">${titleDisplay}</span></div>`
+                : `<div class="slot-player-title">${titleDisplay}</div>`;
+
             return `
                 <div class="slot-card ${cardClass}">
                     <div class="slot-left-info">
                         <div class="slot-badge-num">${idx + 1}</div>
                         <div>
-                            <div class="slot-player-title">${titleDisplay}</div>
+                            ${slotNameBlockHtml}
                             <div class="slot-vessel-sub">${subText}</div>
                         </div>
                     </div>
@@ -810,6 +3210,7 @@ class GoldenJourneyGame {
                             <span class="room-privacy-tag ${this.roomState.isPrivate ? 'private' : 'public'}">
                                 ${this.roomState.isPrivate ? '🔒 Riêng tư (Có mật khẩu)' : '🌐 Công khai'}
                             </span>
+                            ${this.roomState.isRookieMode ? '<span class="room-rookie-tag">🌱 Tân Thủ</span>' : ''}
                         </div>
                         <div style="display:flex; align-items:center; gap:10px">
                             <span style="font-size:12px; color:#cbd5e1">Mã phòng:</span>
@@ -908,8 +3309,153 @@ class GoldenJourneyGame {
         const clean = String(val || "").trim();
         if (clean) {
             this.roomState.localPlayerName = clean;
-            localStorage.setItem("golden_player_name", clean);
+            if (window.PLAYER_PROFILE) {
+                window.PLAYER_PROFILE.setName(clean);
+            } else {
+                try { localStorage.setItem("golden_player_name", clean); } catch (e) {}
+            }
         }
+    }
+
+    recordQuizOutcome({ regionId = null, sourceType = "mine", q = "", options = null, correct = null, correctText = "", explanation = "", isCorrect = false } = {}) {
+        if (!window.PLAYER_PROFILE) return null;
+        const prof = window.PLAYER_PROFILE.get();
+        const normRegionId = (regionId !== undefined && regionId !== null && !isNaN(Number(regionId))) ? Number(regionId) : null;
+        if (normRegionId !== null && prof.regionStats && prof.regionStats[normRegionId]) {
+            if (isCorrect) prof.regionStats[normRegionId].correct += 1;
+            else prof.regionStats[normRegionId].wrong += 1;
+        }
+
+        const cleanQ = String(q || "").trim();
+        if (!cleanQ) {
+            window.PLAYER_PROFILE.save(prof);
+            return prof;
+        }
+        const id = window.PLAYER_PROFILE.makeQuestionId(sourceType, cleanQ);
+        const normOptions = Array.isArray(options) ? options.slice(0, 4) : null;
+        const normCorrect = (correct !== undefined && correct !== null && !isNaN(Number(correct))) ? Number(correct) : null;
+        const resolvedCorrectText = String(
+            correctText || (normOptions && normCorrect !== null && normOptions[normCorrect] ? normOptions[normCorrect] : "")
+        );
+        // Đọc ngắn gọn phản hồi kết quả Quiz / FDI nếu Tự đọc đang bật (bị cắt ngay nếu người chơi đóng modal sớm)
+        this.speakQuizResultFeedback(isCorrect, resolvedCorrectText);
+        const existingIdx = prof.missedBank.findIndex(item => item && item.id === id);
+
+        if (!this.state) this.resetSessionKnowledgeTracking();
+        if (!Array.isArray(this.state.sessionMissedQueue)) this.state.sessionMissedQueue = [];
+        if (!Array.isArray(this.state.sessionMissedLog)) this.state.sessionMissedLog = [];
+        if (normRegionId !== null && this.state.sessionRegionStats && this.state.sessionRegionStats[normRegionId]) {
+            if (isCorrect) this.state.sessionRegionStats[normRegionId].correct += 1;
+            else this.state.sessionRegionStats[normRegionId].wrong += 1;
+        }
+
+        if (isCorrect) {
+            this.consecutiveWrong = 0;
+        } else {
+            this.consecutiveWrong = (this.consecutiveWrong || 0) + 1;
+        }
+
+        if (!isCorrect) {
+            const now = Date.now();
+            let entry;
+            if (existingIdx >= 0) {
+                entry = prof.missedBank[existingIdx];
+                entry.missedCount = (entry.missedCount || 1) + 1;
+                entry.correctCount = Math.max(0, Number(entry.correctCount) || 0);
+                entry.mastered = false;
+                entry.lastMissedAt = now;
+                if (normRegionId !== null) entry.regionId = normRegionId;
+                if (normOptions) entry.options = normOptions;
+                if (normCorrect !== null) entry.correct = normCorrect;
+                if (resolvedCorrectText) entry.correctText = resolvedCorrectText;
+                if (explanation) entry.explanation = String(explanation);
+                prof.missedBank.splice(existingIdx, 1);
+                prof.missedBank.unshift(entry);
+            } else {
+                entry = {
+                    id,
+                    regionId: normRegionId,
+                    sourceType: ["monument", "mine", "fdi", "storm"].includes(sourceType) ? sourceType : "mine",
+                    q: cleanQ,
+                    options: normOptions,
+                    correct: normCorrect,
+                    correctText: resolvedCorrectText,
+                    explanation: String(explanation || ""),
+                    missedCount: 1,
+                    correctCount: 0,
+                    mastered: false,
+                    lastMissedAt: now
+                };
+                prof.missedBank.unshift(entry);
+                // Enforce max 40 items: evict oldest mastered first, then oldest entry
+                while (prof.missedBank.length > (window.PLAYER_PROFILE.MAX_MISSED_BANK || 40)) {
+                    let dropIdx = -1;
+                    for (let i = prof.missedBank.length - 1; i >= 0; i--) {
+                        if (prof.missedBank[i] && prof.missedBank[i].mastered) {
+                            dropIdx = i;
+                            break;
+                        }
+                    }
+                    if (dropIdx >= 0) prof.missedBank.splice(dropIdx, 1);
+                    else prof.missedBank.pop();
+                }
+            }
+
+            if (!this.state.sessionMissedLog.some(item => item && item.id === id)) {
+                this.state.sessionMissedLog.unshift({
+                    id,
+                    regionId: normRegionId,
+                    sourceType: entry.sourceType,
+                    q: entry.q,
+                    correctText: entry.correctText
+                });
+            }
+            if (Array.isArray(entry.options) && entry.options.length === 4 && entry.correct !== null) {
+                const nextEligibleTurn = (this.roundNumber || 1) + 2;
+                const qIdx = this.state.sessionMissedQueue.findIndex(item => item && item.id === id);
+                if (qIdx >= 0) {
+                    this.state.sessionMissedQueue[qIdx].eligibleAfterTurn = nextEligibleTurn;
+                    this.state.sessionMissedQueue[qIdx].missedCount = entry.missedCount;
+                } else {
+                    this.state.sessionMissedQueue.push({
+                        ...entry,
+                        options: [...entry.options],
+                        eligibleAfterTurn: nextEligibleTurn
+                    });
+                }
+            }
+        } else {
+            // Khi trả lời ĐÚNG trong game câu đã từng sai: chỉ tăng correctCount và GIỮ NGUYÊN trạng thái mastered!
+            if (existingIdx >= 0) {
+                prof.missedBank[existingIdx].correctCount = Math.max(0, Number(prof.missedBank[existingIdx].correctCount) || 0) + 1;
+            }
+            this.state.sessionMissedQueue = this.state.sessionMissedQueue.filter(item => item && item.id !== id);
+        }
+
+        window.PLAYER_PROFILE.save(prof);
+        return prof;
+    }
+
+    markMissedQuestionMastered(id) {
+        if (!window.PLAYER_PROFILE || !id) return false;
+        const prof = window.PLAYER_PROFILE.get();
+        const entry = prof.missedBank.find(item => item && item.id === id);
+        if (!entry) return false;
+        entry.mastered = true;
+        if (this.state && Array.isArray(this.state.sessionMissedQueue)) {
+            this.state.sessionMissedQueue = this.state.sessionMissedQueue.filter(item => item && item.id !== id);
+        }
+        window.PLAYER_PROFILE.save(prof);
+        return true;
+    }
+
+    clearMasteredQuestions() {
+        if (!window.PLAYER_PROFILE) return 0;
+        const prof = window.PLAYER_PROFILE.get();
+        const before = prof.missedBank.length;
+        prof.missedBank = prof.missedBank.filter(item => item && !item.mastered);
+        window.PLAYER_PROFILE.save(prof);
+        return before - prof.missedBank.length;
     }
 
     switchToBrowseRoomsView() {
@@ -933,6 +3479,7 @@ class GoldenJourneyGame {
             this.updateLocalPlayerName(nameEl.value.trim());
         }
         this.createRoomIsPrivate = false;
+        this.createRoomIsRookieMode = false;
         const defaultRoomName = `Phòng của ${this.roomState.localPlayerName}`;
 
         const html = `
@@ -966,6 +3513,17 @@ class GoldenJourneyGame {
                     <label class="parchment-form-label" style="color:#92400e">🔑 Đặt Mật Khẩu Phòng</label>
                     <input type="password" id="modal-room-password" class="clean-input" placeholder="Nhập mật khẩu cho phòng riêng tư..." />
                 </div>
+
+                <div>
+                    <label class="parchment-form-label">Độ Khó Hỗ Trợ</label>
+                    <button type="button" id="mode-btn-rookie" class="rookie-toggle-btn" onclick="window.GAME.toggleCreateRoomRookieMode()">
+                        <span>🌱 Chế độ Tân Thủ (Hỗ trợ người mới)</span>
+                        <span id="mode-rookie-pill" class="badge-tag">TẮT (Chuẩn)</span>
+                    </button>
+                    <div id="mode-rookie-desc" class="rookie-toggle-desc hidden">
+                        Giữ 60s • Có gợi ý từ khóa • Chọn lại 1 lần/3 lượt • Phao 50/50 sau 2 sai • Sàn 1❤️ HP khi Bão.
+                    </div>
+                </div>
             </div>
 
             <div class="modal-actions">
@@ -984,6 +3542,29 @@ class GoldenJourneyGame {
         if (pubBtn) pubBtn.classList.toggle("active", !isPrivate);
         if (privBtn) privBtn.classList.toggle("active", isPrivate);
         if (passWrap) passWrap.classList.toggle("hidden", !isPrivate);
+    }
+
+    toggleCreateRoomRookieMode() {
+        this.createRoomIsRookieMode = !this.createRoomIsRookieMode;
+        const btn = document.getElementById("mode-btn-rookie");
+        const pill = document.getElementById("mode-rookie-pill");
+        const desc = document.getElementById("mode-rookie-desc");
+        if (btn) btn.classList.toggle("active", this.createRoomIsRookieMode);
+        if (pill) pill.textContent = this.createRoomIsRookieMode ? "BẬT" : "TẮT (Chuẩn)";
+        if (desc) desc.classList.toggle("hidden", !this.createRoomIsRookieMode);
+    }
+
+    toggleSandboxRookieMode() {
+        this.setRookieModeFlag(!this.isRookieModeActive());
+        const isOn = this.isRookieModeActive();
+        const btn = document.getElementById("btn-sb-rookie-mode");
+        if (btn) {
+            btn.classList.toggle("active", isOn);
+            btn.innerHTML = `🌱 Test Chế Độ Tân Thủ: <strong>${isOn ? "BẬT" : "TẮT"}</strong>`;
+        }
+        this.showToast(isOn
+            ? "🌱 Đã BẬT Chế độ Tân Thủ trong Sandbox!"
+            : "⚔️ Đã TẮT Chế độ Tân Thủ (về Chế độ Chuẩn)!");
     }
 
     openPasswordPromptModal(code, roomName = "", wrongPassError = "") {
@@ -1078,8 +3659,10 @@ class GoldenJourneyGame {
                     hostName,
                     roomName,
                     isPrivate,
+                    isRookieMode: Boolean(this.createRoomIsRookieMode),
                     password,
-                    clientId: this.clientId
+                    clientId: this.clientId,
+                    profileBanner: (window.PLAYER_PROFILE && window.PLAYER_PROFILE.get().banner) ? window.PLAYER_PROFILE.get().banner.value : null
                 })
             });
             const data = await resp.json();
@@ -1088,6 +3671,8 @@ class GoldenJourneyGame {
                 this.roomState.code = data.room.code;
                 this.roomState.roomName = data.room.roomName || roomName;
                 this.roomState.isPrivate = Boolean(data.room.isPrivate);
+                this.roomState.isRookieMode = Boolean(data.room.isRookieMode);
+                this.isRookieMode = this.roomState.isRookieMode;
                 this.roomState.isHost = true;
                 this.roomState.localSeatIdx = 0;
                 this.roomState.status = "waiting";
@@ -1129,7 +3714,8 @@ class GoldenJourneyGame {
                     code,
                     playerName,
                     password: explicitPassword,
-                    clientId: this.clientId
+                    clientId: this.clientId,
+                    profileBanner: (window.PLAYER_PROFILE && window.PLAYER_PROFILE.get().banner) ? window.PLAYER_PROFILE.get().banner.value : null
                 })
             });
             const data = await resp.json();
@@ -1147,6 +3733,8 @@ class GoldenJourneyGame {
                 this.roomState.code = data.room.code;
                 this.roomState.roomName = data.room.roomName || `Phòng ${data.room.code}`;
                 this.roomState.isPrivate = Boolean(data.room.isPrivate);
+                this.roomState.isRookieMode = Boolean(data.room.isRookieMode);
+                this.isRookieMode = this.roomState.isRookieMode;
                 const mySeat = (data.room.seats || []).find(s => s.clientId === this.clientId) || data.room.seats[data.assignedSeat];
                 this.roomState.isHost = mySeat ? Boolean(mySeat.isHost) : (data.assignedSeat === 0);
                 this.roomState.localSeatIdx = data.assignedSeat;
@@ -1311,6 +3899,1781 @@ class GoldenJourneyGame {
         this.enableSandboxCreativeMode(true);
         this.beginTurn();
         this.showToast("🛠️ Đã vào Chế Độ Sáng Tạo (Sandbox 1 Mình)! Tự do di chuyển vô hạn, chỉnh tài nguyên hoặc bấm Chiến Thắng ngay!");
+    }
+
+    // ------------------------------------------------------------------------
+    // TUTORIAL CHI TIẾT — PHẦN 2: MÔI TRƯỜNG TẬP LUYỆN AN TOÀN & CHỐNG KẸT
+    // ------------------------------------------------------------------------
+    isTutorialActive() {
+        return Boolean(this.isTutorial || (this.state && this.state.isTutorial));
+    }
+
+    cleanupTutorialInputListeners() {
+        if (Array.isArray(this._tutorialInputCleanups)) {
+            this._tutorialInputCleanups.forEach(fn => {
+                try { if (typeof fn === "function") fn(); } catch (e) {}
+            });
+        }
+        this._tutorialInputCleanups = [];
+    }
+
+    registerTutorialInputListener(target, eventName, handler, options = false) {
+        if (!target || typeof target.addEventListener !== "function") return;
+        target.addEventListener(eventName, handler, options);
+        if (!Array.isArray(this._tutorialInputCleanups)) this._tutorialInputCleanups = [];
+        this._tutorialInputCleanups.push(() => {
+            try { target.removeEventListener(eventName, handler, options); } catch (e) {}
+        });
+    }
+
+    setTutorialHudStage(revealKeys = []) {
+        if (typeof document === "undefined" || !document.body || !document.body.classList) return;
+        const bodyCls = document.body.classList;
+        bodyCls.add("tutorial-staged-hud");
+        const allReveals = ["tut-reveal-ship", "tut-reveal-rank", "tut-reveal-topbar", "tut-reveal-extras"];
+        const want = new Set(Array.isArray(revealKeys) ? revealKeys : []);
+        allReveals.forEach(cls => bodyCls.toggle(cls, want.has(cls)));
+    }
+
+    setTutorialGuards(partial = {}) {
+        const base = this.tutorialGuards || {
+            allowMoveMode: "none",
+            allowedHex: null,
+            showPathPreview: false,
+            lockHp: true,
+            lockAp: true,
+            allowedActions: []
+        };
+        this.tutorialGuards = { ...base, ...(partial || {}) };
+        if (this.world) {
+            this.world.tutorialGuards = this.tutorialGuards;
+            if (!this.tutorialGuards.showPathPreview || this.tutorialGuards.allowMoveMode === "none") {
+                if (typeof this.world.clearPathPreview === "function") this.world.clearPathPreview();
+            }
+        }
+        return this.tutorialGuards;
+    }
+
+    clearTutorialPraiseTimer() {
+        if (this.tutorialFeelTimer) {
+            clearTimeout(this.tutorialFeelTimer);
+            this.tutorialFeelTimer = null;
+        }
+        if (this.tutorialPraiseTimer) {
+            clearTimeout(this.tutorialPraiseTimer);
+            this.tutorialPraiseTimer = null;
+        }
+        if (this.tutorialPraiseCapTimer) {
+            clearTimeout(this.tutorialPraiseCapTimer);
+            this.tutorialPraiseCapTimer = null;
+        }
+    }
+
+    completeTutorialTaskWithPraise(praiseHtml, nextStepFn, readWaitMs = 2600) {
+        if (!this.state || !this.state.isTutorial) return;
+        this.clearTutorialPraiseTimer();
+        window.SFX && window.SFX.playCoin && window.SFX.playCoin();
+
+        let advanced = false;
+        const runNext = () => {
+            if (advanced) return;
+            advanced = true;
+            this.clearTutorialPraiseTimer();
+            if (typeof window !== "undefined" && window.BeCatVoice && typeof window.BeCatVoice.stop === "function") {
+                window.BeCatVoice.stop();
+            }
+            if (!this.state || !this.state.isTutorial) return;
+            if (typeof nextStepFn === "function") nextStepFn();
+        };
+
+        const voiceOn = Boolean(typeof window !== "undefined" && window.BeCatVoice && window.BeCatVoice.isEnabled());
+        let typingDone = false;
+        let voiceDone = !voiceOn;
+
+        const maybeScheduleNext = () => {
+            if (advanced || !this.state || !this.state.isTutorial) return;
+            if (typingDone && voiceDone) {
+                this.clearTutorialPraiseTimer();
+                const pauseMs = voiceOn ? 800 : Math.max(0, Number(readWaitMs) || 2600);
+                this.tutorialPraiseTimer = setTimeout(runNext, pauseMs);
+            }
+        };
+
+        if (typeof window !== "undefined" && window.TutorialUI && typeof window.TutorialUI.showPraise === "function") {
+            window.TutorialUI.showPraise(
+                "✅ Tuyệt vời!",
+                praiseHtml,
+                () => {
+                    typingDone = true;
+                    maybeScheduleNext();
+                    // Giới hạn chờ tối đa 6500ms sau khi gõ xong để không bao giờ treo nếu trình duyệt chặn audio
+                    if (voiceOn && !voiceDone && !advanced) {
+                        this.tutorialPraiseCapTimer = setTimeout(runNext, 6500);
+                    }
+                },
+                runNext,
+                () => {
+                    voiceDone = true;
+                    maybeScheduleNext();
+                }
+            );
+        } else {
+            this.tutorialPraiseTimer = setTimeout(runNext, Math.max(0, Number(readWaitMs) || 2600));
+        }
+    }
+
+    findTutorialSafeSeaNear(targetHex, preferDist = 2) {
+        const tiles = (this.world && Array.isArray(this.world.hexTiles)) ? this.world.hexTiles : [];
+        const safeSeas = tiles.filter(t =>
+            t.navigable && !t.isPort && !t.monumentId && !t.resourceType && !t.hasNPC && !t.isReef
+        );
+        if (safeSeas.length === 0) return null;
+        if (!targetHex) return safeSeas[0];
+        const near = safeSeas
+            .map(t => ({ t, d: this.hexDistance(t.q, t.r, targetHex.q, targetHex.r) }))
+            .filter(x => x.d >= 1 && x.d <= 2)
+            .sort((a, b) => {
+                const pa = Math.abs(a.d - preferDist);
+                const pb = Math.abs(b.d - preferDist);
+                if (pa !== pb) return pa - pb;
+                return (a.t.q - b.t.q) || (a.t.r - b.t.r);
+            });
+        return near.length > 0 ? near[0].t : safeSeas[0];
+    }
+
+    // Đặt lại 100% trạng thái sạch sẽ, độc lập cho từng Chương (1..6)
+    setupTutorialChapterState(chapterNum) {
+        if (!this.state || !this.state.isTutorial) return;
+        const ch = Math.max(1, Math.min(6, Number(chapterNum) || 1));
+        const ui = (typeof window !== "undefined") ? window.TutorialUI : null;
+
+        // 1. Dọn sạch timer, modal, spotlight, beacon, giọng đọc & khóa cũ
+        if (typeof window !== "undefined" && window.BeCatVoice && typeof window.BeCatVoice.stop === "function") {
+            window.BeCatVoice.stop();
+        }
+        this.clearTutorialPraiseTimer();
+        this.cleanupTutorialInputListeners();
+        this.cancelLockedMovePath(false);
+        this.closeModal();
+        this.pendingQuizContext = null;
+        this.state.tutorialPendingAfterFdiClose = false;
+        this.state.tutorialPendingAfterMonumentClose = false;
+        this.state.tutorialStep4Delivered = false;
+        if (ui) {
+            ui.clearHudFocus();
+            ui.clearSpotlight();
+        }
+        if (this.world) {
+            if (typeof this.world.clearTutorialBeacon === "function") this.world.clearTutorialBeacon();
+            if (typeof this.world.cancelTutorialCameraAnim === "function") this.world.cancelTutorialCameraAnim();
+        }
+        this.setTutorialGuards({
+            allowMoveMode: "none",
+            allowedHex: null,
+            showPathPreview: false,
+            lockHp: true,
+            lockAp: true,
+            allowedActions: []
+        });
+
+        const p = this.players && this.players[0] ? this.players[0] : this.getActivePlayer();
+        const targets = this.tutorialTargets || {};
+        const { mineHex, portHex, monumentHex } = targets;
+        const tiles = (this.world && Array.isArray(this.world.hexTiles)) ? this.world.hexTiles : [];
+
+        // 2. Nền tảng chung của tàu (đóng băng HP/AP, sạch trạng thái lượt)
+        if (p) {
+            p.ap = 6;
+            p.maxTurnAp = 6;
+            p.hp = 5;
+            p.maxHp = 5;
+            p.moveApSpent = 0;
+            p.repairedThisTurn = 0;
+            p.specialtyCargo = [];
+            p.maxCargo = 12;
+        }
+
+        // 3. Thiết lập kịch bản CỐ ĐỊNH, độc lập cho từng Chương
+        if (ch === 1) {
+            this.setTutorialHudStage([]);
+            if (this.world && typeof this.world.setTutorialMapVisibility === "function") this.world.setTutorialMapVisibility([]);
+            if (this.world && typeof this.world.setRegionLabelsVisibility === "function") this.world.setRegionLabelsVisibility("none");
+            tiles.forEach(t => { if (t && t.resourceType) this.clearMineFlag(t); });
+            this.activePublicQuests = [];
+            const spawn = this.tutStartHex || this.findTutorialSafeSeaNear(mineHex, 1);
+            if (spawn) this.tutStartHex = { q: spawn.q, r: spawn.r };
+            if (p) {
+                if (spawn) { p.q = spawn.q; p.r = spawn.r; }
+                p.coins = 4;
+                p.food = 0; p.wood = 0; p.iron = 0;
+                p.keys = { 1: 0, 2: 0, 3: 0 };
+                p.relics = [];
+                p.tier1Visited = 0;
+                p.bonusPoints = 0;
+                p.questPoints = 0;
+            }
+        } else if (ch === 2) {
+            this.setTutorialHudStage([]);
+            if (this.world && typeof this.world.setTutorialMapVisibility === "function") this.world.setTutorialMapVisibility([]);
+            if (this.world && typeof this.world.setRegionLabelsVisibility === "function") this.world.setRegionLabelsVisibility("none");
+            const spawn = this.tutStartHex || this.findTutorialSafeSeaNear(mineHex, 1);
+            if (p) {
+                if (spawn) { p.q = spawn.q; p.r = spawn.r; }
+                p.coins = 4;
+                p.food = 0; p.wood = 0; p.iron = 0;
+                p.keys = { 1: 1, 2: 0, 3: 0 };
+                p.relics = [];
+                p.tier1Visited = 0;
+            }
+        } else if (ch === 3) {
+            this.setTutorialHudStage(["tut-reveal-ship", "tut-reveal-rank", "tut-reveal-topbar"]);
+            if (this.world && typeof this.world.setTutorialMapVisibility === "function") this.world.setTutorialMapVisibility(["mines"]);
+            // Reset mỏ Bắc Bộ về trạng thái CHƯA có cờ chủ quyền & sẵn sàng khai thác
+            if (mineHex) {
+                this.clearMineFlag(mineHex);
+                mineHex.resourceCooldown = 0;
+            }
+            const spawn = this.findTutorialSafeSeaNear(mineHex, 2);
+            if (p) {
+                if (spawn) { p.q = spawn.q; p.r = spawn.r; }
+                p.coins = 4;
+                p.food = 0; p.wood = 0; p.iron = 0;
+                p.keys = { 1: 1, 2: 0, 3: 0 };
+            }
+        } else if (ch === 4) {
+            this.setTutorialHudStage(["tut-reveal-ship", "tut-reveal-rank", "tut-reveal-topbar"]);
+            if (this.world && typeof this.world.setTutorialMapVisibility === "function") this.world.setTutorialMapVisibility(["ports"]);
+            const resType = (mineHex && mineHex.resourceType) ? mineHex.resourceType : "food";
+            const resNames = { food: "🌾 Lương Thực", wood: "🌲 Gỗ", iron: "⛏️ Quặng Sắt" };
+            const spawn = this.findTutorialSafeSeaNear(portHex, 2);
+            if (p) {
+                if (spawn) { p.q = spawn.q; p.r = spawn.r; }
+                p.coins = 4;
+                p.food = 0; p.wood = 0; p.iron = 0;
+                p[resType] = 1;
+                p.relics = [];
+                p.bonusPoints = 0;
+                p.questPoints = 0;
+            }
+            const targetRegionId = (portHex && typeof portHex.regionId === "number") ? portHex.regionId : 0;
+            const targetPortLabel = (portHex && portHex.portName) ? portHex.portName : "Thương Cảng Cái Lân (Quảng Ninh)";
+            this.activePublicQuests = [{
+                instanceId: "tut_mystery_0",
+                id: "tut_mystery_0",
+                isMystery: true,
+                title: "🕵️ Đơn Hàng Mật: Cảng Biển Miền Đông Bắc",
+                clue: "Cảng nước sâu thuộc tỉnh ven biển duy nhất của Trung du & Miền núi Bắc Bộ — cửa ngõ Vịnh Hạ Long!",
+                portRegionId: targetRegionId,
+                portLabel: targetPortLabel,
+                req: { [resType]: 1 },
+                reqText: `1 ${resNames[resType] || resType}`,
+                rewardCoins: 4,
+                rewardPoints: 2
+            }];
+        } else if (ch === 5) {
+            this.setTutorialHudStage(["tut-reveal-ship", "tut-reveal-rank", "tut-reveal-topbar"]);
+            if (this.world && typeof this.world.setTutorialMapVisibility === "function") this.world.setTutorialMapVisibility(["fdi"]);
+            const spawn = this.findTutorialSafeSeaNear(portHex, 1);
+            if (p) {
+                if (spawn) { p.q = spawn.q; p.r = spawn.r; }
+                p.coins = 6;
+            }
+        } else if (ch === 6) {
+            this.setTutorialHudStage(["tut-reveal-ship", "tut-reveal-rank", "tut-reveal-topbar", "tut-reveal-extras"]);
+            if (this.world && typeof this.world.setTutorialMapVisibility === "function") this.world.setTutorialMapVisibility(["monuments"]);
+            // Reset Di Tích Cấp 1 (Vịnh Hạ Long) về trạng thái CHƯA chinh phục & kho về 12 ô
+            if (monumentHex) {
+                monumentHex.monumentTier = 1;
+                monumentHex.monumentLocked = false;
+                if (this.monumentAssignments && monumentHex.monumentId) {
+                    this.monumentAssignments[monumentHex.monumentId] = 1;
+                }
+            }
+            const spawn = this.findTutorialSafeSeaNear(monumentHex, 2);
+            if (p) {
+                if (spawn) { p.q = spawn.q; p.r = spawn.r; }
+                p.relics = [];
+                p.tier1Visited = 0;
+                p.maxCargo = 12;
+                p.coins = 6;
+                p.food = 2; p.wood = 2; p.iron = 2;
+                p.keys = { 1: 1, 2: 0, 3: 0 };
+            }
+        }
+
+        // 4. Đồng bộ ngay vị trí & hướng mô hình tàu 3D + hình ảnh mỏ/HUD
+        if (this.world) {
+            if (typeof this.world.spawnShips === "function") this.world.spawnShips(this.players);
+            if (typeof this.world.updateResourceVisuals === "function") this.world.updateResourceVisuals();
+        }
+        this.refreshReachableHexes();
+        this.updateUI();
+    }
+
+    startTutorialChapter(chapterNum) {
+        if (!this.state || !this.state.isTutorial) return;
+        const ch = Math.max(1, Math.min(6, Number(chapterNum) || 1));
+        const stepMap = { 1: 0, 2: 2, 3: 3, 4: 4, 5: 5, 6: 6 };
+        this.runTutorialStep(stepMap[ch]);
+    }
+
+    pushTutorialHistory(stepId) {
+        if (!stepId) return;
+        if (!Array.isArray(this.tutorialStepHistory)) this.tutorialStepHistory = [];
+        const last = this.tutorialStepHistory[this.tutorialStepHistory.length - 1];
+        if (last !== stepId) {
+            this.tutorialStepHistory.push(stepId);
+        }
+        if (typeof window !== "undefined" && window.TutorialUI && typeof window.TutorialUI.setBackHandlers === "function") {
+            window.TutorialUI.setBackHandlers({
+                canGoBack: stepId !== "1A",
+                onPrevStep: () => this.goBackTutorialStep(),
+                onReview: () => this.reviewCurrentTutorialStep()
+            });
+        }
+    }
+
+    restoreTutorialStepById(stepId) {
+        if (!this.state || !this.state.isTutorial) return;
+        this.clearTutorialPraiseTimer();
+        this.cleanupTutorialInputListeners();
+        this.cancelLockedMovePath(false);
+        const ui = (typeof window !== "undefined") ? window.TutorialUI : null;
+        if (ui) {
+            ui.clearSpotlight();
+            ui.clearHudFocus();
+        }
+        const p = this.getActivePlayer();
+        // Nếu quay lại các bước đầu Chương 1, đưa tàu về lại điểm xuất phát để thực hành sạch sẽ
+        if (["1A", "1B", "1C", "1D"].includes(stepId) && p && this.tutStartHex) {
+            p.q = this.tutStartHex.q;
+            p.r = this.tutStartHex.r;
+            if (this.world && typeof this.world.spawnShips === "function") {
+                this.world.spawnShips(this.players);
+            }
+        }
+        if (stepId === "1A") {
+            this.state.tutorialStep = 0;
+            this.setTutorialHudStage([]);
+            this.startTutorialChapter1A();
+        } else if (stepId === "1B") {
+            this.state.tutorialStep = 0;
+            this.setTutorialHudStage([]);
+            this.startTutorialChapter1B();
+        } else if (stepId === "1C") {
+            this.state.tutorialStep = 1;
+            this.setTutorialHudStage([]);
+            this.startTutorialChapter1C();
+        } else if (stepId === "1D") {
+            this.state.tutorialStep = 1;
+            this.setTutorialHudStage([]);
+            this.startTutorialChapter1D();
+        } else if (stepId === "2A") {
+            this.runTutorialStep(2);
+        } else if (stepId === "2B") {
+            this.state.tutorialStep = 2;
+            this.startTutorialChapter2B();
+        } else if (stepId === "2C") {
+            this.state.tutorialStep = 2;
+            this.startTutorialChapter2C();
+        } else if (stepId === "3") {
+            this.runTutorialStep(3);
+        } else if (stepId === "4") {
+            this.runTutorialStep(4);
+        } else if (stepId === "5") {
+            this.runTutorialStep(5);
+        } else if (stepId === "6") {
+            this.runTutorialStep(6);
+        }
+    }
+
+    goBackTutorialStep() {
+        if (!this.state || !this.state.isTutorial) return;
+        this.clearTutorialPraiseTimer();
+        const canonical = ["1A", "1B", "1C", "1D", "2A", "2B", "2C", "3", "4", "5", "6"];
+        if (Array.isArray(this.tutorialStepHistory) && this.tutorialStepHistory.length >= 2) {
+            this.tutorialStepHistory.pop();
+            const prevId = this.tutorialStepHistory[this.tutorialStepHistory.length - 1];
+            this.restoreTutorialStepById(prevId);
+            return;
+        }
+        const curId = this.getCurrentTutorialStepId();
+        const idx = canonical.indexOf(curId);
+        if (idx > 0) {
+            this.restoreTutorialStepById(canonical[idx - 1]);
+        }
+    }
+
+    getCurrentTutorialStepId() {
+        if (!this.state) return "1A";
+        const sub = this.state.tutorialSubStep;
+        if (sub === "1A" || sub === "1B" || sub === "1C" || sub === "1D") return sub;
+        if (this.state.tutorialStep === 2) {
+            if (sub === "2B") return "2B";
+            if (sub === "2C") return "2C";
+            return "2A";
+        }
+        if (this.state.tutorialStep >= 3 && this.state.tutorialStep <= 6) {
+            return String(this.state.tutorialStep);
+        }
+        return "1A";
+    }
+
+    reviewCurrentTutorialStep() {
+        if (!this.state || !this.state.isTutorial) return;
+        const curId = this.getCurrentTutorialStepId();
+        this.restoreTutorialStepById(curId);
+    }
+
+    clearTutorialHudStaging() {
+        this.clearTutorialPraiseTimer();
+        this.tutorialGuards = null;
+        if (this.world) {
+            this.world.tutorialGuards = null;
+            if (typeof this.world.cancelTutorialCameraAnim === "function") {
+                this.world.cancelTutorialCameraAnim();
+            }
+        }
+        if (typeof document !== "undefined" && document.body && document.body.classList) {
+            document.body.classList.remove(
+                "tutorial-staged-hud",
+                "tut-reveal-ship",
+                "tut-reveal-rank",
+                "tut-reveal-topbar",
+                "tut-reveal-extras"
+            );
+        }
+        if (this.world && typeof this.world.clearTutorialMapVisibility === "function") {
+            this.world.clearTutorialMapVisibility();
+        }
+        if (this.world && typeof this.world.setRegionLabelsVisibility === "function") {
+            this.world.setRegionLabelsVisibility("all");
+        }
+        if (this._savedTutorialLabelMode && this.world && typeof this.world.setHtmlLabelMode === "function") {
+            this.world.setHtmlLabelMode(this._savedTutorialLabelMode);
+            this._savedTutorialLabelMode = null;
+        }
+    }
+
+    ensureTutorialSoftLockGuard(player = null) {
+        if (!this.isTutorialActive()) return;
+        const p = player || this.getActivePlayer();
+        if (!p) return;
+        // Không bao giờ cho tàu chìm về 0 HP trong Tutorial
+        if ((p.hp || 0) < 1) {
+            p.hp = 1;
+        }
+        // Nếu người chơi lỡ đi lệch khiến AP <= 1 trước khi tới đúng mục tiêu -> tự hồi 5 AP
+        if ((p.ap || 0) <= 1) {
+            p.ap = 5;
+            p.maxTurnAp = Math.max(p.maxTurnAp || 5, 5);
+            p.moveApSpent = 0;
+            this.refreshReachableHexes();
+            this.updateUI();
+            this.showToast("🧭 Bé Cát: Hoa tiêu tiếp thêm gió cho tàu (+5 ⚡ AP) — hãy bấm vào ô đang có vòng sáng vàng nhé!");
+        }
+    }
+
+    confirmExitTutorialMode() {
+        this.clearTutorialPraiseTimer();
+        const html = `
+            <div class="modal-header-badge" style="background:#142B3B; border-color:#D9A441; color:#F5E8C7">
+                <span>🧭 THOÁT CHẾ ĐỘ HƯỚNG DẪN?</span>
+            </div>
+            <p style="font-size:13.5px; color:var(--ink-primary); margin:8px 0 14px 0; line-height:1.5">
+                Bạn có chắc muốn dừng buổi thực hành cùng <strong>Hoa Tiêu Bé Cát</strong> và quay về Sảnh Chính không? Bạn có thể bấm nút <strong>🎓 Hướng Dẫn</strong> ngoài Sảnh để tập lại bất cứ lúc nào.
+            </p>
+            <div class="modal-actions" style="justify-content:space-between">
+                <button type="button" class="btn-secondary" onclick="window.GAME && window.GAME.closeModal()">Tiếp Tục Tập</button>
+                <button type="button" class="btn-primary-gold" onclick="window.GAME && window.GAME.exitTutorialToMainMenu()">⏭️ Thoát Về Sảnh</button>
+            </div>
+        `;
+        this.showModal(html);
+    }
+
+    exitTutorialToMainMenu() {
+        this.clearTutorialPraiseTimer();
+        this.closeModal();
+        this.returnToMainMenu({ confirmIfPlaying: false });
+    }
+
+    startTutorialMode() {
+        this.clearTutorialPraiseTimer();
+        this.tutorialStepHistory = [];
+        this.markTutorialSeenFlag();
+        this.closeModal();
+
+        this.roomState.code = null;
+        this.roomState.isHost = true;
+        this.roomState.status = "playing";
+        this.isRookieMode = false;
+        this.isTutorial = true;
+
+        this.hideWaitingScreenAndShowHUD();
+        this.initializeMatchBoardAndShips(1, 1, [{
+            name: this.roomState.localPlayerName || "Thuyền Trưởng Mới",
+            isAI: false,
+            archetypeId: 0,
+            seatIndex: 0,
+            clientId: this.clientId
+        }]);
+        this.disableSandboxCreativeMode();
+        const sbPanel = document.getElementById("sandbox-creative-panel");
+        if (sbPanel) sbPanel.classList.add("hidden");
+
+        // Khóa thời tiết Nắng đẹp, tắt AFK & Giông Bão ngẫu nhiên
+        clearInterval(this.matchClockInterval);
+        this.matchClockInterval = null;
+        this.currentWeatherPhase = "sunny";
+        this.hideAfkWarningBanner();
+        this.hideAfkAutoNotice();
+        if (this.world && typeof this.world.setWeatherMode === "function") {
+            this.world.setWeatherMode("sunny");
+        }
+
+        if (!this.state) this.resetSessionKnowledgeTracking();
+        this.state.isTutorial = true;
+        this.state.tutorialStep = 0;
+
+        // Chọn sẵn cụm 3 mục tiêu gần nhau trong Vùng 0 (TD & MN Bắc Bộ)
+        const tiles = (this.world && Array.isArray(this.world.hexTiles)) ? this.world.hexTiles : [];
+        const portHex = tiles.find(t => t.isPort && t.regionId === 0) || tiles.find(t => t.isPort) || null;
+        const monumentHex = tiles.find(t => t.monumentId === "halong")
+            || tiles.find(t => t.monumentId && t.regionId === 0)
+            || tiles.find(t => t.monumentId)
+            || null;
+        if (monumentHex && monumentHex.monumentId) {
+            monumentHex.monumentTier = 1;
+            if (this.monumentAssignments) {
+                this.monumentAssignments[monumentHex.monumentId] = 1;
+            }
+        }
+        const region0Mines = tiles.filter(t => t.resourceType && t.regionId === 0);
+        const allMines = region0Mines.length > 0 ? region0Mines : tiles.filter(t => t.resourceType);
+        let mineHex = allMines[0] || null;
+        if (portHex && allMines.length > 0) {
+            mineHex = [...allMines].sort((a, b) =>
+                this.hexDistance(a.q, a.r, portHex.q, portHex.r) - this.hexDistance(b.q, b.r, portHex.q, portHex.r)
+            )[0];
+        }
+        if (mineHex) mineHex.resourceCooldown = 0;
+
+        this.tutorialTargets = { mineHex, portHex, monumentHex };
+
+        // Đặt tàu người chơi ở ô biển an toàn cách mineHex đúng 1–2 ô di chuyển
+        const p = this.players[0];
+        if (p) {
+            if (mineHex) {
+                const safeSeaHexes = tiles.filter(t =>
+                    t.navigable && !t.isPort && !t.monumentId && !t.resourceType && !t.hasNPC && !t.isReef
+                );
+                const near12 = safeSeaHexes
+                    .map(t => ({ t, d: this.hexDistance(t.q, t.r, mineHex.q, mineHex.r) }))
+                    .filter(x => x.d >= 1 && x.d <= 2)
+                    .sort((a, b) => a.d - b.d);
+                const spawnTile = near12.length > 0 ? near12[0].t : (safeSeaHexes[0] || null);
+                if (spawnTile) {
+                    p.q = spawnTile.q;
+                    p.r = spawnTile.r;
+                }
+            }
+            p.ap = 6;
+            p.maxTurnAp = 6;
+            p.hp = 5;
+            p.maxHp = 5;
+            p.coins = 4;
+            p.keys = { 1: 1, 2: 0, 3: 0 };
+            p.food = 0;
+            p.wood = 0;
+            p.iron = 0;
+            p.specialtyCargo = [];
+            p.moveApSpent = 0;
+            p.tier1Visited = 0;
+        }
+
+        if (this.world) {
+            if (!this._savedTutorialLabelMode) {
+                this._savedTutorialLabelMode = this.world.htmlLabelMode || "compact";
+            }
+            if (typeof this.world.spawnShips === "function") this.world.spawnShips(this.players);
+            if (typeof this.world.updateResourceVisuals === "function") this.world.updateResourceVisuals();
+            if (typeof this.world.setTutorialMapVisibility === "function") {
+                this.world.setTutorialMapVisibility([]);
+            }
+            if (typeof this.world.setRegionLabelsVisibility === "function") {
+                this.world.setRegionLabelsVisibility("none");
+            }
+            if (p && typeof this.world.focusCameraOnHex === "function") {
+                this.world.focusCameraOnHex(p.q, p.r, 30);
+            }
+        }
+
+        // Bật chế độ Sân Khấu Sạch (ẩn sạch HUD ban đầu, mở dần theo từng Chương)
+        this.setTutorialHudStage([]);
+        this.setTutorialGuards({
+            allowMoveMode: "none",
+            allowedHex: null,
+            showPathPreview: false,
+            lockHp: true,
+            lockAp: true,
+            allowedActions: []
+        });
+        this.refreshReachableHexes();
+        this.updateUI();
+        this.updateClockAndTickerUI();
+
+        if (typeof window !== "undefined" && window.TutorialUI) {
+            window.TutorialUI.setExitHandler(() => this.confirmExitTutorialMode());
+            window.TutorialUI.setChaptersConfig([
+                { id: 1, title: "Chương 1/6: Làm Chủ Bản Đồ & Lái Tàu" },
+                { id: 2, title: "Chương 2/6: Giải Mã Bảng Điều Khiển (HUD)" },
+                { id: 3, title: "Chương 3/6: Khai Thác Mỏ & Cắm Cờ" },
+                { id: 4, title: "Chương 4/6: Đơn Hàng Mật & Thương Cảng" },
+                { id: 5, title: "Chương 5/6: Kiểm Định Vận Đơn Tàu FDI" },
+                { id: 6, title: "Chương 6/6: Chinh Phục Di Tích & Thực Chiến" }
+            ], (chapterId) => {
+                this.startTutorialChapter(chapterId);
+            });
+            window.TutorialUI.setCurrentChapter(1, []);
+        }
+        this.runTutorialStep(0);
+    }
+
+    // ------------------------------------------------------------------------
+    // TUTORIAL CHI TIẾT — PHẦN 3: BỘ ĐIỀU KHIỂN KỊCH BẢN CHẶNG 0 -> CHẶNG 6
+    // ------------------------------------------------------------------------
+    runTutorialStep(step) {
+        if (!this.state || !this.state.isTutorial) return;
+        const ui = (typeof window !== "undefined") ? window.TutorialUI : null;
+        if (!ui) return;
+
+        this.state.tutorialStep = step;
+        const chByStep = { 0: 1, 1: 1, 2: 2, 3: 3, 4: 4, 5: 5, 6: 6 };
+        const curCh = chByStep[step] || 1;
+        const doneChs = [];
+        for (let k = 1; k < curCh; k++) doneChs.push(k);
+        ui.setCurrentChapter(curCh, doneChs);
+
+        // Reset 100% trạng thái sạch sẽ, độc lập cho Chương sắp chạy (trừ khi chuyển nội bộ từ 1B -> 1C)
+        if (step !== 1) {
+            this.setupTutorialChapterState(curCh);
+        } else {
+            this.cleanupTutorialInputListeners();
+            ui.clearHudFocus();
+        }
+        const p = this.getActivePlayer();
+
+        const targets = this.tutorialTargets || {};
+        const { mineHex, portHex, monumentHex } = targets;
+
+        // CHƯƠNG 1/6 — LÀM CHỦ BẢN ĐỒ & LÁI TÀU (BƯỚC 1A: ZOOM -> 1B: LIA CAMERA -> 1C: LÁI TÀU)
+        if (step === 0) {
+            this.startTutorialChapter1A();
+            return;
+        }
+
+        // BƯỚC 1C — THỰC HÀNH LÁI TÀU TỚI Ô BIỂN PHÁT SÁNG VÀNG
+        if (step === 1) {
+            this.startTutorialChapter1C();
+            return;
+        }
+
+        // CHƯƠNG 2/6 — GIẢI MÃ BẢNG ĐIỀU KHIỂN (HUD) VỚI ANIMATION LÀM TỐI & KHOANH TRÒN
+        if (step === 2) {
+            this.startTutorialChapter2A();
+            return;
+        }
+
+        // CHƯƠNG 3/6 — TÀI NGUYÊN LÀ GÌ, CÁCH KHAI THÁC, CẨM NANG & CẮM CỜ MỎ
+        if (step === 3) {
+            this.pushTutorialHistory("3");
+            ui.clearSpotlight();
+            if (mineHex) mineHex.resourceCooldown = 0;
+            // Khóa di chuyển trong lúc nghe thoại mở đầu; chỉ mở khóa đúng ô Mỏ sau khi đóng thoại
+            this.setTutorialGuards({
+                allowMoveMode: "none",
+                allowedHex: null,
+                showPathPreview: false,
+                lockHp: true,
+                lockAp: true,
+                allowedActions: ["btn-context-action"]
+            });
+            if (mineHex && this.world) {
+                if (typeof this.world.updateResourceVisuals === "function") this.world.updateResourceVisuals();
+                if (typeof this.world.setTutorialBeacon === "function") {
+                    this.world.setTutorialBeacon(mineHex.q, mineHex.r, "👇 MỎ TÀI NGUYÊN");
+                }
+                if (typeof this.world.zoomFocusTutorialTarget === "function") {
+                    this.world.zoomFocusTutorialTarget(mineHex, p);
+                } else if (typeof this.world.focusCameraOnHex === "function") {
+                    this.world.focusCameraOnHex(mineHex.q, mineHex.r, 30);
+                }
+            }
+            ui.showDialogue(
+                "Chương 3/6: Khai Thác Mỏ & Cắm Cờ",
+                "⛏️ TÀI NGUYÊN LÀ GÌ & TẠI SAO PHẢI CẮM CỜ?",
+                [
+                    "Trong game có 3 loại <strong>Tài Nguyên chính</strong> là <strong>🌾 Lúa, 🪵 Gỗ và ⛏️ Sắt</strong> (ngoài ra mỗi vùng còn có Đặc sản riêng). Bạn cần Tài Nguyên để làm 2 việc quan trọng nhất: <strong>trả Đơn Hàng Mật</strong> kiếm Xu/⭐ và <strong>chinh phục Di Tích</strong>!",
+                    "Để khai thác, hãy lái tàu vào <strong>ô Mỏ đang có mũi tên vàng</strong> rồi bấm nút <strong>⛏️ Khai Thác</strong>. Trả lời đúng 1 câu Địa lý 12 bạn sẽ nhận hàng vào kho và tự động cắm <strong>🚩 Cờ Chủ Quyền</strong> giữ mỏ (tối đa 2 cờ/người, thu +1💰 hoa hồng)!"
+                ],
+                () => {
+                    if (!this.state || !this.state.isTutorial || this.state.tutorialStep !== 3) return;
+                    const alreadyAtMine = Boolean(p && mineHex && p.q === mineHex.q && p.r === mineHex.r);
+                    if (alreadyAtMine) {
+                        this.setTutorialGuards({
+                            allowMoveMode: "none",
+                            allowedHex: null,
+                            showPathPreview: false,
+                            lockHp: true,
+                            lockAp: true,
+                            allowedActions: ["btn-context-action"]
+                        });
+                        ui.focusHudRegion("#btn-context-action", "rounded", "⛏️ Bấm Khai Thác Mỏ");
+                        ui.setSpotlight("#btn-context-action", "👇 Bấm Khai Thác");
+                    } else {
+                        this.setTutorialGuards({
+                            allowMoveMode: "both",
+                            allowedHex: mineHex ? { q: mineHex.q, r: mineHex.r } : null,
+                            showPathPreview: true,
+                            lockHp: true,
+                            lockAp: true,
+                            allowedActions: ["btn-context-action"]
+                        });
+                    }
+                    ui.showActionTask(
+                        "Chương 3/6 • Khai Thác Mỏ",
+                        alreadyAtMine
+                            ? "<strong>Việc cần làm:</strong> Bấm nút <strong>⛏️ Khai Thác</strong> đang được khoanh sáng để trả lời câu Địa lý 12 và cắm cờ chủ quyền!"
+                            : "<strong>Việc cần làm:</strong> Lái tàu vào <strong>ô Mỏ Tài Nguyên</strong> đang có mũi tên vàng rồi bấm <strong>⛏️ Khai Thác</strong>! <em>Mục đích: Lấy tài nguyên &amp; cắm cờ giữ mỏ!</em>",
+                        () => mineHex && this.world && (typeof this.world.zoomFocusTutorialTarget === "function"
+                            ? this.world.zoomFocusTutorialTarget(mineHex, this.getActivePlayer())
+                            : this.world.focusCameraOnHex(mineHex.q, mineHex.r, 30))
+                    );
+                }
+            );
+            return;
+        }
+
+        // CHƯƠNG 4/6 — NHIỆM VỤ ĐƠN MẬT & CẬP THƯƠNG CẢNG
+        if (step === 4) {
+            this.pushTutorialHistory("4");
+            ui.clearSpotlight();
+            this.setTutorialGuards({
+                allowMoveMode: "none",
+                allowedHex: null,
+                showPathPreview: false,
+                lockHp: true,
+                lockAp: true,
+                allowedActions: ["btn-context-action", "btn-open-quests"]
+            });
+            const resType = (mineHex && mineHex.resourceType) ? mineHex.resourceType : "food";
+            const resNames = { food: "🌾 Lương Thực", wood: "🌲 Gỗ", iron: "⛏️ Quặng Sắt" };
+            if (p && (p[resType] || 0) < 1) {
+                p[resType] = 1;
+            }
+            const tutorialMysteryQuest = {
+                instanceId: "tut_mystery_0",
+                id: "tut_mystery_0",
+                isMystery: true,
+                title: "🕵️ Đơn Hàng Mật: Cảng Biển Miền Đông Bắc",
+                clue: "Cảng nước sâu thuộc tỉnh ven biển duy nhất của Trung du & Miền núi Bắc Bộ — cửa ngõ Vịnh Hạ Long!",
+                portRegionId: 0,
+                portLabel: "Thương Cảng Cái Lân (Quảng Ninh)",
+                req: { [resType]: 1 },
+                reqText: `1 ${resNames[resType] || resType}`,
+                rewardCoins: 4,
+                rewardPoints: 2
+            };
+            this.activePublicQuests = [tutorialMysteryQuest];
+            this.state.tutorialStep4Delivered = false;
+            this.updateUI();
+
+            setTimeout(() => {
+                if (!this.state || !this.state.isTutorial || this.state.tutorialStep !== 4) return;
+                ui.focusHudRegion("#btn-open-quests", "rounded", "📋 Bảng Nhiệm Vụ & Đơn Mật");
+                ui.showDialogue(
+                    "Chương 4/6: Đơn Hàng Mật & Thương Cảng",
+                    "🕵️ BIẾN TÀI NGUYÊN THÀNH 💰 XU & ⭐ ĐIỂM",
+                    [
+                        "Bạn đã có hàng trong kho! Bây giờ hãy dùng nó để kiếm <strong>💰 Xu</strong> và <strong>⭐ Vinh Quang</strong> bằng <strong>🕵️ Đơn Hàng Mật</strong>.",
+                        "Điểm thú vị là Đơn Mật <strong>giấu tên cảng đích</strong>, chỉ cho manh mối Địa lý để bạn tự suy luận. Với đơn này, manh mối chỉ về <strong>Thương Cảng Cái Lân</strong> ngay gần bạn — hãy lái tàu tới cảng có mũi tên vàng và bấm <strong>Trả Đơn</strong>!"
+                    ],
+                    () => {
+                        if (!this.state || !this.state.isTutorial || this.state.tutorialStep !== 4) return;
+                        ui.clearHudFocus();
+                        const alreadyAtPort = Boolean(p && portHex && p.q === portHex.q && p.r === portHex.r);
+                        this.setTutorialGuards({
+                            allowMoveMode: alreadyAtPort ? "none" : "both",
+                            allowedHex: (!alreadyAtPort && portHex) ? { q: portHex.q, r: portHex.r } : null,
+                            showPathPreview: !alreadyAtPort,
+                            lockHp: true,
+                            lockAp: true,
+                            allowedActions: ["btn-context-action", "btn-open-quests"]
+                        });
+                        if (portHex && this.world) {
+                            if (typeof this.world.setTutorialBeacon === "function") {
+                                this.world.setTutorialBeacon(portHex.q, portHex.r, "👇 THƯƠNG CẢNG");
+                            }
+                            if (typeof this.world.zoomFocusTutorialTarget === "function") {
+                                this.world.zoomFocusTutorialTarget(portHex, p);
+                            } else if (typeof this.world.focusCameraOnHex === "function") {
+                                this.world.focusCameraOnHex(portHex.q, portHex.r, 30);
+                            }
+                        }
+                        if (alreadyAtPort) {
+                            ui.focusHudRegion("#btn-context-action", "rounded", "⚓ Mở Thương Cảng");
+                            ui.setSpotlight("#btn-context-action", "👇 Mở Thương Cảng");
+                        }
+                        ui.showActionTask(
+                            "Chương 4/6 • Giao Đơn Mật",
+                            alreadyAtPort
+                                ? "<strong>Việc cần làm:</strong> Bấm nút <strong>⚓ Vào Thương Cảng</strong> rồi bấm <strong>Trả Đơn</strong> cho Đơn Hàng Mật!"
+                                : "<strong>Việc cần làm:</strong> Lái tàu tới <strong>Thương Cảng Cái Lân</strong> đang có mũi tên vàng rồi bấm <strong>Trả Đơn</strong>! <em>Mục đích: Kiếm 💰 Xu &amp; ⭐ Vinh Quang!</em>",
+                            () => portHex && this.world && (typeof this.world.zoomFocusTutorialTarget === "function"
+                                ? this.world.zoomFocusTutorialTarget(portHex, this.getActivePlayer())
+                                : this.world.focusCameraOnHex(portHex.q, portHex.r, 30))
+                        );
+                    }
+                );
+            }, 120);
+            return;
+        }
+
+        // CHƯƠNG 5/6 — SỰ KIỆN TÀU QUỐC TẾ FDI (KIỂM ĐỊNH VẬN ĐƠN)
+        if (step === 5) {
+            this.pushTutorialHistory("5");
+            ui.clearSpotlight();
+            ui.clearHudFocus();
+            this.setTutorialGuards({
+                allowMoveMode: "none",
+                allowedHex: null,
+                showPathPreview: false,
+                lockHp: true,
+                lockAp: true
+            });
+            if (this.world && typeof this.world.clearTutorialBeacon === "function") {
+                this.world.clearTutorialBeacon();
+            }
+            ui.showDialogue(
+                "Chương 5/6: Kiểm Định Vận Đơn Tàu FDI",
+                "🚢 TÀU QUỐC TẾ FDI — CƠ HỘI NHẬN THƯỞNG MIỄN PHÍ",
+                [
+                    "Tuyệt vời! Thỉnh thoảng sẽ có <strong>🚢 Tàu Quốc Tế FDI</strong> cập vùng biển gửi tờ khai vận đơn 4 dòng.",
+                    "Nếu phát hiện <strong>1 dòng sai Địa lý</strong>, bấm thẳng vào dòng đó để <strong>Bắt Lỗi</strong>; nếu cả 4 dòng đều đúng thì bấm <strong>Duyệt</strong>. Kiểm định đúng sẽ thưởng miễn phí gói tài nguyên giúp bạn chinh phục Di Tích nhanh hơn!"
+                ],
+                () => {
+                    if (!this.state || !this.state.isTutorial || this.state.tutorialStep !== 5) return;
+                    const pool = (window.GAME_DATA && Array.isArray(window.GAME_DATA.fdiManifestsPool)) ? window.GAME_DATA.fdiManifestsPool : [];
+                    const sampleManifest = pool.find(m => m && !m.isValid && /Tây Nguyên/i.test(JSON.stringify(m)))
+                        || pool.find(m => m && !m.isValid)
+                        || {
+                            id: "tut_fdi_sample",
+                            code: "FDI-TUT-01",
+                            title: "Vận Đơn Cà Phê Robusta Xuất Khẩu",
+                            fields: [
+                                { label: "Hàng hóa", value: "Cà phê Robusta nguyên hạt" },
+                                { label: "Xuất xứ", value: "Đắk Lắk – Gia Lai (Tây Nguyên)" },
+                                { label: "Cảng xuất bến", value: "Cảng biển nội vùng Tây Nguyên (xuất tàu trực tiếp ra Biển Đông)" },
+                                { label: "Ghi chú", value: "Tây Nguyên là thủ phủ cà phê số 1 cả nước trên đất đỏ bazan" }
+                            ],
+                            isValid: false,
+                            errorFieldIndex: 2,
+                            explanation: "Tây Nguyên là vùng kinh tế DUY NHẤT Việt Nam không giáp biển — hàng phải trung chuyển ra Cảng Quy Nhơn (Duyên hải Miền Trung)!"
+                        };
+                    ui.showActionTask(
+                        "Chương 5/6 • Kiểm Định FDI",
+                        "<strong>Việc cần làm:</strong> Đọc 4 dòng Vận đơn, bấm vào <strong>1 dòng sai Địa lý</strong> rồi bấm <strong>🚨 Bắt Lỗi</strong>! <em>(Sai có thể chọn lại ngay)</em>",
+                        null
+                    );
+                    this.openFDIManifestModal(portHex || { q: p.q, r: p.r, regionId: 0 }, sampleManifest);
+                }
+            );
+            return;
+        }
+
+        // CHƯƠNG 6/6 — CHINH PHỤC DI TÍCH, MỞ KHO 16 Ô, BẢNG TIN & TỐT NGHIỆP
+        if (step === 6) {
+            this.pushTutorialHistory("6");
+            ui.clearSpotlight();
+            ui.clearHudFocus();
+            if (p) {
+                p.food = Math.max(p.food || 0, 2);
+                p.coins = Math.max(p.coins || 0, 4);
+                p.keys = p.keys || { 1: 1, 2: 0, 3: 0 };
+                p.keys[1] = Math.max(p.keys[1] || 0, 1);
+                p.tier1Visited = 0;
+                p.ap = Math.max(p.ap || 0, 6);
+                p.maxTurnAp = Math.max(p.maxTurnAp || 6, 6);
+                p.moveApSpent = 0;
+            }
+            if (monumentHex) {
+                monumentHex.monumentTier = 1;
+                if (this.monumentAssignments && monumentHex.monumentId) {
+                    this.monumentAssignments[monumentHex.monumentId] = 1;
+                }
+            }
+            this.refreshReachableHexes();
+            this.updateUI();
+
+            // Khóa di chuyển trong lúc nghe thoại mở đầu Chương 6
+            this.setTutorialGuards({
+                allowMoveMode: "none",
+                allowedHex: null,
+                showPathPreview: false,
+                lockHp: true,
+                lockAp: true,
+                allowedActions: ["btn-context-action"]
+            });
+            if (monumentHex && this.world) {
+                if (typeof this.world.setTutorialBeacon === "function") {
+                    this.world.setTutorialBeacon(monumentHex.q, monumentHex.r, "👇 DI TÍCH CẤP 1");
+                }
+                if (typeof this.world.zoomFocusTutorialTarget === "function") {
+                    this.world.zoomFocusTutorialTarget(monumentHex, p);
+                } else if (typeof this.world.focusCameraOnHex === "function") {
+                    this.world.focusCameraOnHex(monumentHex.q, monumentHex.r, 30);
+                }
+            }
+
+            ui.showDialogue(
+                "Chương 6/6: Chinh Phục Di Tích & Thực Chiến",
+                "🏛️ CHINH PHỤC DI TÍCH — MỞ KHO 16 Ô & BỨT TỐC 15 ⭐",
+                [
+                    "Đây là chặng cuối! Khi đủ Tài Nguyên và Chìa Khóa (<strong>K1</strong> cho Cấp 1), hãy lái tàu tới <strong>🏛️ Di Tích Cấp 1 đang có mũi tên vàng</strong> và bấm <strong>Chinh Phục</strong>.",
+                    "Chinh phục Di Tích vừa tặng lượng <strong>⭐ Vinh Quang</strong> lớn nhất để tiến tới mốc <strong>15 ⭐ Thắng</strong>, vừa <strong>mở rộng vĩnh viễn Kho Hàng từ 12 lên 16 ô</strong>!"
+                ],
+                () => {
+                    if (!this.state || !this.state.isTutorial || this.state.tutorialStep !== 6) return;
+                    const alreadyAtMon = Boolean(p && monumentHex && p.q === monumentHex.q && p.r === monumentHex.r);
+                    if (alreadyAtMon) {
+                        this.setTutorialGuards({
+                            allowMoveMode: "none",
+                            allowedHex: null,
+                            showPathPreview: false,
+                            lockHp: true,
+                            lockAp: true,
+                            allowedActions: ["btn-context-action"]
+                        });
+                        ui.focusHudRegion("#btn-context-action", "rounded", "🏛️ Bấm Chinh Phục Di Tích");
+                        ui.setSpotlight("#btn-context-action", "👇 Bấm Chinh Phục");
+                    } else {
+                        this.setTutorialGuards({
+                            allowMoveMode: "both",
+                            allowedHex: monumentHex ? { q: monumentHex.q, r: monumentHex.r } : null,
+                            showPathPreview: true,
+                            lockHp: true,
+                            lockAp: true,
+                            allowedActions: ["btn-context-action"]
+                        });
+                    }
+                    ui.showActionTask(
+                        "Chương 6/6 • Chinh Phục Di Tích",
+                        alreadyAtMon
+                            ? "<strong>Việc cần làm:</strong> Bấm nút <strong>🏛️ Chinh Phục</strong> đang khoanh sáng rồi vượt qua câu Địa lý Cấp 1!"
+                            : "<strong>Việc cần làm:</strong> Lái tàu tới <strong>🏛️ Di Tích Vịnh Hạ Long</strong> đang có mũi tên vàng rồi bấm <strong>Chinh Phục</strong>! <em>Mục đích: Nhận ⭐ &amp; nâng kho lên 16 ô!</em>",
+                        () => monumentHex && this.world && (typeof this.world.zoomFocusTutorialTarget === "function"
+                            ? this.world.zoomFocusTutorialTarget(monumentHex, this.getActivePlayer())
+                            : this.world.focusCameraOnHex(monumentHex.q, monumentHex.r, 30))
+                    );
+                }
+            );
+        }
+    }
+
+    completeTutorialAndShowGraduation() {
+        try {
+            if (typeof localStorage !== "undefined" && localStorage) {
+                localStorage.setItem("tgj_tutorial_completed", "1");
+                localStorage.setItem("tgj_tutorial_seen", "1");
+            }
+        } catch (e) {}
+
+        if (typeof window !== "undefined" && window.TutorialUI) {
+            window.TutorialUI.hideAll();
+        }
+        if (this.world && typeof this.world.clearTutorialBeacon === "function") {
+            this.world.clearTutorialBeacon();
+        }
+        this.clearTutorialHudStaging();
+        window.SFX && window.SFX.playRelicFanfare && window.SFX.playRelicFanfare();
+
+        const catSvgEl = (typeof document !== "undefined" && typeof document.querySelector === "function")
+            ? document.querySelector("#tut-cat-portrait svg")
+            : null;
+        const catSvgHtml = catSvgEl ? catSvgEl.outerHTML : `<div style="font-size:44px">🏆</div>`;
+
+        const html = `
+            <div class="modal-header-badge" style="background:#142B3B; border-color:#F2C96B; color:#fde68a">
+                <span>🏆 TỐT NGHIỆP HOA TIÊU — SẴN SÀNG RA KHƠI!</span>
+                <span class="badge-tag">🎓 Đã Tốt Nghiệp</span>
+            </div>
+            <div class="tut-grad-hero">
+                <div class="tut-cat-portrait" style="width:74px; height:74px">${catSvgHtml}</div>
+                <div style="flex:1; min-width:0">
+                    <div style="font-size:16px; font-weight:900; color:#fde68a; margin-bottom:4px">
+                        Chúc Mừng Thuyền Trưởng ${this.escapeHtmlText(this.roomState.localPlayerName || "Thuyền Trưởng")}!
+                    </div>
+                    <div style="font-size:13px; line-height:1.5; color:#F5E8C7">
+                        Bạn đã vượt qua trọn vẹn 6 chặng thực hành cùng <strong>Hoa Tiêu Bé Cát</strong> và nhận huy hiệu <strong>🎓 Đã Tốt Nghiệp</strong> trong Hồ Sơ!
+                    </div>
+                </div>
+            </div>
+
+            <div class="tut-grad-flow">
+                <span class="tut-grad-node">⛵ Lái tàu &amp; Đào mỏ</span>
+                <span class="tut-grad-arrow">➔</span>
+                <span class="tut-grad-node">🕵️ Giao Đơn Mật &amp; FDI</span>
+                <span class="tut-grad-arrow">➔</span>
+                <span class="tut-grad-node">🏛️ Chinh phục Di Tích</span>
+                <span class="tut-grad-arrow">➔</span>
+                <span class="tut-grad-node is-goal">⭐ Đạt 15 Điểm</span>
+            </div>
+
+            <div class="tut-grad-actions">
+                <button type="button" class="btn-secondary" onclick="window.GAME && window.GAME.finishTutorialAction('menu')">
+                    🏠 Về Sảnh Chính
+                </button>
+                <div style="display:flex; gap:8px; flex-wrap:wrap">
+                    <button type="button" class="btn-secondary" onclick="window.GAME && window.GAME.finishTutorialAction('sandbox')">
+                        🧭 Thử Chế Độ Sáng Tạo (Sandbox)
+                    </button>
+                    <button type="button" class="btn-primary-gold" onclick="window.GAME && window.GAME.finishTutorialAction('pvp')">
+                        ⚔️ Vào Đấu PvP Ngay
+                    </button>
+                </div>
+            </div>
+        `;
+        this.showModal(html);
+    }
+
+    async finishTutorialAction(dest = "menu") {
+        await this.returnToMainMenu({ confirmIfPlaying: false });
+        if (dest === "pvp") {
+            this.openPvpLobbyFromMainMenu();
+        } else if (dest === "sandbox") {
+            this.startSoloSandboxMode();
+        }
+    }
+
+    startTutorialChapter1A() {
+        if (!this.state || !this.state.isTutorial) return;
+        const ui = (typeof window !== "undefined") ? window.TutorialUI : null;
+        if (!ui) return;
+        this.clearTutorialPraiseTimer();
+        this.cleanupTutorialInputListeners();
+        this.state.tutorialSubStep = "1A";
+        this.pushTutorialHistory("1A");
+        this.setTutorialHudStage([]);
+        // Bước 1A: khóa cứng mọi di chuyển, tắt xem trước đường đi, đóng băng HP & AP
+        this.setTutorialGuards({
+            allowMoveMode: "none",
+            allowedHex: null,
+            showPathPreview: false,
+            lockHp: true,
+            lockAp: true
+        });
+        if (this.world && typeof this.world.clearTutorialBeacon === "function") {
+            this.world.clearTutorialBeacon();
+        }
+        const p = this.getActivePlayer();
+        if (p && !this.tutStartHex) {
+            this.tutStartHex = { q: p.q, r: p.r };
+        }
+        if (p && this.world && typeof this.world.focusCameraOnHex === "function") {
+            this.world.focusCameraOnHex(p.q, p.r, 30);
+        }
+        ui.clearSpotlight();
+        ui.showDialogue(
+            "Chương 1/6: Làm Chủ Bản Đồ & Lái Tàu",
+            "🔍 BƯỚC 1A — PHÓNG TO & THU NHỎ (ZOOM)",
+            [
+                "Chào Thuyền Trưởng! Trước khi ra khơi, hãy làm chủ cách điều khiển bản đồ 3D và con tàu của bạn nhé.",
+                "Đầu tiên là <strong>Phóng to &amp; Thu nhỏ (Zoom)</strong>: Hãy đặt con trỏ lên mặt biển rồi <strong>lăn con lăn chuột giữa lên/xuống</strong> để zoom gần xem rõ tàu hoặc zoom xa quan sát cả vùng biển!"
+            ],
+            () => {
+                if (!this.state || !this.state.isTutorial || this.state.tutorialSubStep !== "1A") return;
+                ui.showActionTask(
+                    "Chương 1/6 • Bước 1A: Zoom Bản Đồ",
+                    "<strong>Thực hành:</strong> Đặt con trỏ lên bản đồ 3D và <strong>lăn con lăn chuột lên/xuống</strong> để thử Zoom! <button type='button' class='tut-skip-substep-btn' onclick='window.GAME && window.GAME.completeTutorialCh1A(true)'>Bỏ qua bước này →</button>",
+                    () => p && this.world && this.world.focusCameraOnHex(p.q, p.r, 30)
+                );
+                let wheelAccum = 0;
+                const onWheel = (e) => {
+                    if (!this.state || !this.state.isTutorial || this.state.tutorialSubStep !== "1A") return;
+                    wheelAccum += Math.abs(e.deltaY || 0);
+                    if (wheelAccum >= 40) {
+                        this.completeTutorialCh1A(false);
+                    }
+                };
+                const canvasEl = (this.world && this.world.renderer && this.world.renderer.domElement) || window;
+                this.registerTutorialInputListener(canvasEl, "wheel", onWheel, { passive: true });
+            }
+        );
+    }
+
+    completeTutorialCh1A(skipDelay = false) {
+        if (!this.state || !this.state.isTutorial || this.state.tutorialSubStep !== "1A") return;
+        this.cleanupTutorialInputListeners();
+        if (skipDelay) {
+            this.clearTutorialPraiseTimer();
+            window.SFX && window.SFX.playCoin && window.SFX.playCoin();
+            this.startTutorialChapter1B();
+            return;
+        }
+        // Chờ 1200ms sau thao tác zoom đầu tiên để người chơi cảm nhận quen tay, rồi mới chạy câu khen từ từ (34ms/ký tự) + 2600ms đọc
+        this.clearTutorialPraiseTimer();
+        this.tutorialFeelTimer = setTimeout(() => {
+            this.tutorialFeelTimer = null;
+            if (!this.state || !this.state.isTutorial || this.state.tutorialSubStep !== "1A") return;
+            this.completeTutorialTaskWithPraise(
+                "✅ <strong>Chuẩn rồi!</strong> Bạn vừa phóng to / thu nhỏ bản đồ 3D rất mượt — tiếp theo hãy học cách lia góc nhìn camera nhé!",
+                () => this.startTutorialChapter1B(),
+                2600
+            );
+        }, 1200);
+    }
+
+    startTutorialChapter1B() {
+        if (!this.state || !this.state.isTutorial) return;
+        const ui = (typeof window !== "undefined") ? window.TutorialUI : null;
+        if (!ui) return;
+        this.clearTutorialPraiseTimer();
+        this.cleanupTutorialInputListeners();
+        this.state.tutorialSubStep = "1B";
+        this.pushTutorialHistory("1B");
+        // Bước 1B: tiếp tục khóa di chuyển & tắt đường đi, chỉ tập lia camera
+        this.setTutorialGuards({
+            allowMoveMode: "none",
+            allowedHex: null,
+            showPathPreview: false,
+            lockHp: true,
+            lockAp: true
+        });
+        const p = this.getActivePlayer();
+
+        ui.showActionTask(
+            "Chương 1/6 • Bước 1B: Lia Góc Nhìn Camera",
+            "Tiếp theo là <strong>Di chuyển góc nhìn bản đồ</strong>: Giữ <strong>chuột phải kéo bản đồ</strong> hoặc nhấn phím <strong>W A S D</strong> / <strong>mũi tên (↑ ↓ ← →)</strong> để lia camera qua lại! <button type='button' class='tut-skip-substep-btn' onclick='window.GAME && window.GAME.completeTutorialCh1B(true)'>Bỏ qua bước này →</button>",
+            () => p && this.world && this.world.focusCameraOnHex(p.q, p.r, 30)
+        );
+
+        const startTarget = (this.world && this.world.controls && this.world.controls.target)
+            ? { x: this.world.controls.target.x, z: this.world.controls.target.z }
+            : null;
+        let panDone = false;
+        const triggerDone = () => {
+            if (panDone) return;
+            panDone = true;
+            this.completeTutorialCh1B(false);
+        };
+        const onKeyDown = (e) => {
+            if (!this.state || !this.state.isTutorial || this.state.tutorialSubStep !== "1B") return;
+            const tag = (e.target && e.target.tagName) ? e.target.tagName.toUpperCase() : "";
+            if (tag === "INPUT" || tag === "TEXTAREA") return;
+            if (["KeyW", "KeyA", "KeyS", "KeyD", "ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight"].includes(e.code) ||
+                ["w", "a", "s", "d", "W", "A", "S", "D", "ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight"].includes(e.key)) {
+                triggerDone();
+            }
+        };
+        const onPointerMove = (e) => {
+            if (!this.state || !this.state.isTutorial || this.state.tutorialSubStep !== "1B") return;
+            if (startTarget && this.world && this.world.controls && this.world.controls.target) {
+                const dx = this.world.controls.target.x - startTarget.x;
+                const dz = this.world.controls.target.z - startTarget.z;
+                if (Math.hypot(dx, dz) >= 1.2) {
+                    triggerDone();
+                }
+            } else if (e.buttons === 2 || e.buttons === 4) {
+                triggerDone();
+            }
+        };
+        if (typeof window !== "undefined") {
+            this.registerTutorialInputListener(window, "keydown", onKeyDown, false);
+            this.registerTutorialInputListener(window, "pointermove", onPointerMove, { passive: true });
+        }
+    }
+
+    completeTutorialCh1B(skipDelay = false) {
+        if (!this.state || !this.state.isTutorial || this.state.tutorialSubStep !== "1B") return;
+        this.cleanupTutorialInputListeners();
+        const proceed = () => {
+            const p = this.getActivePlayer();
+            if (p && this.world && typeof this.world.focusCameraOnHex === "function") {
+                this.world.focusCameraOnHex(p.q, p.r, 30);
+            }
+            this.state.tutorialStep = 1;
+            this.startTutorialChapter1C();
+        };
+        if (skipDelay) {
+            this.clearTutorialPraiseTimer();
+            window.SFX && window.SFX.playCoin && window.SFX.playCoin();
+            proceed();
+            return;
+        }
+        // Chờ 1200ms sau thao tác lia bản đồ đầu tiên để người chơi cảm nhận quen tay, rồi mới chạy câu khen từ từ + 2600ms đọc
+        this.clearTutorialPraiseTimer();
+        this.tutorialFeelTimer = setTimeout(() => {
+            this.tutorialFeelTimer = null;
+            if (!this.state || !this.state.isTutorial || this.state.tutorialSubStep !== "1B") return;
+            this.completeTutorialTaskWithPraise(
+                "✅ <strong>Tuyệt vời!</strong> Bạn đã làm chủ hoàn toàn góc nhìn bản đồ 3D — giờ hãy cùng lên tàu tập lái nhé!",
+                proceed,
+                2600
+            );
+        }, 1200);
+    }
+
+    startTutorialChapter1C() {
+        if (!this.state || !this.state.isTutorial) return;
+        const ui = (typeof window !== "undefined") ? window.TutorialUI : null;
+        if (!ui) return;
+        this.clearTutorialPraiseTimer();
+        this.cleanupTutorialInputListeners();
+        this.state.tutorialStep = 1;
+        this.state.tutorialSubStep = "1C";
+        this.pushTutorialHistory("1C");
+        const p = this.getActivePlayer();
+        if (p) {
+            p.ap = 6;
+            p.maxTurnAp = 6;
+            p.moveApSpent = 0;
+        }
+        const targets = this.tutorialTargets || {};
+        const { mineHex } = targets;
+        const tiles = (this.world && Array.isArray(this.world.hexTiles)) ? this.world.hexTiles : [];
+
+        // Lưu tọa độ xuất phát để Bước 1D tua tàu về đúng điểm này
+        this.tutStartHex = p ? { q: p.q, r: p.r } : null;
+        this.state.tutorialCh1CSpawn = this.tutStartHex ? { ...this.tutStartHex } : null;
+
+        // Chọn 1 ô biển an toàn cách tàu 2 ô (nằm ngay cạnh Mỏ Bắc Bộ để nối mượt sang Chương sau)
+        let practiceSeaHex = null;
+        if (p && tiles.length > 0) {
+            const safeSeas = tiles.filter(t =>
+                t.navigable && !t.isPort && !t.monumentId && !t.resourceType && !t.hasNPC && !t.isReef &&
+                !(t.q === p.q && t.r === p.r)
+            );
+            const candidates = safeSeas
+                .map(t => ({
+                    t,
+                    dShip: this.hexDistance(t.q, t.r, p.q, p.r),
+                    dMine: mineHex ? this.hexDistance(t.q, t.r, mineHex.q, mineHex.r) : 2
+                }))
+                .filter(x => x.dShip >= 1 && x.dShip <= 2)
+                .sort((a, b) => {
+                    const scoreA = (a.dShip === 2 ? 0 : 3) + Math.abs(a.dMine - 1) * 2;
+                    const scoreB = (b.dShip === 2 ? 0 : 3) + Math.abs(b.dMine - 1) * 2;
+                    return scoreA - scoreB;
+                });
+            practiceSeaHex = candidates.length > 0 ? candidates[0].t : (mineHex || safeSeas[0] || null);
+        }
+        this.tutorialTargets = { ...targets, practiceSeaHex };
+
+        this.refreshReachableHexes();
+        this.updateUI();
+
+        const destHex = practiceSeaHex || mineHex;
+        // Khóa di chuyển trong lúc đọc thoại; chỉ mở chế độ click-only vào đúng ô destHex sau khi đóng thoại
+        this.setTutorialGuards({
+            allowMoveMode: "none",
+            allowedHex: null,
+            showPathPreview: false,
+            lockHp: true,
+            lockAp: true
+        });
+        if (destHex && this.world) {
+            if (typeof this.world.setTutorialBeacon === "function") {
+                this.world.setTutorialBeacon(destHex.q, destHex.r, "👇 BẤM 2 LẦN");
+            }
+            if (typeof this.world.zoomFocusTutorialTarget === "function") {
+                this.world.zoomFocusTutorialTarget(destHex, p);
+            } else if (typeof this.world.focusCameraOnHex === "function") {
+                this.world.focusCameraOnHex(destHex.q, destHex.r, 30);
+            }
+        }
+
+        ui.showDialogue(
+            "Chương 1/6: Làm Chủ Bản Đồ & Lái Tàu",
+            "⛵ BƯỚC 1C — LÁI TÀU CÁCH 1 (BẤM CHUỘT TRÁI 2 LẦN)",
+            [
+                "Bây giờ hãy học <strong>Cách 1: Bấm Chuột Trái 2 Lần</strong>!",
+                "• <strong>Bấm lần 1</strong> vào ô biển có mũi tên vàng để <strong>khóa trước đường đi</strong>.<br>• <strong>Bấm lần 2</strong> vào đúng ô đó để xác nhận cho tàu chạy! (Nếu đổi ý, bấm <strong>Chuột Phải</strong> để hủy đường đi)."
+            ],
+            () => {
+                if (!this.state || !this.state.isTutorial || this.state.tutorialStep !== 1 || this.state.tutorialSubStep !== "1C") return;
+                this.setTutorialGuards({
+                    allowMoveMode: "click-only",
+                    allowedHex: destHex ? { q: destHex.q, r: destHex.r } : null,
+                    showPathPreview: true,
+                    lockHp: true,
+                    lockAp: true
+                });
+                ui.showActionTask(
+                    "Chương 1/6 • Bước 1C: Bấm 2 Lần Lái Tàu",
+                    "<strong>Việc cần làm:</strong> Bấm <strong>Chuột Trái 2 lần</strong> vào ô biển có mũi tên <strong>👇 BẤM 2 LẦN</strong> để lái tàu tới! <em>(Chuột Phải để hủy đường)</em>",
+                    () => destHex && this.world && (typeof this.world.zoomFocusTutorialTarget === "function"
+                        ? this.world.zoomFocusTutorialTarget(destHex, this.getActivePlayer())
+                        : this.world.focusCameraOnHex(destHex.q, destHex.r, 30))
+                );
+            }
+        );
+    }
+
+    startTutorialChapter1D() {
+        if (!this.state || !this.state.isTutorial) return;
+        const ui = (typeof window !== "undefined") ? window.TutorialUI : null;
+        if (!ui) return;
+        this.clearTutorialPraiseTimer();
+        this.cleanupTutorialInputListeners();
+        this.state.tutorialStep = 1;
+        this.state.tutorialSubStep = "1D";
+        this.pushTutorialHistory("1D");
+
+        const p = this.getActivePlayer();
+        const targets = this.tutorialTargets || {};
+        const destHex = targets.practiceSeaHex || targets.mineHex;
+        const startHex = this.tutStartHex || this.state.tutorialCh1CSpawn;
+
+        // Khóa tương tác trong khi tua tàu về điểm xuất phát
+        this.setTutorialGuards({
+            allowMoveMode: "none",
+            allowedHex: null,
+            showPathPreview: false,
+            lockHp: true,
+            lockAp: true
+        });
+        if (this.world && typeof this.world.clearTutorialBeacon === "function") {
+            this.world.clearTutorialBeacon();
+        }
+        this.cancelLockedMovePath(false);
+
+        const beginDragLesson = () => {
+            if (!this.state || !this.state.isTutorial || this.state.tutorialStep !== 1 || this.state.tutorialSubStep !== "1D") return;
+            if (p) {
+                p.ap = 6;
+                p.maxTurnAp = 6;
+                p.moveApSpent = 0;
+            }
+            this.refreshReachableHexes();
+            this.updateUI();
+            if (destHex && this.world) {
+                if (typeof this.world.setTutorialBeacon === "function") {
+                    this.world.setTutorialBeacon(destHex.q, destHex.r, "👇 KÉO TỚI ĐÂY → BẤM CHẠY");
+                }
+                if (typeof this.world.zoomFocusTutorialTarget === "function") {
+                    this.world.zoomFocusTutorialTarget(destHex, p);
+                } else if (typeof this.world.focusCameraOnHex === "function") {
+                    this.world.focusCameraOnHex(destHex.q, destHex.r, 30);
+                }
+            }
+            ui.showDialogue(
+                "Chương 1/6: Làm Chủ Bản Đồ & Lái Tàu",
+                "🖱️ BƯỚC 1D — LÁI TÀU CÁCH 2 (GIỮ KÉO → BẤM XÁC NHẬN)",
+                [
+                    "Tàu đã về lại vạch xuất phát! Giờ hãy thử <strong>Cách 2: Tự Kéo Đường Đi</strong> cực tiện để né Đá Ngầm hoặc chọn lối rẽ theo ý bạn!",
+                    "Hãy <strong>giữ Chuột Trái kéo đường đi</strong> tới ô có mũi tên vàng rồi thả ra để chọn đường — sau đó <strong>bấm Chuột Trái lần 2 vào ô đích</strong> để tàu bắt đầu chạy! (Bấm <strong>Chuột Phải</strong> nếu muốn hủy và kéo lại)."
+                ],
+                () => {
+                    if (!this.state || !this.state.isTutorial || this.state.tutorialStep !== 1 || this.state.tutorialSubStep !== "1D") return;
+                    this.setTutorialGuards({
+                        allowMoveMode: "drag-only",
+                        allowedHex: destHex ? { q: destHex.q, r: destHex.r } : null,
+                        showPathPreview: true,
+                        lockHp: true,
+                        lockAp: true
+                    });
+                    ui.showActionTask(
+                        "Chương 1/6 • Bước 1D: Kéo Chuột & Xác Nhận",
+                        "<strong>Việc cần làm:</strong> Giữ <strong>Chuột Trái từ tàu kéo</strong> tới ô <strong>👇 KÉO TỚI ĐÂY → BẤM CHẠY</strong> rồi thả ra, sau đó <strong>bấm Chuột Trái lần 2 vào ô đích</strong> để tàu chạy!",
+                        () => destHex && this.world && (typeof this.world.zoomFocusTutorialTarget === "function"
+                            ? this.world.zoomFocusTutorialTarget(destHex, this.getActivePlayer())
+                            : this.world.focusCameraOnHex(destHex.q, destHex.r, 30))
+                    );
+                }
+            );
+        };
+
+        // Tua mượt tàu về điểm xuất phát (~0.55s) kèm thông báo
+        if (p && startHex && (p.q !== startHex.q || p.r !== startHex.r) && this.world) {
+            this.showToast("⏪ Tua về điểm xuất phát...");
+            const startTile = (this.world.hexTiles || []).find(t => t.q === startHex.q && t.r === startHex.r) || { q: startHex.q, r: startHex.r };
+            const rewindPaths = this.computeNavigablePaths(p.q, p.r, 6);
+            const found = rewindPaths.get(`${startHex.q},${startHex.r}`);
+            const rewindRoute = (found && Array.isArray(found.path) && found.path.length > 0) ? found.path : [startTile];
+            p.q = startHex.q;
+            p.r = startHex.r;
+            if (typeof this.world.animateShipAlongPath === "function") {
+                this.isBusy = true;
+                this.world.animateShipAlongPath(p, rewindRoute, p.id, this.players.length, () => {
+                    this.isBusy = false;
+                    beginDragLesson();
+                });
+            } else {
+                setTimeout(() => beginDragLesson(), 550);
+            }
+        } else {
+            beginDragLesson();
+        }
+    }
+
+    // ------------------------------------------------------------------------
+    // TUTORIAL CHIA CHƯƠNG — PHẦN C: CHƯƠNG 2 (GIẢI MÃ BẢNG ĐIỀU KHIỂN HUD)
+    // ------------------------------------------------------------------------
+    startTutorialChapter2A() {
+        if (!this.state || !this.state.isTutorial) return;
+        const ui = (typeof window !== "undefined") ? window.TutorialUI : null;
+        if (!ui) return;
+        this.clearTutorialPraiseTimer();
+        this.cleanupTutorialInputListeners();
+        this.state.tutorialStep = 2;
+        this.state.tutorialSubStep = "2A";
+        this.pushTutorialHistory("2A");
+        // Khóa toàn bộ thao tác bản đồ trong suốt Chương 2 (chỉ giới thiệu HUD)
+        this.setTutorialGuards({
+            allowMoveMode: "none",
+            allowedHex: null,
+            showPathPreview: false,
+            lockHp: true,
+            lockAp: true
+        });
+        if (this.world && typeof this.world.clearTutorialBeacon === "function") {
+            this.world.clearTutorialBeacon();
+        }
+        ui.clearSpotlight();
+
+        // Mở Bảng Thông Số Tàu (góc dưới phải) trước, giữ ẩn các cụm khác
+        this.setTutorialHudStage(["tut-reveal-ship"]);
+        this.updateUI();
+
+        const chTitle = "Chương 2/6: Giải Mã Bảng Điều Khiển (HUD)";
+        let apDemoTimers = [];
+        const clearApDemoTimers = () => {
+            apDemoTimers.forEach(id => clearTimeout(id));
+            apDemoTimers = [];
+        };
+
+        const tourSlides = [
+            {
+                id: "2A_AP",
+                selector: ".h-stat-pill.sky-pill",
+                shape: "rounded",
+                label: "⚡ Điểm Hành Động (AP)",
+                purpose: "⚡ CHỈ SỐ 1/5 — ĐIỂM HÀNH ĐỘNG (AP)",
+                lines: [
+                    "Đây là <strong>Điểm Hành Động (AP)</strong>. Trong trận thật, mỗi lần tàu đi 1 ô biển tốn <strong>1 AP</strong> (mỗi lượt có <strong>6 AP</strong>). Hãy nhìn ô AP đang nháy minh họa từ <strong>6 → 4 → 6</strong> — còn trong bài Hướng Dẫn này mình đã khóa AP để bạn tập thoải mái!"
+                ],
+                onEnter: () => {
+                    clearApDemoTimers();
+                    const p = this.getActivePlayer();
+                    if (!p) return;
+                    p.ap = 6;
+                    this.updateUI();
+                    apDemoTimers.push(setTimeout(() => {
+                        if (!this.state || !this.state.isTutorial || this.state.tutorialSubStep !== "2A_AP") return;
+                        p.ap = 4;
+                        this.updateUI();
+                    }, 480));
+                    apDemoTimers.push(setTimeout(() => {
+                        if (!this.state || !this.state.isTutorial || this.state.tutorialSubStep !== "2A_AP") return;
+                        p.ap = 6;
+                        this.updateUI();
+                    }, 1250));
+                },
+                onLeave: () => {
+                    clearApDemoTimers();
+                    const p = this.getActivePlayer();
+                    if (p) {
+                        p.ap = 6;
+                        this.updateUI();
+                    }
+                }
+            },
+            {
+                id: "2A_HP",
+                selector: ".h-stat-pill.rose-pill, #btn-repair-ship",
+                shape: "rounded",
+                label: "❤️ Máu (HP) & Nút Sửa Tàu",
+                purpose: "❤️ CHỈ SỐ 2/5 — ĐỘ BỀN TÀU (HP) & SỬA TÀU",
+                lines: [
+                    "Đây là <strong>Độ Bền Tàu (HP)</strong> — tối đa <strong>5/5 máu</strong>. Đâm Đá Ngầm hay dính Giông Bão sẽ bị trừ HP (mình vừa giả lập tụt còn <strong>4/5 HP</strong> để bạn thấy rõ!).",
+                    "Bạn có thể <strong>bấm thử nút 🔧 Sửa</strong> ngay bây giờ để hồi lại <strong>5/5 HP</strong> (hoặc bấm <strong>Tiếp tục</strong> để tự hồi đầy). Sau bước này máu sẽ tiếp tục được bảo vệ suốt bài hướng dẫn!"
+                ],
+                onEnter: () => {
+                    const p = this.getActivePlayer();
+                    if (p) {
+                        p.hp = 4;
+                        this.updateUI();
+                    }
+                },
+                onLeave: () => {
+                    const p = this.getActivePlayer();
+                    if (p) {
+                        p.hp = p.maxHp || 5;
+                        this.updateUI();
+                    }
+                }
+            },
+            {
+                id: "2A_COINS",
+                selector: ".h-stat-pill.gold-pill",
+                shape: "rounded",
+                label: "💰 Xu Vàng (Tối đa 30)",
+                purpose: "💰 CHỈ SỐ 3/5 — NGÂN KHỐ XU VÀNG",
+                lines: [
+                    "Đây là <strong>Xu Vàng</strong> (tối đa 30 Xu). Bạn kiếm Xu từ trả Đơn Mật, hoa hồng cắm cờ mỏ hay sự kiện FDI, rồi dùng Xu để <strong>mua tài nguyên thiếu</strong> ở Thương Cảng hoặc trao đổi ở Chợ."
+                ]
+            },
+            {
+                id: "2A_CARGO",
+                selector: ".h-stat-pill.cargo-pill, .horiz-inventory-group",
+                shape: "rounded",
+                label: "📦 Kho Hàng 12→16 Ô & Chìa Khóa K1/K2/K3",
+                purpose: "📦 CHỈ SỐ 4/5 — KHO HÀNG, TÀI NGUYÊN & CHÌA KHÓA",
+                lines: [
+                    "Đây là <strong>Kho Hàng</strong> chứa Lúa, Gỗ, Sắt và Đặc sản bạn đào được. Ban đầu tàu chứa tối đa <strong>12 ô</strong> — nhưng khi chinh phục thành công 1 Di Tích bất kỳ, kho sẽ mở rộng vĩnh viễn lên <strong>16 ô</strong>! Còn <strong>K1, K2, K3</strong> là các Chìa Khóa dùng để mở khóa Di Tích Cấp 1, 2, 3."
+                ]
+            },
+            {
+                id: "2A_STAR",
+                selector: ".h-stat-pill.emerald-pill, #btn-end-turn",
+                shape: "rounded",
+                label: "⭐ Điểm Thắng (15⭐) & Xong Lượt",
+                purpose: "⭐ CHỈ SỐ 5/5 — ĐIỂM VINH QUANG & XONG LƯỢT",
+                lines: [
+                    "Đây là điểm quan trọng nhất: ai chạm <strong>15 ⭐</strong> trước sẽ giành chiến thắng! Còn khi bạn đã làm xong hết việc trong lượt của mình, bấm <strong>Xong Lượt</strong> để chuyển ngay sang người tiếp theo."
+                ]
+            }
+        ];
+
+        const runSlide = (idx) => {
+            if (!this.state || !this.state.isTutorial || this.state.tutorialStep !== 2) {
+                clearApDemoTimers();
+                return;
+            }
+            if (idx >= tourSlides.length) {
+                clearApDemoTimers();
+                this.startTutorialChapter2B();
+                return;
+            }
+            const s = tourSlides[idx];
+            setTimeout(() => {
+                if (!this.state || !this.state.isTutorial || this.state.tutorialStep !== 2) {
+                    clearApDemoTimers();
+                    return;
+                }
+                this.state.tutorialSubStep = s.id || "2A";
+                if (typeof s.onEnter === "function") s.onEnter();
+                ui.focusHudRegion(s.selector, s.shape, s.label);
+                ui.showDialogue(chTitle, s.purpose, s.lines, () => {
+                    if (typeof s.onLeave === "function") s.onLeave();
+                    runSlide(idx + 1);
+                });
+            }, idx === 0 ? 180 : 60);
+        };
+        runSlide(0);
+    }
+
+    startTutorialChapter2B() {
+        if (!this.state || !this.state.isTutorial || this.state.tutorialStep !== 2) return;
+        const ui = (typeof window !== "undefined") ? window.TutorialUI : null;
+        if (!ui) return;
+        this.state.tutorialSubStep = "2B";
+        this.pushTutorialHistory("2B");
+
+        // Mở Bảng Xếp Hạng (góc trên trái) + thanh top-left
+        this.setTutorialHudStage(["tut-reveal-ship", "tut-reveal-rank"]);
+        this.updateUI();
+
+        setTimeout(() => {
+            if (!this.state || !this.state.isTutorial || this.state.tutorialStep !== 2) return;
+            ui.focusHudRegion("#panel-roster", "rounded", "🏆 Bảng Xếp Hạng (15⭐ Thắng)");
+            ui.showDialogue(
+                "Chương 2/6: Giải Mã Bảng Điều Khiển (HUD)",
+                "🏆 BƯỚC 2B — BẢNG XẾP HẠNG THỜI GIAN THỰC",
+                [
+                    "Góc trên bên trái là <strong>Bảng Xếp Hạng (Rank)</strong> theo thời gian thực. Bạn có thể liếc nhanh xem ai đang dẫn đầu số <strong>⭐</strong>, tàu đối thủ còn bao nhiêu <strong>HP / Xu</strong> và họ đang đóng quân ở vùng kinh tế nào để lên chiến thuật chặn hoặc giao dịch!"
+                ],
+                () => this.startTutorialChapter2C()
+            );
+        }, 180);
+    }
+
+    startTutorialChapter2C() {
+        if (!this.state || !this.state.isTutorial || this.state.tutorialStep !== 2) return;
+        const ui = (typeof window !== "undefined") ? window.TutorialUI : null;
+        if (!ui) return;
+        this.state.tutorialSubStep = "2C";
+        this.pushTutorialHistory("2C");
+
+        // Mở Thanh Trạng Thái & Công Cụ (góc trên phải)
+        this.setTutorialHudStage(["tut-reveal-ship", "tut-reveal-rank", "tut-reveal-topbar"]);
+        this.updateUI();
+
+        const chTitle = "Chương 2/6: Giải Mã Bảng Điều Khiển (HUD)";
+        setTimeout(() => {
+            if (!this.state || !this.state.isTutorial || this.state.tutorialStep !== 2) return;
+            ui.focusHudRegion("#hud-clock-weather", "rounded", "⏱️ Thời gian • ☀️ Thời Tiết • ⏳ Reset");
+            ui.showDialogue(
+                chTitle,
+                "⏱️ BƯỚC 2C — THỜI GIAN, THỜI TIẾT & RESET CẢNG",
+                [
+                    "Đây là <strong>Thanh Thời Gian &amp; Thời Tiết Biển Đông</strong>! Đồng hồ đầu tiên tính thời gian trận đấu.",
+                    "Ô giữa báo <strong>Thời Tiết hiện tại</strong> (Nắng đẹp, Giông Bão phong tỏa mỏ hay Siêu Bão nguy hiểm — nhớ để ý để né bão!).",
+                    "Ô <strong>Reset</strong> đếm ngược thời gian làm mới nguồn hàng tại các Thương Cảng (mỗi cảng chỉ bán tối đa 3 món/chu kỳ — hết hàng phải chờ Reset hoặc sang Chợ P2P mua của người chơi khác)."
+                ],
+                () => {
+                    if (!this.state || !this.state.isTutorial || this.state.tutorialStep !== 2) return;
+                    ui.focusHudRegion("#btn-open-market, #btn-open-quests, #btn-open-atlas", "rounded", "⚖️ Chợ • 📋 Nhiệm Vụ • 🗺️ Cẩm Nang");
+                    ui.showDialogue(
+                        chTitle,
+                        "🧰 CÁC CÔNG CỤ CHIẾN THUẬT GÓC TRÊN PHẢI",
+                        [
+                            "<strong>Chợ</strong> dùng để trao đổi hàng giữa người chơi (<strong>0% thuế</strong>); <strong>Nhiệm Vụ</strong> để xem Đơn Mật đang nhận; <strong>Cẩm Nang</strong> là cuốn Atlat Địa lý 6 vùng để bạn tra cứu khi gặp câu khó; còn <strong>Vùng &amp; Bão (phím L)</strong> giúp soi nhanh ranh giới 6 vùng và 6 mỏ đang bị bão phong tỏa!"
+                        ],
+                        () => {
+                            if (!this.state || !this.state.isTutorial || this.state.tutorialStep !== 2) return;
+                            ui.clearHudFocus();
+                            ui.showDialogue(
+                                "Chương 2/6: Hoàn Thành!",
+                                "✅ ĐÃ NẮM TRỌN BẢNG ĐIỀU KHIỂN (HUD)",
+                                [
+                                    "Xong phần giao diện rồi! Giờ bạn đã hiểu mọi con số trên màn hình. Hãy bước sang <strong>Chương 3</strong> để tìm hiểu <strong>Tài Nguyên là gì</strong> và tự tay khai thác mỏ đầu tiên!"
+                                ],
+                                () => this.runTutorialStep(3)
+                            );
+                        }
+                    );
+                }
+            );
+        }, 180);
+    }
+
+    onTutorialShipArrived(player, targetTile) {
+        if (!this.state || !this.state.isTutorial || !player || !targetTile) return;
+        const ui = (typeof window !== "undefined") ? window.TutorialUI : null;
+        const targets = this.tutorialTargets || {};
+
+        if (this.state.tutorialStep === 1) {
+            const destHex = targets.practiceSeaHex || targets.mineHex;
+            const spawn = this.tutStartHex || this.state.tutorialCh1CSpawn;
+            const movedAway = !spawn || targetTile.q !== spawn.q || targetTile.r !== spawn.r;
+            if (destHex && movedAway && targetTile.q === destHex.q && targetTile.r === destHex.r) {
+                // Khóa cứng di chuyển ngay khi vừa cập ô mục tiêu
+                this.setTutorialGuards({
+                    allowMoveMode: "none",
+                    allowedHex: null,
+                    showPathPreview: false,
+                    lockHp: true,
+                    lockAp: true
+                });
+                if (this.world && typeof this.world.clearTutorialBeacon === "function") {
+                    this.world.clearTutorialBeacon();
+                }
+                if (this.state.tutorialSubStep === "1C") {
+                    if (ui) {
+                        ui.showDialogue(
+                            "Chương 1/6: Hoàn Thành Cách 1!",
+                            "✅ CHUẨN RỒI — THỬ TIẾP CÁCH 2 NHÉ!",
+                            [
+                                "✅ Chuẩn rồi! Đó là cách di chuyển bằng <strong>bấm chuột trái 2 lần</strong>. Bây giờ mình sẽ <strong>tua tàu về lại điểm xuất phát</strong> để bạn thử <strong>Cách 2: Giữ kéo chuột trái</strong> nhé!"
+                            ],
+                            () => this.startTutorialChapter1D()
+                        );
+                    } else {
+                        this.startTutorialChapter1D();
+                    }
+                } else if (this.state.tutorialSubStep === "1D") {
+                    if (ui) {
+                        ui.showDialogue(
+                            "Chương 1/6: Hoàn Thành!",
+                            "🎉 LÀM CHỦ CAMERA & 2 CÁCH LÁI TÀU",
+                            [
+                                "🎉 Xuất sắc! Bạn đã thành thạo cả <strong>2 cách lái tàu</strong> (Bấm 2 lần &amp; Giữ kéo chuột). Sang <strong>Chương 2</strong>, mình sẽ bật từng bảng chỉ số HUD lên để bạn hiểu rõ mọi con số trên tàu!"
+                            ],
+                            () => this.runTutorialStep(2)
+                        );
+                    } else {
+                        this.runTutorialStep(2);
+                    }
+                }
+            }
+            return;
+        }
+
+        if (this.state.tutorialStep === 3 && targets.mineHex &&
+            targetTile.q === targets.mineHex.q && targetTile.r === targets.mineHex.r) {
+            // Khóa ngay việc chạy đi chỗ khác để người chơi tập trung bấm Khai Thác
+            this.setTutorialGuards({
+                allowMoveMode: "none",
+                allowedHex: null,
+                showPathPreview: false,
+                lockHp: true,
+                lockAp: true,
+                allowedActions: ["btn-context-action"]
+            });
+            if (this.world && typeof this.world.clearTutorialBeacon === "function") {
+                this.world.clearTutorialBeacon();
+            }
+            if (ui) {
+                ui.focusHudRegion("#btn-context-action", "rounded", "⛏️ Bấm Khai Thác Mỏ");
+                ui.setSpotlight("#btn-context-action", "👇 Bấm Khai Thác");
+                ui.showActionTask(
+                    "Chương 3/6 • Khai Thác Mỏ",
+                    "<strong>Việc cần làm:</strong> Đã vào đúng Mỏ! Hãy bấm nút <strong>⛏️ Khai Thác</strong> đang khoanh sáng ở góc dưới để trả lời câu Địa lý 12 và cắm cờ!",
+                    () => this.world && this.world.focusCameraOnHex(targets.mineHex.q, targets.mineHex.r, 30)
+                );
+            }
+            return;
+        }
+
+        if (this.state.tutorialStep === 4 && targets.portHex &&
+            targetTile.q === targets.portHex.q && targetTile.r === targets.portHex.r) {
+            this.setTutorialGuards({
+                allowMoveMode: "none",
+                allowedHex: null,
+                showPathPreview: false,
+                lockHp: true,
+                lockAp: true,
+                allowedActions: ["btn-context-action", "btn-open-quests"]
+            });
+            if (this.world && typeof this.world.clearTutorialBeacon === "function") {
+                this.world.clearTutorialBeacon();
+            }
+            if (ui) {
+                ui.focusHudRegion("#btn-context-action", "rounded", "⚓ Mở Thương Cảng");
+                ui.setSpotlight("#btn-context-action", "👇 Mở Thương Cảng");
+                ui.showActionTask(
+                    "Chương 4/6 • Giao Đơn Mật",
+                    "<strong>Việc cần làm:</strong> Đã cập <strong>Thương Cảng Cái Lân</strong>! Hãy bấm nút <strong>⚓ Vào Thương Cảng</strong> đang khoanh sáng rồi bấm <strong>Trả Đơn</strong>!",
+                    () => this.world && this.world.focusCameraOnHex(targets.portHex.q, targets.portHex.r, 30)
+                );
+            }
+            return;
+        }
+
+        if (this.state.tutorialStep === 6 && targets.monumentHex &&
+            targetTile.q === targets.monumentHex.q && targetTile.r === targets.monumentHex.r) {
+            this.setTutorialGuards({
+                allowMoveMode: "none",
+                allowedHex: null,
+                showPathPreview: false,
+                lockHp: true,
+                lockAp: true,
+                allowedActions: ["btn-context-action"]
+            });
+            if (this.world && typeof this.world.clearTutorialBeacon === "function") {
+                this.world.clearTutorialBeacon();
+            }
+            if (ui) {
+                ui.focusHudRegion("#btn-context-action", "rounded", "🏛️ Bấm Chinh Phục Di Tích");
+                ui.setSpotlight("#btn-context-action", "👇 Bấm Chinh Phục");
+                ui.showActionTask(
+                    "Chương 6/6 • Chinh Phục Di Tích",
+                    "<strong>Việc cần làm:</strong> Đã tới <strong>Di Tích Vịnh Hạ Long</strong>! Bấm nút <strong>🏛️ Chinh Phục</strong> đang khoanh sáng ở góc dưới rồi giải đố Cấp 1!",
+                    () => this.world && this.world.focusCameraOnHex(targets.monumentHex.q, targets.monumentHex.r, 30)
+                );
+            }
+        }
     }
 
     async startRoomGameSession(enableSandbox = false) {
@@ -1495,7 +5858,7 @@ class GoldenJourneyGame {
                     ${localPlayer ? `<br/>⛵ <strong>Thuyền của bạn:</strong> <span style="color:${localPlayer.color}; font-weight:800">${localPlayer.name} (${localPlayer.vesselTitle})</span>` : ''}
                 </p>
                 <div class="quiz-box">
-                    <div class="quiz-question">❓ ${quiz.q}</div>
+                    <div class="quiz-question">❓ ${this.formatRookieQuestionHtml(quiz.q, Array.isArray(quiz.options) ? quiz.options[quiz.correct] : '')}</div>
                     <div class="quiz-options">
                         ${quiz.options.map((opt, idx) => `
                             <button class="quiz-opt-btn" onclick="window.GAME.submitOpeningQuizAnswer(${idx}, false)">
@@ -1870,11 +6233,23 @@ class GoldenJourneyGame {
 
     serializeGameState() {
         const resourceCooldowns = {};
+        const mineFlags = {};
         const lockedMonuments = [];
         let rareNPCHex = null;
         this.world.hexTiles.forEach(t => {
             if (t.resourceCooldown > 0) {
                 resourceCooldowns[`${t.q},${t.r}`] = t.resourceCooldown;
+            }
+            if (t.resourceType && t.flagOwnerKey) {
+                mineFlags[`${t.q},${t.r}`] = {
+                    flagOwnerKey: t.flagOwnerKey,
+                    flagOwnerName: t.flagOwnerName || "",
+                    flagOwnerColor: t.flagOwnerColor || "#eab308",
+                    flagClaimedAt: t.flagClaimedAt || 0,
+                    flagLastBonusRound: t.flagLastBonusRound != null ? t.flagLastBonusRound : null,
+                    flagTotalBonusEarned: t.flagTotalBonusEarned || 0,
+                    mineOwnerId: t.mineOwnerId || null
+                };
             }
             if (t.monumentId && t.monumentLocked) {
                 lockedMonuments.push(t.monumentId);
@@ -1888,6 +6263,7 @@ class GoldenJourneyGame {
             roundNumber: this.roundNumber,
             activePlayerIdx: this.activePlayerIdx,
             sandboxMode: Boolean(this.sandboxMode),
+            isRookieMode: Boolean(this.isRookieMode || (this.roomState && this.roomState.isRookieMode)),
             monumentAssignments: this.monumentAssignments,
             lockedMonuments,
             exhaustedTiersNotified: Array.from(this.exhaustedTiersNotified || []),
@@ -1901,12 +6277,16 @@ class GoldenJourneyGame {
             portResourceStock: this.portResourceStock,
             portResResetRemainingSec: this.portResResetRemainingSec,
             activePublicQuests: this.activePublicQuests || [],
+            mysteryRevealLogs: this.mysteryRevealLogs || [],
+            fdiRevealLogs: this.fdiRevealLogs || [],
+            mineFlagLogs: this.mineFlagLogs || [],
             matchStats: this.matchStats || { portTrades: {}, portVisits: {}, totalP2P: 0, disasterDamage: 0, stormReefDamage: 0 },
             matchElapsedSec: this.matchElapsedSec,
             isMatchClockFrozen: Boolean(this.isMatchClockFrozen),
             currentWeatherPhase: this.currentWeatherPhase,
             blockedMineIds: this.blockedMineIds || [],
             resourceCooldowns,
+            mineFlags,
             rareNPCHex,
             liveQuizState: this.liveQuizState,
             lastEmoteEvent: this.lastEmoteEvent || null,
@@ -1919,6 +6299,9 @@ class GoldenJourneyGame {
 
         if (!state.sandboxMode) {
             this.disableSandboxCreativeMode();
+        }
+        if (typeof state.isRookieMode === "boolean") {
+            this.setRookieModeFlag(state.isRookieMode);
         }
 
         const prevActiveIdx = this.activePlayerIdx;
@@ -1976,6 +6359,27 @@ class GoldenJourneyGame {
         if (Array.isArray(state.activePublicQuests)) {
             this.activePublicQuests = state.activePublicQuests;
         }
+        if (Array.isArray(state.mysteryRevealLogs)) {
+            this.mysteryRevealLogs = state.mysteryRevealLogs;
+            if (!this._seenMysteryLogIds) this._seenMysteryLogIds = new Set();
+            state.mysteryRevealLogs.forEach(ev => {
+                if (!ev || !ev.id || this._seenMysteryLogIds.has(ev.id)) return;
+                this._seenMysteryLogIds.add(ev.id);
+                this.logEvent(ev.text, { isMysteryReveal: true, roundOverride: ev.round });
+                if (Date.now() - (ev.ts || 0) < 12000) {
+                    this.showToast(ev.text, { duration: 7500, variant: "mystery" });
+                }
+            });
+        }
+        if (Array.isArray(state.fdiRevealLogs)) {
+            this.fdiRevealLogs = state.fdiRevealLogs;
+            if (!this._seenFdiLogIds) this._seenFdiLogIds = new Set();
+            state.fdiRevealLogs.forEach(ev => {
+                if (!ev || !ev.id || this._seenFdiLogIds.has(ev.id)) return;
+                this._seenFdiLogIds.add(ev.id);
+                this.logEvent(ev.text, { isMysteryReveal: Boolean(ev.isCorrect), roundOverride: ev.round });
+            });
+        }
         if (state.matchStats && typeof state.matchStats === "object") {
             this.matchStats = state.matchStats;
         }
@@ -2002,6 +6406,40 @@ class GoldenJourneyGame {
                 t.resourceCooldown = state.resourceCooldowns[`${t.q},${t.r}`] || 0;
             });
             this.world.updateResourceVisuals();
+        }
+        if (state.mineFlags && typeof state.mineFlags === "object" && this.world && Array.isArray(this.world.hexTiles)) {
+            this.world.hexTiles.forEach(t => {
+                if (!t || !t.resourceType) return;
+                const f = state.mineFlags[`${t.q},${t.r}`];
+                if (f && f.flagOwnerKey) {
+                    t.flagOwnerKey = f.flagOwnerKey;
+                    t.flagOwnerName = f.flagOwnerName || "";
+                    t.flagOwnerColor = f.flagOwnerColor || "#eab308";
+                    t.flagClaimedAt = f.flagClaimedAt || 0;
+                    t.flagLastBonusRound = f.flagLastBonusRound != null ? f.flagLastBonusRound : null;
+                    t.flagTotalBonusEarned = f.flagTotalBonusEarned || 0;
+                    t.mineOwnerId = f.mineOwnerId || null;
+                    const ownerObj = this.getMineOwner(t) || {
+                        id: f.mineOwnerId || f.flagOwnerKey,
+                        name: f.flagOwnerName || "Chủ mỏ",
+                        color: f.flagOwnerColor || "#eab308"
+                    };
+                    if (typeof this.world.updateMineFlagVisual === "function") {
+                        this.world.updateMineFlagVisual(t, ownerObj);
+                    }
+                } else if (t.flagOwnerKey || t.mineOwnerId || (t.mineFlagGroup && t.mineFlagGroup.visible)) {
+                    this.clearMineFlag(t);
+                }
+            });
+        }
+        if (Array.isArray(state.mineFlagLogs)) {
+            this.mineFlagLogs = state.mineFlagLogs;
+            if (!this._seenMineFlagLogIds) this._seenMineFlagLogIds = new Set();
+            state.mineFlagLogs.forEach(ev => {
+                if (!ev || !ev.id || this._seenMineFlagLogIds.has(ev.id)) return;
+                this._seenMineFlagLogIds.add(ev.id);
+                this.logEvent(ev.text, { isMysteryReveal: Boolean(ev.highlight), roundOverride: ev.round });
+            });
         }
         this.syncMonumentVisuals3D();
 
@@ -2049,6 +6487,9 @@ class GoldenJourneyGame {
             this.renderSpectatorLiveQuiz(this.liveQuizState);
         }
 
+        if (this.isTutorialActive()) {
+            this.ensureTutorialSoftLockGuard();
+        }
         this.refreshReachableHexes();
         this.updateUI();
     }
@@ -2182,7 +6623,7 @@ class GoldenJourneyGame {
                 <h2 class="modal-title">${liveQuiz.title}</h2>
                 <p class="modal-desc">${liveQuiz.desc}</p>
                 <div class="quiz-box">
-                    <div class="quiz-question">❓ ${quiz.q}</div>
+                    <div class="quiz-question">❓ ${this.formatRookieQuestionHtml(quiz.q, Array.isArray(quiz.options) ? quiz.options[quiz.correct] : '')}</div>
                     <div class="quiz-options">
                         ${quiz.options.map((opt, idx) => `
                             <button class="quiz-opt-btn spectator-disabled" disabled>
@@ -2554,6 +6995,8 @@ class GoldenJourneyGame {
     }
 
     cycleMapLabelMode() {
+        // Khóa không cho bộ lọc hiển thị cũ ghi đè lên Tutorial
+        if (this.isTutorialActive()) return;
         const order = ["compact", "full", "regions-blockade", "hidden"];
         const cur = (this.world && this.world.htmlLabelMode) || "compact";
         const next = order[(order.indexOf(cur) + 1) % order.length];
@@ -2643,13 +7086,40 @@ class GoldenJourneyGame {
     // ========================================================================
     // QUEST SYSTEM V3: 3 PUBLIC QUESTS + 2 PERSONAL SECRET QUESTS (HIDDEN PTS)
     // ========================================================================
-    drawPublicQuest(excludeIds = new Set()) {
+    drawPublicQuest(excludeIds = new Set(), blockedRegions = new Set(), remainingRegions = blockedRegions) {
         const pool = (window.GAME_DATA && window.GAME_DATA.publicQuestsPool) || [];
         if (pool.length === 0) return null;
-        const candidates = pool.filter(q => !excludeIds.has(q.id));
+        let candidates = pool.filter(q => !excludeIds.has(q.id) && !blockedRegions.has(q.portRegionId));
+        if (candidates.length === 0 && remainingRegions !== blockedRegions) {
+            candidates = pool.filter(q => !excludeIds.has(q.id) && !remainingRegions.has(q.portRegionId));
+        }
+        if (candidates.length === 0 && remainingRegions && remainingRegions.size > 0) {
+            candidates = pool.filter(q => !remainingRegions.has(q.portRegionId));
+        }
+        if (candidates.length === 0) {
+            candidates = pool.filter(q => !excludeIds.has(q.id));
+        }
         const list = candidates.length > 0 ? candidates : pool;
         const picked = list[Math.floor(Math.random() * list.length)];
-        return { ...picked, instanceId: `pq_${Date.now()}_${Math.floor(Math.random() * 10000)}` };
+        return { ...picked, isMystery: false, instanceId: `pq_${Date.now()}_${Math.floor(Math.random() * 10000)}` };
+    }
+
+    drawMysteryQuest(excludeIds = new Set(), blockedRegions = new Set(), remainingRegions = blockedRegions) {
+        const pool = (window.GAME_DATA && window.GAME_DATA.mysteryQuestsPool) || [];
+        if (pool.length === 0) return null;
+        let candidates = pool.filter(q => !excludeIds.has(q.id) && !blockedRegions.has(q.portRegionId));
+        if (candidates.length === 0 && remainingRegions !== blockedRegions) {
+            candidates = pool.filter(q => !excludeIds.has(q.id) && !remainingRegions.has(q.portRegionId));
+        }
+        if (candidates.length === 0 && remainingRegions && remainingRegions.size > 0) {
+            candidates = pool.filter(q => !remainingRegions.has(q.portRegionId));
+        }
+        if (candidates.length === 0) {
+            candidates = pool.filter(q => !excludeIds.has(q.id));
+        }
+        const list = candidates.length > 0 ? candidates : pool;
+        const picked = list[Math.floor(Math.random() * list.length)];
+        return { ...picked, isMystery: true, instanceId: `mq_${Date.now()}_${Math.floor(Math.random() * 10000)}` };
     }
 
     drawSecretQuest(excludeIds = new Set()) {
@@ -2668,12 +7138,52 @@ class GoldenJourneyGame {
 
     initPublicAndSecretQuests() {
         this.activePublicQuests = [];
-        const usedPub = new Set();
-        for (let i = 0; i < 3; i++) {
-            const q = this.drawPublicQuest(usedPub);
+        this.mysteryRevealLogs = [];
+        this._seenMysteryLogIds = new Set();
+        this.resetSessionKnowledgeTracking();
+        this.fdiRevealLogs = [];
+        this._seenFdiLogIds = new Set();
+        this.mineFlagLogs = [];
+        this._seenMineFlagLogIds = new Set();
+        this._pendingMineChoiceTile = null;
+        this.recentFDIManifestIds = [];
+        const usedIds = new Set();
+        const usedRegions = new Set();
+        const hasMysteryPool = Boolean(
+            window.GAME_DATA &&
+            Array.isArray(window.GAME_DATA.mysteryQuestsPool) &&
+            window.GAME_DATA.mysteryQuestsPool.length > 0
+        );
+        const normalCount = hasMysteryPool ? 2 : 3;
+
+        for (let i = 0; i < normalCount; i++) {
+            const q = this.drawPublicQuest(usedIds, usedRegions, usedRegions);
             if (q) {
-                usedPub.add(q.id);
+                usedIds.add(q.id);
+                if (q.portRegionId !== undefined && q.portRegionId !== null) {
+                    usedRegions.add(q.portRegionId);
+                }
                 this.activePublicQuests.push(q);
+            }
+        }
+        if (hasMysteryPool) {
+            const mq = this.drawMysteryQuest(usedIds, usedRegions, usedRegions);
+            if (mq) {
+                usedIds.add(mq.id);
+                if (mq.portRegionId !== undefined && mq.portRegionId !== null) {
+                    usedRegions.add(mq.portRegionId);
+                }
+                this.activePublicQuests.push(mq);
+            } else {
+                // Fallback an toàn nếu không rút được Đơn Mật (vẫn giữ 3 cảng đôi một khác nhau)
+                const fallbackQ = this.drawPublicQuest(usedIds, usedRegions, usedRegions);
+                if (fallbackQ) {
+                    usedIds.add(fallbackQ.id);
+                    if (fallbackQ.portRegionId !== undefined && fallbackQ.portRegionId !== null) {
+                        usedRegions.add(fallbackQ.portRegionId);
+                    }
+                    this.activePublicQuests.push(fallbackQ);
+                }
             }
         }
         (this.players || []).forEach(pl => {
@@ -2716,7 +7226,12 @@ class GoldenJourneyGame {
         if (idx === -1) return false;
         const quest = this.activePublicQuests[idx];
         if (!this.canSubmitPublicQuest(p, quest)) {
-            if (!fromBot) this.showToast(`⚠️ Cần đậu đúng tại ${quest.portLabel} và mang đủ ${quest.reqText}!`);
+            if (!fromBot) {
+                const destHint = quest.isMystery
+                    ? "đúng Thương Cảng bí ẩn theo manh mối"
+                    : quest.portLabel;
+                this.showToast(`⚠️ Cần đậu đúng tại ${destHint} và mang đủ ${quest.reqText}!`);
+            }
             return false;
         }
 
@@ -2738,9 +7253,27 @@ class GoldenJourneyGame {
             p.coins = Math.min(30, (p.coins || 0) + quest.rewardCoins);
         }
 
-        // Replace submitted quest with a new one from the pool
-        const activeIds = new Set(this.activePublicQuests.map(q => q.id));
-        const replacement = this.drawPublicQuest(activeIds);
+        // Replace submitted quest with strict port anti-collision & anti-spam:
+        // blockedRegions = completedRegionId + portRegionId of the 2 remaining quests on the board.
+        // Fallback (if pool is small) relaxes completedRegionId while ALWAYS preserving 3 distinct ports.
+        const excludeIds = new Set(this.activePublicQuests.map(q => q.id));
+        const remainingRegions = new Set();
+        this.activePublicQuests.forEach((other, i) => {
+            if (i !== idx && other && other.portRegionId !== undefined && other.portRegionId !== null) {
+                remainingRegions.add(other.portRegionId);
+            }
+        });
+        const blockedRegions = new Set(remainingRegions);
+        if (quest.portRegionId !== undefined && quest.portRegionId !== null) {
+            blockedRegions.add(quest.portRegionId);
+        }
+        let replacement = null;
+        if (quest.isMystery) {
+            replacement = this.drawMysteryQuest(excludeIds, blockedRegions, remainingRegions)
+                || this.drawPublicQuest(excludeIds, blockedRegions, remainingRegions);
+        } else {
+            replacement = this.drawPublicQuest(excludeIds, blockedRegions, remainingRegions);
+        }
         if (replacement) {
             this.activePublicQuests.splice(idx, 1, replacement);
         } else {
@@ -2749,10 +7282,64 @@ class GoldenJourneyGame {
 
         window.SFX.playRelicFanfare();
         this.world.triggerBurstAnimation(p.q, p.r, 0xfbbf24, 26);
-        const msg = `📋 ${p.name} hoàn thành Nhiệm Vụ Chung [${quest.title}] (+${quest.rewardPoints} ⭐ Công khai${quest.rewardCoins ? `, +${quest.rewardCoins} 💰 Xu` : ''})!`;
-        this.logEvent(msg);
-        this.addTradeBulletinNotice(msg);
-        if (!fromBot) this.showToast(`✅ ${msg}`);
+        if (quest.isMystery) {
+            const rewardTag = `+${quest.rewardPoints || 4} ⭐${quest.rewardCoins ? `, +${quest.rewardCoins} 💰 Xu` : ''}`;
+            const revealFactText = quest.revealFact || "";
+            const revealLogMsg = `🕵️ ${p.name} đã giải mã Đơn Mật tại ${quest.portLabel}! 💡 ${revealFactText}`;
+            const revealEvent = {
+                id: `mr_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+                round: this.roundNumber,
+                text: revealLogMsg,
+                portLabel: quest.portLabel || "",
+                revealFact: revealFactText,
+                playerName: p.name,
+                ts: Date.now()
+            };
+            if (!Array.isArray(this.mysteryRevealLogs)) this.mysteryRevealLogs = [];
+            if (!this._seenMysteryLogIds) this._seenMysteryLogIds = new Set();
+            this.mysteryRevealLogs.push(revealEvent);
+            if (this.mysteryRevealLogs.length > 20) {
+                this.mysteryRevealLogs = this.mysteryRevealLogs.slice(-20);
+            }
+            this._seenMysteryLogIds.add(revealEvent.id);
+            this.logEvent(revealLogMsg, { isMysteryReveal: true });
+            this.addTradeBulletinNotice(`🕵️ ${p.name} giải mã Đơn Mật [${quest.title}] tại ${quest.portLabel} (${rewardTag})!`);
+            if (!fromBot) {
+                this.showToast(`🎉 Giải mã Đơn Mật thành công tại ${quest.portLabel} (${rewardTag})! 💡 ${revealFactText}`, {
+                    duration: 7500,
+                    variant: "mystery"
+                });
+            }
+        } else {
+            const msg = `📋 ${p.name} hoàn thành Nhiệm Vụ Chung [${quest.title}] (+${quest.rewardPoints} ⭐ Công khai${quest.rewardCoins ? `, +${quest.rewardCoins} 💰 Xu` : ''})!`;
+            this.logEvent(msg);
+            this.addTradeBulletinNotice(msg);
+            if (!fromBot) this.showToast(`✅ ${msg}`);
+        }
+
+        if (this.state && this.state.isTutorial && this.state.tutorialStep === 4 && !fromBot) {
+            this.state.tutorialStep4Delivered = true;
+            this.cleanupTutorialInputListeners();
+            const modalContent = (typeof document !== "undefined") ? document.getElementById("modal-content") : null;
+            if (modalContent) modalContent.classList.remove("tut-ch4-port-lock");
+            if (typeof window !== "undefined" && window.TutorialUI) {
+                window.TutorialUI.clearSpotlight();
+                window.TutorialUI.clearHudFocus();
+            }
+            this.updateUI();
+            this.syncMultiplayerGameState();
+            setTimeout(() => {
+                if (!this.state || !this.state.isTutorial || this.state.tutorialStep !== 4) return;
+                this.state.tutorialStep4Delivered = false;
+                this.closeModal();
+                this.completeTutorialTaskWithPraise(
+                    "🎉 <strong>Xuất sắc Thuyền Trưởng!</strong> Bạn đã giải mã đúng Thương Cảng Cái Lân, giao xong <strong>🕵️ Đơn Hàng Mật</strong> và nhận thưởng 💰 Xu cùng ⭐ Vinh Quang — giờ hãy sang <strong>Chương 5: Kiểm Định Vận Đơn Tàu FDI</strong> nhé!",
+                    () => this.startTutorialChapter(5),
+                    2600
+                );
+            }, 450);
+            return true;
+        }
 
         if (this.getTotalProsperity(p) >= 15) {
             this.matchWinner = p;
@@ -2829,8 +7416,28 @@ class GoldenJourneyGame {
         this.openQuestsModal();
     }
 
+    getMissingQuestGoodsText(player, quest) {
+        if (!player || !quest) return "";
+        const req = quest.req || {};
+        const missing = [];
+        const missFood = Math.max(0, (req.food || 0) - (player.food || 0));
+        const missWood = Math.max(0, (req.wood || 0) - (player.wood || 0));
+        const missIron = Math.max(0, (req.iron || 0) - (player.iron || 0));
+        if (missFood > 0) missing.push(`${missFood} 🌾 Lúa`);
+        if (missWood > 0) missing.push(`${missWood} 🪵 Gỗ`);
+        if (missIron > 0) missing.push(`${missIron} ⛏️ Sắt`);
+        if (req.otherSpec) {
+            const otherSpecs = (player.specialties || []).filter(s => s.regionId !== quest.portRegionId).length;
+            const missSpec = Math.max(0, req.otherSpec - otherSpecs);
+            if (missSpec > 0) missing.push(`${missSpec} 🎁 Đặc sản vùng khác`);
+        }
+        return missing.join(", ");
+    }
+
     hasAnyClaimableQuest(player) {
         if (!player || player.eliminated) return false;
+        // canSubmitPublicQuest requires being docked at the exact target port (tile.isPort && tile.regionId === q.portRegionId)
+        // AND holding all required goods, so Mystery Quests never trigger #quest-notify-dot remotely.
         const canPublic = this.isMyTurn() && (this.activePublicQuests || []).some(q => this.canSubmitPublicQuest(player, q));
         const canSecret = (player.secretQuests || []).some(sq => (sq.progress || 0) >= sq.target);
         return canPublic || canSecret;
@@ -2845,6 +7452,36 @@ class GoldenJourneyGame {
 
         const publicHtml = (this.activePublicQuests || []).map(q => {
             const ready = myTurn && this.canSubmitPublicQuest(p, q);
+            if (q.isMystery) {
+                const rewardShort = `+${q.rewardPoints || 4}⭐${q.rewardCoins ? ` +${q.rewardCoins}💰` : ''}`;
+                return `
+                    <div class="quest-card mystery-card ${ready ? 'ready-claim' : ''}">
+                        <div>
+                            <div class="quest-mystery-badge">🕵️ ĐƠN MẬT (${rewardShort})</div>
+                            <div class="quest-card-title">📜 ${q.title}</div>
+                            <div class="quest-card-meta" style="margin-top:4px">
+                                📍 <strong style="color:#f5e8c7">Cảng đích: ??? (Giải mã từ manh mối)</strong><br/>
+                                📦 Yêu cầu: <strong style="color:#fde68a">${q.reqText}</strong>
+                            </div>
+                            <div class="quest-mystery-clue">${q.clueText || ''}</div>
+                        </div>
+                        <div style="margin-top:6px; display:flex; flex-direction:column; gap:6px">
+                            <div class="quest-mystery-actions">
+                                <div class="quest-reward-strip">
+                                    ⭐ +${q.rewardPoints} Điểm ${q.rewardCoins ? `• 💰 +${q.rewardCoins} Xu` : ''}
+                                </div>
+                                <button type="button" class="btn-quest-atlas" onclick="window.GAME.openAtlasModal()">
+                                    📖 Tra Cẩm Nang
+                                </button>
+                            </div>
+                            <button class="btn-trade-action ${ready ? 'gold' : ''}" ${ready ? '' : 'disabled'}
+                                onclick="window.GAME.submitPublicQuest('${q.instanceId}', false)">
+                                ${ready ? `✅ Giao Đơn Mật (${rewardShort})` : (myTurn ? '🕵️ Giải mã cảng đích & mang đủ hàng' : '⏳ Chờ tới lượt bạn')}
+                            </button>
+                        </div>
+                    </div>
+                `;
+            }
             return `
                 <div class="quest-card ${ready ? 'ready-claim' : ''}">
                     <div>
@@ -3031,7 +7668,7 @@ class GoldenJourneyGame {
     }
 
     closeAllQuickChatPopovers() {
-        ["inmatch", "lobby"].forEach(scope => {
+        ["inmatch", "lobby", "quiz"].forEach(scope => {
             const pop = document.getElementById(`${scope}-quick-popover`);
             const btn = document.getElementById(`btn-${scope}-quick-toggle`);
             if (pop) pop.classList.add("hidden");
@@ -3080,7 +7717,7 @@ class GoldenJourneyGame {
         const sec = Math.max(1, Math.ceil(remainingMs / 1000));
         const warnText = `⏳ Bạn nhắn quá nhanh (tối đa 4 tin liên tiếp) — Vui lòng chờ ${sec}s`;
 
-        ["inmatch", "lobby"].forEach(scope => {
+        ["inmatch", "lobby", "quiz"].forEach(scope => {
             const warnEl = document.getElementById(`${scope}-chat-spam-warn`);
             if (warnEl) {
                 if (isLocked) {
@@ -3118,7 +7755,7 @@ class GoldenJourneyGame {
             if (!isInitialHistory && !msg.isSystem && msg.senderId !== this.clientId) {
                 // Another player spoke -> reset local consecutive spam counter!
                 this.chatConsecutiveCount = 0;
-                if (this.isGameStarted && !this.isInMatchChatOpen) {
+                if (this.isGameStarted && !this.isInMatchChatOpen && !this.isQuizSideChatOpen) {
                     unreadDelta += 1;
                 }
             }
@@ -3158,6 +7795,10 @@ class GoldenJourneyGame {
         if (target === "both" || target === "inmatch") {
             const inm = document.getElementById("inmatch-chat-messages");
             if (inm) containers.push(inm);
+        }
+        if (target === "both" || target === "quiz") {
+            const qz = document.getElementById("quiz-chat-messages");
+            if (qz) containers.push(qz);
         }
         if (containers.length === 0) return;
 
@@ -3306,6 +7947,21 @@ class GoldenJourneyGame {
         if (!String(text || "").trim()) return;
         inp.value = "";
         this.updateChatCharCounter("inmatch", "");
+        this.sendRoomChatMessage(text);
+        inp.focus();
+    }
+
+    submitQuizSideChat() {
+        const inp = document.getElementById("quiz-chat-input");
+        if (!inp) return;
+        const text = inp.value;
+        if (Date.now() < (this.chatSpamCooldownUntil || 0)) {
+            this.updateChatSpamCooldownUI();
+            return;
+        }
+        if (!String(text || "").trim()) return;
+        inp.value = "";
+        this.updateChatCharCounter("quiz", "");
         this.sendRoomChatMessage(text);
         inp.focus();
     }
@@ -3697,6 +8353,9 @@ class GoldenJourneyGame {
                 vesselTitle: vesselTitle,
                 archetypeId: archIdx,
                 color: arch.color,
+                profileBanner: (customConfigs && customConfigs[i] && customConfigs[i].profileBanner)
+                    ? customConfigs[i].profileBanner
+                    : ((!isAI && clientId === this.clientId && window.PLAYER_PROFILE) ? window.PLAYER_PROFILE.get().banner.value : null),
                 isAI: isAI,
                 eliminated: false,
                 q: balancedSpawn.q,
@@ -3870,6 +8529,9 @@ class GoldenJourneyGame {
     // ------------------------------------------------------------------------
     applyPlayerDamage(player, damageAmount, reason = "Sát thương trên biển") {
         if (!player || player.eliminated || damageAmount <= 0) return;
+        if (this.state && this.state.isTutorial && this.tutorialGuards && this.tutorialGuards.lockHp) {
+            return;
+        }
         window.SFX.playDamage();
         player.hp = Math.max(0, player.hp - damageAmount);
         player.damageTaken = (player.damageTaken || 0) + damageAmount;
@@ -3946,6 +8608,9 @@ class GoldenJourneyGame {
             this.world.focusCameraOnHex(localP.q, localP.r);
         }
 
+        if (this.isTutorialActive()) {
+            this.ensureTutorialSoftLockGuard();
+        }
         this.refreshReachableHexes();
         this.updateUI();
         this.syncMultiplayerGameState();
@@ -4091,6 +8756,9 @@ class GoldenJourneyGame {
         const msg = "✋ Bạn đã bấm vào màn hình — Đã lấy lại quyền lái!";
         this.logEvent(`✋ ${localP.name} đã tương tác trở lại và lấy lại quyền tự điều khiển tàu!`);
         this.showToast(msg);
+        if (this.isTutorialActive()) {
+            this.ensureTutorialSoftLockGuard();
+        }
         this.refreshReachableHexes();
         this.updateUI();
         this.syncMultiplayerGameState();
@@ -4166,6 +8834,10 @@ class GoldenJourneyGame {
             this.clearZeroApAutoPassCountdown();
             return;
         }
+        if (this.state && this.state.isTutorial && this.tutorialGuards && this.tutorialGuards.lockAp) {
+            this.clearZeroApAutoPassCountdown();
+            return;
+        }
         if (!this.isMyTurn()) {
             this.clearZeroApAutoPassCountdown();
             return;
@@ -4190,51 +8862,68 @@ class GoldenJourneyGame {
             return;
         }
 
-        // TRƯỜNG HỢP 1: Hết sạch toàn bộ AP (AP === 0) & không mở modal -> Đếm ngược 5 giây
+        // TRƯỜNG HỢP 1: Hết sạch toàn bộ AP (AP === 0) & không mở modal -> Chờ 5s + Đếm ngược 9s (tổng 14s)
         if (p.ap <= 0 && p.hexMoveCredits <= 0) {
             if (this.isModalOpen()) {
                 this.clearZeroApAutoPassCountdown();
                 return;
             }
+            if (!forceRestart && this.zeroApCountdownMode === "zero_ap" && (this.autoEndTurnTimer || this.zeroApCountdownInterval)) {
+                return;
+            }
             this.clearZeroApAutoPassCountdown();
             this.zeroApCountdownMode = "zero_ap";
-            this.zeroApCountdownSec = 5;
-            const updateBtn5 = () => {
-                const endTurnBtn = document.getElementById("btn-end-turn");
-                if (endTurnBtn && this.zeroApCountdownSec !== null) {
-                    endTurnBtn.textContent = `⏭️ 0 AP • ${this.zeroApCountdownSec}s`;
-                    endTurnBtn.title = `Đã dùng hết 0 AP — Tự động chuyển lượt sau ${this.zeroApCountdownSec}s`;
-                    endTurnBtn.classList.add("is-countdown");
-                }
-            };
-            updateBtn5();
-            this.zeroApCountdownInterval = setInterval(() => {
+            // Giai đoạn 1 (0s -> 5s): Chờ im 5 giây trước khi hiện đếm ngược
+            this.autoEndTurnTimer = setTimeout(() => {
+                this.autoEndTurnTimer = null;
                 if (!this.isMyTurn() || this.isBusy || this.hasActiveUnansweredQuiz() || this.currentPortTile || this.isModalOpen() || this.sandboxMode || this.sandboxInfiniteMove) {
                     this.clearZeroApAutoPassCountdown();
                     return;
                 }
-                const curP = this.getActivePlayer();
-                if (!curP || curP.ap > 0 || curP.hexMoveCredits > 0) {
+                const curP0 = this.getActivePlayer();
+                if (!curP0 || curP0.ap > 0 || curP0.hexMoveCredits > 0) {
                     this.clearZeroApAutoPassCountdown();
                     return;
                 }
-                this.zeroApCountdownSec -= 1;
-                if (this.zeroApCountdownSec <= 0) {
-                    this.clearZeroApAutoPassCountdown();
-                    this.cancelLockedMovePath(false);
-                    this.showToast(`⏭️ ${curP.name} đã hết AP — Tự động chuyển lượt!`);
-                    this.endPlayerTurn(true);
-                } else {
-                    updateBtn5();
-                }
-            }, 1000);
+                // Giai đoạn 2 (5s -> 14s): Đếm ngược 9 -> 8 -> ... -> 1
+                this.zeroApCountdownSec = 9;
+                const updateBtn9 = () => {
+                    const endTurnBtn = document.getElementById("btn-end-turn");
+                    if (endTurnBtn && this.zeroApCountdownSec !== null) {
+                        endTurnBtn.textContent = `⏭️ 0 AP • ${this.zeroApCountdownSec}s`;
+                        endTurnBtn.title = `Đã dùng hết 0 AP — Tự động chuyển lượt sau ${this.zeroApCountdownSec}s`;
+                        endTurnBtn.classList.add("is-countdown");
+                    }
+                };
+                updateBtn9();
+                this.zeroApCountdownInterval = setInterval(() => {
+                    if (!this.isMyTurn() || this.isBusy || this.hasActiveUnansweredQuiz() || this.currentPortTile || this.isModalOpen() || this.sandboxMode || this.sandboxInfiniteMove) {
+                        this.clearZeroApAutoPassCountdown();
+                        return;
+                    }
+                    const curP = this.getActivePlayer();
+                    if (!curP || curP.ap > 0 || curP.hexMoveCredits > 0) {
+                        this.clearZeroApAutoPassCountdown();
+                        return;
+                    }
+                    this.zeroApCountdownSec -= 1;
+                    if (this.zeroApCountdownSec <= 0) {
+                        this.clearZeroApAutoPassCountdown();
+                        this.cancelLockedMovePath(false);
+                        this.showToast(`⏭️ ${curP.name} đã hết AP — Tự động chuyển lượt!`);
+                        this.endPlayerTurn(true);
+                    } else {
+                        updateBtn9();
+                    }
+                }, 1000);
+            }, 5000);
             return;
         }
 
-        // TRƯỜNG HỢP 2: Còn AP dư (AP > 0) nhưng đã hết AP di chuyển giữa biển trống -> 5s chờ im + 5s hiện đếm ngược!
+        // TRƯỜNG HỢP 2: Còn AP dư (AP > 0) nhưng đã hết AP di chuyển giữa biển trống -> 5s chờ im + 9s hiện đếm ngược (tổng 14s)!
         if (p.ap > 0 && this.isMovementExhaustedAtSea(p)) {
             if (!forceRestart && this.zeroApCountdownMode === "sea_exhausted" && (this.autoEndTurnTimer || this.zeroApCountdownInterval)) {
-                return; // Giữ nguyên nhịp 5s chờ + 5s đếm ngược đang chạy
+                return; // Giữ nguyên nhịp 5s chờ + 9s đếm ngược đang chạy
             }
             this.clearZeroApAutoPassCountdown();
             this.zeroApCountdownMode = "sea_exhausted";
@@ -4242,7 +8931,7 @@ class GoldenJourneyGame {
             // Giai đoạn 1 (0s -> 5s): Chờ im 5 giây (nút giữ nguyên "⏭️ Xong Lượt" để người chơi thoải mái bấm Sửa Tàu hoặc Xong Lượt)
             this.autoEndTurnTimer = setTimeout(() => {
                 this.autoEndTurnTimer = null;
-                if (!this.isMyTurn() || this.isBusy || this.sandboxMode || this.sandboxInfiniteMove) {
+                if (!this.isMyTurn() || this.isBusy || this.sandboxMode || this.sandboxInfiniteMove || this.isModalOpen()) {
                     this.clearZeroApAutoPassCountdown();
                     return;
                 }
@@ -4252,8 +8941,8 @@ class GoldenJourneyGame {
                     return;
                 }
 
-                // Giai đoạn 2 (5s -> 10s): Bật hiển thị đếm ngược 5 -> 4 -> 3 -> 2 -> 1 ngay trên nút Xong Lượt
-                this.zeroApCountdownSec = 5;
+                // Giai đoạn 2 (5s -> 14s): Bật hiển thị đếm ngược 9 -> 8 -> ... -> 1 ngay trên nút Xong Lượt
+                this.zeroApCountdownSec = 9;
                 const updateBtnSea = () => {
                     const endTurnBtn = document.getElementById("btn-end-turn");
                     if (endTurnBtn && this.zeroApCountdownSec !== null) {
@@ -4265,7 +8954,7 @@ class GoldenJourneyGame {
                 updateBtnSea();
 
                 this.zeroApCountdownInterval = setInterval(() => {
-                    if (!this.isMyTurn() || this.isBusy || this.sandboxMode || this.sandboxInfiniteMove) {
+                    if (!this.isMyTurn() || this.isBusy || this.sandboxMode || this.sandboxInfiniteMove || this.isModalOpen()) {
                         this.clearZeroApAutoPassCountdown();
                         return;
                     }
@@ -4488,6 +9177,10 @@ class GoldenJourneyGame {
     // ------------------------------------------------------------------------
     startCustomPathDrag(firstTile) {
         if (!this.isGameStarted || this.isBusy) return false;
+        if (this.state && this.state.isTutorial && this.tutorialGuards) {
+            const mode = this.tutorialGuards.allowMoveMode;
+            if (mode === "none" || mode === "click-only") return false;
+        }
         if (this.hasActiveUnansweredQuiz()) {
             this.showToast("⏳ Bạn đang có câu hỏi Quiz chưa trả lời! Hãy bấm '❓ Mở Lại Quiz' để hoàn thành trước khi di chuyển.");
             return false;
@@ -4614,10 +9307,24 @@ class GoldenJourneyGame {
             this.cancelLockedMovePath(false);
             return;
         }
+        if (this.state && this.state.isTutorial && this.tutorialGuards && this.tutorialGuards.allowedHex) {
+            const dest = this.customDrawnPath[this.customDrawnPath.length - 1];
+            const ah = this.tutorialGuards.allowedHex;
+            if (!dest || dest.q !== ah.q || dest.r !== ah.r) {
+                this.customDrawnPath = [];
+                this.cancelLockedMovePath(false);
+                this.showToast("🧭 Bé Cát: Hãy kéo đường đi dừng đúng vào ô đang có mũi tên vàng nhé!");
+                return;
+            }
+        }
         const path = [...this.customDrawnPath];
         this.customDrawnPath = [];
         // Releasing drag LOCKS the custom drawn path on board (does NOT move ship immediately!)
         this.lockMovePath(path, "custom");
+        // Trong Tutorial Bước 1D (chế độ drag-only): nhắc rõ bước xác nhận lần 2 đúng như cơ chế game thật
+        if (this.state && this.state.isTutorial && this.tutorialGuards && this.tutorialGuards.allowMoveMode === "drag-only") {
+            this.showToast("✅ Đã chọn đường! Bấm Chuột Trái thêm 1 lần nữa vào ô đích để tàu chạy!");
+        }
     }
 
     handleHexClick(tile) {
@@ -4628,6 +9335,28 @@ class GoldenJourneyGame {
         }
         const p = this.getActivePlayer();
         if (!p) return;
+
+        // Bộ khóa Tutorial Guards: kiểm soát chặt chẽ chế độ bấm/kéo & ô đích allowedHex
+        if (this.state && this.state.isTutorial && this.tutorialGuards) {
+            const tg = this.tutorialGuards;
+            const isOwnHex = (tile && tile.q === p.q && tile.r === p.r);
+            if (!isOwnHex) {
+                if (tg.allowMoveMode === "none" || tg.allowMoveMode === "drag-only") {
+                    // Trong chế độ drag-only vẫn cho bấm xác nhận nếu đã kéo xong đường đi khóa sẵn
+                    const isConfirmingDragged = Boolean(
+                        tg.allowMoveMode === "drag-only" &&
+                        this.lockedMovePath &&
+                        this.lockedMovePath.destTile &&
+                        this.lockedMovePath.destTile.q === tile.q &&
+                        this.lockedMovePath.destTile.r === tile.r
+                    );
+                    if (!isConfirmingDragged) return;
+                }
+                if (tg.allowedHex && (tile.q !== tg.allowedHex.q || tile.r !== tg.allowedHex.r)) {
+                    return;
+                }
+            }
+        }
 
         // If the player clicks on the map while the pre-game countdown is still running
         // or after closing the Opening Speed Quiz modal, immediately transition to "playing" so they can move!
@@ -4688,7 +9417,7 @@ class GoldenJourneyGame {
 
         if (!this.world.reachablePaths.has(key)) {
             const maxMoveDesc = this.currentWeatherPhase === "super_typhoon_yagi"
-                ? "Trong Siêu Bão Yagi: 1 AP = 1 ô (Tối đa 3 AP = 3 ô)"
+                ? "Trong Siêu Bão: 1 AP = 1 ô (Tối đa 3 AP = 3 ô)"
                 : "Tối đa 3 AP = 6 ô nước cho việc di chuyển";
             this.showToast(`⛵ Ô này nằm ngoài tầm di chuyển hiện tại (${maxMoveDesc})!`);
             return;
@@ -4705,7 +9434,8 @@ class GoldenJourneyGame {
             this.recordGameplayAction();
         }
         const stepsPerAp = this.getStepsPerMoveAP();
-        if (this.sandboxInfiniteMove && !player.isAI) {
+        const tutLockAp = Boolean(this.state && this.state.isTutorial && this.tutorialGuards && this.tutorialGuards.lockAp);
+        if ((this.sandboxInfiniteMove || tutLockAp) && !player.isAI) {
             player.ap = Math.max(5, player.ap);
             player.moveApSpent = 0;
             player.hexMoveCredits = 0;
@@ -4732,7 +9462,8 @@ class GoldenJourneyGame {
             this.isBusy = false;
 
             // Check if the ship sailed through or landed on any Reef (Bãi Đá Ngầm -> -1 HP per Reef!)
-            const reefHits = (pathTiles || []).filter(t => t && (t.isReef || t.terrain === "reef"));
+            const tutLockHp = Boolean(this.state && this.state.isTutorial && this.tutorialGuards && this.tutorialGuards.lockHp);
+            const reefHits = tutLockHp ? [] : (pathTiles || []).filter(t => t && (t.isReef || t.terrain === "reef"));
             if (reefHits.length > 0) {
                 reefHits.forEach(rt => {
                     this.world.triggerBurstAnimation(rt.q, rt.r, 0xf43f5e, 22);
@@ -4747,6 +9478,9 @@ class GoldenJourneyGame {
             this.updateUI();
             this.syncMultiplayerGameState();
             if (onAfterMove) onAfterMove();
+            if (this.state && this.state.isTutorial) {
+                this.onTutorialShipArrived(player, targetTile);
+            }
             this.checkAutoEndTurnIfNoAP();
         });
     }
@@ -4760,7 +9494,8 @@ class GoldenJourneyGame {
     }
 
     spendInteractiveAP(player) {
-        if (this.sandboxInfiniteMove && !player.isAI) {
+        const tutLockAp = Boolean(this.state && this.state.isTutorial && this.tutorialGuards && this.tutorialGuards.lockAp);
+        if ((this.sandboxInfiniteMove || tutLockAp) && !player.isAI) {
             player.ap = Math.max(5, player.ap);
             this.refreshReachableHexes();
             this.updateUI();
@@ -4770,6 +9505,9 @@ class GoldenJourneyGame {
         player.interactiveApUsed = true;
         if (player.ap <= 0 && player.hexMoveCredits <= 0) {
             player.ap = 0;
+        }
+        if (this.isTutorialActive()) {
+            this.ensureTutorialSoftLockGuard();
         }
         this.refreshReachableHexes();
         this.updateUI();
@@ -4810,6 +9548,17 @@ class GoldenJourneyGame {
     // ------------------------------------------------------------------------
     actionRepairShip() {
         const p = this.getActivePlayer();
+        // Trong Chương 2 Tutorial (slide giới thiệu HP & Sửa tàu): cho phép bấm thử Sửa tàu miễn phí để hồi 5/5 HP
+        if (this.state && this.state.isTutorial && this.state.tutorialStep === 2 && this.state.tutorialSubStep === "2A_HP" && p) {
+            p.hp = p.maxHp || 5;
+            window.SFX && window.SFX.playMine && window.SFX.playMine();
+            if (this.world && typeof this.world.triggerBurstAnimation === "function") {
+                this.world.triggerBurstAnimation(p.q, p.r, 0x4b8b64, 16);
+            }
+            this.showToast(`🛠️ Demo sửa tàu thành công (+1 HP → ${p.hp}/${p.maxHp || 5} HP)!`);
+            this.updateUI();
+            return;
+        }
         if (!this.isMyTurn()) {
             this.showToast(`👁️ Chỉ được sửa tàu khi đang trong lượt của bạn!`);
             return;
@@ -4851,9 +9600,91 @@ class GoldenJourneyGame {
     // ------------------------------------------------------------------------
     // V & VII.1 RESOURCE MINING (NO COINS FROM MINING — RESOURCES ONLY!)
     // - Correct answer: +2 Resource (0 Xu)
-    // - Wrong answer: +1 Resource (0 Xu; during Yagi also triggers -1 HP Lightning!)
-    // - Sunset / Starry Night: Cooldown reduced by 1 round (-1 vòng)
     // ------------------------------------------------------------------------
+    // III. RESOURCE MINING + MINE FLAG OWNERSHIP (PHẦN 3C: PEACEFUL VS CONTEST)
+    // - Free / Own mine: Normal quiz (+2 correct & auto-claim flag if free / +1 wrong)
+    // - Opponent mine: Voluntary 0-coin choice (🤝 Peaceful vs ⚔️ Contest Hard Quiz)
+    // - 3 Guardrails: Max 2 flags/player, Max 1 Xu/round & 3 Xu total/flag, Storm sweeps flags
+    // ------------------------------------------------------------------------
+    recordMineFlagLog(text, highlight = false) {
+        if (!text) return;
+        const ev = {
+            id: `mfl_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+            round: this.roundNumber,
+            highlight: Boolean(highlight),
+            text,
+            ts: Date.now()
+        };
+        if (!Array.isArray(this.mineFlagLogs)) this.mineFlagLogs = [];
+        if (!this._seenMineFlagLogIds) this._seenMineFlagLogIds = new Set();
+        this.mineFlagLogs.push(ev);
+        if (this.mineFlagLogs.length > 20) {
+            this.mineFlagLogs = this.mineFlagLogs.slice(-20);
+        }
+        this._seenMineFlagLogIds.add(ev.id);
+        this.logEvent(text, { isMysteryReveal: Boolean(highlight) });
+    }
+
+    clearMineFlag(tile) {
+        if (!tile) return;
+        tile.flagOwnerKey = null;
+        tile.flagOwnerName = null;
+        tile.flagOwnerColor = null;
+        tile.flagClaimedAt = null;
+        tile.flagLastBonusRound = null;
+        tile.flagTotalBonusEarned = 0;
+        tile.mineOwnerId = null;
+        if (this.world && typeof this.world.updateMineFlagVisual === "function") {
+            this.world.updateMineFlagVisual(tile, null);
+        }
+    }
+
+    claimMineFlag(tile, player) {
+        if (!tile || !tile.resourceType || !player) return { droppedOldMineName: null };
+        const myKey = World3D.getPlayerShipKey(player);
+        let droppedOldMineName = null;
+
+        // Chốt chặn 1: Tối đa 2 cờ / người chơi -> tự nhổ cờ cũ nhất (flagClaimedAt nhỏ nhất)
+        if (this.world && Array.isArray(this.world.hexTiles)) {
+            const ownedTiles = this.world.hexTiles
+                .filter(t => t && t !== tile && t.resourceType && t.flagOwnerKey === myKey)
+                .sort((a, b) => (a.flagClaimedAt || 0) - (b.flagClaimedAt || 0));
+            while (ownedTiles.length >= 2) {
+                const oldest = ownedTiles.shift();
+                droppedOldMineName = oldest.mineDisplayName || "Mỏ cũ";
+                this.clearMineFlag(oldest);
+                this.showToast(`🚩 Đạt tối đa 2 cờ — đã tự nhổ cờ cũ tại ${droppedOldMineName}!`);
+            }
+        }
+
+        this._flagClaimSeq = (this._flagClaimSeq || 0) + 1;
+        tile.flagOwnerKey = myKey;
+        tile.flagOwnerName = player.name;
+        tile.flagOwnerColor = player.color;
+        tile.flagClaimedAt = Date.now() * 1000 + (this._flagClaimSeq % 1000);
+        tile.flagLastBonusRound = null;
+        tile.flagTotalBonusEarned = 0;
+        tile.mineOwnerId = player.id;
+
+        if (this.world && typeof this.world.updateMineFlagVisual === "function") {
+            this.world.updateMineFlagVisual(tile, player);
+        }
+        return { droppedOldMineName };
+    }
+
+    awardMineOwnerFlagBonus(tile, ownerPlayer) {
+        // Chốt chặn 2: Mỗi lá cờ tối đa +1 Xu / vòng và tổng tối đa +3 Xu suốt thời gian tồn tại (trần 30 Xu)
+        if (!tile || !ownerPlayer || ownerPlayer.eliminated) return 0;
+        if (tile.flagLastBonusRound === this.roundNumber) return 0;
+        if ((tile.flagTotalBonusEarned || 0) >= 3) return 0;
+        const before = ownerPlayer.coins || 0;
+        if (before >= 30) return 0;
+        ownerPlayer.coins = Math.min(30, before + 1);
+        tile.flagLastBonusRound = this.roundNumber;
+        tile.flagTotalBonusEarned = (tile.flagTotalBonusEarned || 0) + 1;
+        return ownerPlayer.coins - before;
+    }
+
     openResourceMiningModal(tile) {
         const p = this.getActivePlayer();
         if (!this.isMyTurn()) return;
@@ -4875,8 +9706,198 @@ class GoldenJourneyGame {
         }
         this.recordGameplayAction();
 
-        const quizPool = window.GAME_DATA.resourceQuizzes[tile.resourceType] || window.GAME_DATA.resourceQuizzes.food;
-        const rawQuiz = quizPool[Math.floor(Math.random() * quizPool.length)];
+        const owner = this.getMineOwner(tile);
+        const myKey = World3D.getPlayerShipKey(p);
+        if (owner && tile.flagOwnerKey && tile.flagOwnerKey !== myKey) {
+            this._pendingMineChoiceTile = tile;
+            const mineName = tile.mineDisplayName || "⛏️ Mỏ Tài Nguyên";
+            const ownerColor = owner.color || "#facc15";
+            const choiceHtml = `
+                <div class="modal-header-badge" style="background:${tile.region.color}33; border-color:${ownerColor}">
+                    <span>🚩 ${mineName.toUpperCase()}</span>
+                    <span class="badge-tag" style="border-color:${ownerColor}">Chủ mỏ: ${owner.name}</span>
+                </div>
+                <h2 class="modal-title">Mỏ Đang Cắm Cờ Của ${owner.name}</h2>
+                ${tile.mineShortFact ? `<p class="modal-desc" style="margin-bottom:8px">📍 <em>${tile.mineShortFact}</em></p>` : ''}
+                <p class="modal-desc" style="margin-bottom:12px">
+                    Chọn phương thức khai thác tự nguyện — <strong>cả 2 đều tốn 0 💰</strong> (chỉ tốn 1 AP đào như bình thường):
+                </p>
+                <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-bottom:10px">
+                    <div style="background:rgba(10,36,54,0.9); border:1.5px solid #34d399; border-radius:10px; padding:12px; display:flex; flex-direction:column; justify-content:space-between; gap:8px">
+                        <div>
+                            <div style="font-weight:800; color:#86efac; font-size:13.5px; margin-bottom:4px">🤝 Khai Thác Hòa Bình (0 💰)</div>
+                            <div style="font-size:11.5px; color:#cbd5e1; line-height:1.42">
+                                • Câu hỏi Địa lý <strong>cấp Thường</strong>.<br/>
+                                • <strong>Đúng:</strong> Lấy đủ +2 tài nguyên, giữ nguyên cờ; hệ thống tặng chủ mỏ +1 💰 hoa hồng <em>(không trừ Xu bạn)</em>.<br/>
+                                • <strong>Sai:</strong> Không lấy được tài nguyên.
+                            </div>
+                        </div>
+                        <button type="button" class="fdi-btn-approve" onclick="window.GAME.startResourceMiningQuiz(window.GAME._pendingMineChoiceTile, 'peaceful')">
+                            🤝 Khai Thác Hòa Bình (0 💰)
+                        </button>
+                    </div>
+                    <div style="background:rgba(46,20,24,0.9); border:1.5px solid #f97316; border-radius:10px; padding:12px; display:flex; flex-direction:column; justify-content:space-between; gap:8px">
+                        <div>
+                            <div style="font-weight:800; color:#fdba74; font-size:13.5px; margin-bottom:4px">⚔️ Tranh Quyền Cắm Cờ (0 💰 — Câu Khó)</div>
+                            <div style="font-size:11.5px; color:#cbd5e1; line-height:1.42">
+                                • Câu hỏi Địa lý <strong>cấp Khó</strong> (Vận dụng).<br/>
+                                • <strong>Đúng:</strong> Lấy đủ +2 tài nguyên, <strong>cướp cờ</strong> về đội bạn <strong>+ thưởng +1 💰</strong>!<br/>
+                                • <strong>Sai:</strong> Không lấy được tài nguyên, mất 1 AP; chủ mỏ giữ cờ &amp; nhận +1 💰 bảo vệ <em>(không trừ Xu bạn)</em>.
+                            </div>
+                        </div>
+                        <button type="button" class="fdi-btn-flag" onclick="window.GAME.startResourceMiningQuiz(window.GAME._pendingMineChoiceTile, 'contest')">
+                            ⚔️ Tranh Quyền Cắm Cờ (0 💰)
+                        </button>
+                    </div>
+                </div>
+            `;
+            this.showModal(choiceHtml);
+            return;
+        }
+
+        this.startResourceMiningQuiz(tile, "normal");
+    }
+
+    buildResourceQuizModalHtml() {
+        const ctx = this.pendingResourceContext;
+        if (!ctx) return "";
+        const { tile, quiz, rMeta, mode = "normal", isRevenge = false, usedAtlasHint = false } = ctx;
+        const mineName = tile.mineDisplayName || `${rMeta.icon} ${rMeta.name}`;
+        const ownerAtStart = this.getMineOwner(tile);
+
+        let headerBadgeStyle = `background:${tile.region.color}33; border-color:${tile.region.color}`;
+        let headerBadgeTitle = `${mineName.toUpperCase()} (${tile.region.name})`;
+        if (isRevenge) {
+            headerBadgeStyle = "background:linear-gradient(135deg,#9a341255,#b4530955); border-color:#f59e0b; color:#fef3c7";
+            headerBadgeTitle = `🔥 PHỤC THÙ KIẾN THỨC — Câu bạn vừa sai trước đó!`;
+        } else if (mode === "contest") {
+            headerBadgeStyle = "background:#991b1b44; border-color:#f97316; color:#fed7aa";
+            headerBadgeTitle = `⚔️ TRANH QUYỀN MỎ — ${mineName.toUpperCase()}`;
+        } else if (mode === "peaceful") {
+            headerBadgeTitle = `🤝 KHAI THÁC HÒA BÌNH — ${mineName.toUpperCase()}`;
+        }
+
+        const yagiWarnHtml = this.currentWeatherPhase === "super_typhoon_yagi"
+            ? `<div style="color:#fca5a5; font-weight:700; margin-top:4px">⚡ Cảnh báo Siêu Bão: Nếu trả lời SAI câu hỏi khai thác, thuyền sẽ bị Sét Đánh (-1 ❤️ HP)!</div>`
+            : "";
+
+        let rulesDescHtml = "";
+        if (isRevenge) {
+            rulesDescHtml = `
+                🔥 <strong style="color:#fde68a">Trả lời đúng lần này để củng cố kiến thức và nhận thưởng hồi phục!</strong><br/>
+                • <strong>ĐÚNG:</strong> Nhận đủ <strong>+2 ${rMeta.icon}</strong> + thưởng <strong>+1 ❤️ HP</strong> (nếu đang thiếu máu) hoặc <strong>+1 💰 Xu</strong> (nếu đầy 5/5 HP)!<br/>
+                • <strong>VẪN SAI:</strong> Câu hỏi sẽ được giữ lại để phục thù sau 2 vòng nữa.${yagiWarnHtml}
+            `;
+        } else if (mode === "contest") {
+            rulesDescHtml = `
+                ⚔️ <strong>Luật Tranh Quyền Mỏ (0 💰 • Câu Khó):</strong> Trả lời trong <strong>60 giây</strong>:<br/>
+                • <strong>ĐÚNG:</strong> Nhận <strong>+2 ${rMeta.icon}</strong>, <strong>cướp cờ</strong> từ ${ownerAtStart ? ownerAtStart.name : 'đối thủ'} và nhận thưởng <strong>+1 💰 Xu</strong>!<br/>
+                • <strong>SAI / HẾT GIỜ:</strong> Nhận <strong>0 tài nguyên</strong>, mất 1 AP; chủ mỏ giữ cờ &amp; nhận +1 💰 bảo vệ.${yagiWarnHtml}
+            `;
+        } else if (mode === "peaceful") {
+            rulesDescHtml = `
+                🤝 <strong>Luật Khai Thác Hòa Bình (0 💰):</strong> Trả lời trong <strong>60 giây</strong>:<br/>
+                • <strong>ĐÚNG:</strong> Nhận <strong>+2 ${rMeta.icon}</strong>, chủ mỏ ${ownerAtStart ? ownerAtStart.name : ''} giữ cờ &amp; nhận +1 💰 hoa hồng từ hệ thống.<br/>
+                • <strong>SAI / HẾT GIỜ:</strong> Nhận <strong>0 tài nguyên</strong>.${yagiWarnHtml}
+            `;
+        } else {
+            const claimHint = !ownerAtStart ? ` &amp; <strong>tự động cắm cờ đội bạn</strong>!` : `!`;
+            rulesDescHtml = `
+                📦 <strong>Luật Khai Thác:</strong> Trả lời trong <strong>60 giây</strong>:<br/>
+                • Trả lời <strong>ĐÚNG</strong>: Nhận <strong>+2 ${rMeta.icon} ${rMeta.name}</strong>${claimHint}<br/>
+                • Trả lời <strong>SAI / HẾT GIỜ</strong>: Nhận <strong>+1 ${rMeta.icon} ${rMeta.name}</strong>.${yagiWarnHtml}
+            `;
+        }
+
+        const atlasNoteHtml = usedAtlasHint
+            ? `<div class="port-mystery-miss-note standalone" style="margin-bottom:8px; border-color:rgba(242,201,107,0.75); color:#fde68a">📖 <strong>Đã mở Cẩm Nang hỗ trợ:</strong> Trả lời đúng vẫn qua ải &amp; nhận tài nguyên/Di tích, nhưng không cộng Chuỗi Thông Thái 🔥 và không nhận thưởng Xu phụ.</div>`
+            : "";
+
+        const showRescueGlow = ((this.consecutiveWrong || 0) >= 1 && !usedAtlasHint);
+        const atlasRescueHintHtml = showRescueGlow
+            ? `<div class="atlas-rescue-hint">💡 Chưa chắc chắn? Bấm Tra Cẩm Nang đối chiếu ngay — trả lời đúng vẫn nhận đủ tài nguyên / qua ải!</div>`
+            : "";
+
+        const rookieHintText = this.buildRookieKeywordHint(quiz, tile ? tile.regionId : null);
+        const rookieHintHtml = rookieHintText
+            ? `<div class="rookie-hint-strip">💡 <strong>Gợi ý từ khóa:</strong> ${this.escapeHtmlText(rookieHintText)}</div>`
+            : "";
+        const disabledSet = new Set(Array.isArray(ctx.disabledOptionIndices) ? ctx.disabledOptionIndices : []);
+        const lifelineBadgeHtml = (ctx.rookieFiftyFiftyActive)
+            ? `<div class="rookie-lifeline-badge">🛟 Phao Cứu Sinh 50/50 (Đã loại 2 đáp án sai)</div>`
+            : "";
+        const retryBannerHtml = ctx.rookieRetryNotice
+            ? `<div class="rookie-retry-banner">${ctx.rookieRetryNotice}</div>`
+            : "";
+
+        return `
+            <div class="modal-header-badge" style="${headerBadgeStyle}">
+                <span>${headerBadgeTitle}</span>
+                <div style="display:flex; align-items:center; gap:6px">
+                    <button type="button" class="btn-quest-atlas ${showRescueGlow ? 'atlas-rescue-glow' : ''}" onclick="window.GAME.openAtlasFromActiveQuiz('resource')">📖 Tra Cẩm Nang</button>
+                    <span id="active-quiz-countdown" class="quiz-countdown-pill">⏱️ 01:00</span>
+                </div>
+            </div>
+            <h2 class="modal-title">${isRevenge ? `🔥 Phục Thù Kiến Thức tại ${mineName}` : (mode === "contest" ? `⚔️ Tranh Quyền: ${mineName}` : `Khai Thác ${mineName}`)}</h2>
+            <p class="modal-desc">${rulesDescHtml}</p>
+            ${atlasRescueHintHtml}
+            ${atlasNoteHtml}
+            ${retryBannerHtml}
+            <div class="quiz-box">
+                ${lifelineBadgeHtml}
+                <div class="quiz-question">❓ ${this.formatRookieQuestionHtml(quiz.q, Array.isArray(quiz.options) ? quiz.options[quiz.correct] : '')}</div>
+                ${rookieHintHtml}
+                <div class="quiz-options">
+                    ${quiz.options.map((opt, idx) => {
+                        const isElim = disabledSet.has(idx);
+                        return `
+                        <button class="quiz-opt-btn ${isElim ? 'rookie-eliminated' : ''}" ${isElim ? 'disabled' : ''} onclick="window.GAME.resolveResourceQuiz(${idx}, false)">
+                            <span class="opt-letter">${String.fromCharCode(65 + idx)}</span>
+                            <span>${opt}</span>
+                        </button>
+                    `;
+                    }).join("")}
+                </div>
+            </div>
+        `;
+    }
+
+    startResourceMiningQuiz(tile, mode = "normal") {
+        const p = this.getActivePlayer();
+        if (!tile || !p || !this.isMyTurn()) return;
+        this._pendingMineChoiceTile = null;
+
+        // Phần 4B: Kiểm tra câu Phục Thù Kiến Thức đến hạn (chỉ áp dụng cho mỏ thường / hòa bình, không áp dụng Tranh Quyền câu Khó)
+        let isRevenge = false;
+        let revengeItem = null;
+        if ((mode === "normal" || mode === "peaceful") && this.state && Array.isArray(this.state.sessionMissedQueue)) {
+            const curRound = this.roundNumber || 1;
+            revengeItem = this.state.sessionMissedQueue.find(item =>
+                item &&
+                Array.isArray(item.options) &&
+                item.options.length === 4 &&
+                item.correct !== null &&
+                curRound >= (item.eligibleAfterTurn || 0)
+            ) || null;
+            if (revengeItem) {
+                isRevenge = true;
+            }
+        }
+
+        const normalPool = window.GAME_DATA.resourceQuizzes[tile.resourceType] || window.GAME_DATA.resourceQuizzes.food;
+        const hardPool = (window.GAME_DATA.hardContestQuizzes && Array.isArray(window.GAME_DATA.hardContestQuizzes[tile.resourceType]) && window.GAME_DATA.hardContestQuizzes[tile.resourceType].length > 0)
+            ? window.GAME_DATA.hardContestQuizzes[tile.resourceType]
+            : normalPool;
+        const quizPool = (mode === "contest") ? hardPool : normalPool;
+        let rawQuiz = isRevenge ? revengeItem : quizPool[Math.floor(Math.random() * quizPool.length)];
+        const isTutorialMineStep = Boolean(this.state && this.state.isTutorial && this.state.tutorialStep === 3);
+        if (isTutorialMineStep && typeof window !== "undefined" && window.TutorialUI) {
+            window.TutorialUI.clearHudFocus();
+        }
+        if (isTutorialMineStep && Array.isArray(normalPool) && normalPool.length > 0) {
+            const reg0Easy = normalPool.find(item => item && (item.regionId === 0 || /Quảng Ninh|Hạ Long|Lào Cai|sông Đà|Bắc Bộ/i.test(String(item.q || ""))));
+            rawQuiz = reg0Easy || normalPool[0];
+        }
         const quiz = this.prepareShuffledQuiz(rawQuiz);
 
         const isNightOrSunsetBonus = (this.currentWeatherPhase === "sunset" || this.currentWeatherPhase === "night");
@@ -4886,6 +9907,15 @@ class GoldenJourneyGame {
             iron: { name: "Quặng Sắt & Đinh Đóng Tàu", icon: "⛏️", cd: isNightOrSunsetBonus ? 3 : 4 }
         };
         const rMeta = resLabels[tile.resourceType];
+        const mineName = tile.mineDisplayName || `${rMeta.icon} ${rMeta.name}`;
+
+        const headerBadgeTitle = isRevenge
+            ? `🔥 PHỤC THÙ KIẾN THỨC — ${mineName.toUpperCase()}`
+            : (mode === "contest"
+                ? `⚔️ TRANH QUYỀN MỎ — ${mineName.toUpperCase()}`
+                : (mode === "peaceful"
+                    ? `🤝 KHAI THÁC HÒA BÌNH — ${mineName.toUpperCase()}`
+                    : `${mineName.toUpperCase()} (${tile.region.name})`));
 
         // Broadcast Live Quiz to all other players in the room so they can watch!
         this.liveQuizState = {
@@ -4893,9 +9923,13 @@ class GoldenJourneyGame {
             phase: "asking",
             actorId: p.id,
             actorName: p.name,
-            badgeColor: tile.region.color,
-            badgeTitle: `${rMeta.icon} KHAI THÁC TÀI NGUYÊN & ĐỐ VUI ĐỊA LÝ (${tile.region.name})`,
-            title: `${p.name} Đang Khai Thác ${rMeta.name}`,
+            badgeColor: isRevenge ? "#f59e0b" : (mode === "contest" ? "#f97316" : tile.region.color),
+            badgeTitle: headerBadgeTitle,
+            title: isRevenge
+                ? `🔥 ${p.name} Phục Thù Kiến Thức Tại ${mineName}`
+                : (mode === "contest"
+                    ? `⚔️ ${p.name} Tranh Quyền Mỏ ${mineName}`
+                    : `${p.name} Đang Khai Thác ${mineName}`),
             desc: `Câu hỏi Địa lý vùng ${tile.region.name}. Chỉ ${p.name} (người đang trong lượt) mới có thể bấm chọn đáp án!`,
             quiz,
             chosenIdx: null,
@@ -4903,61 +9937,175 @@ class GoldenJourneyGame {
         };
         this.syncMultiplayerGameState();
 
-        const yagiWarnHtml = this.currentWeatherPhase === "super_typhoon_yagi"
-            ? `<div style="color:#fca5a5; font-weight:700; margin-top:4px">⚡ Cảnh báo Siêu Bão Yagi: Nếu trả lời SAI câu hỏi khai thác, thuyền sẽ bị Sét Đánh (-1 ❤️ HP)!</div>`
-            : "";
+        const rookieFiftyFiftyActive = Boolean(this.isRookieModeActive() && (this.consecutiveWrong || 0) >= 2);
+        const disabledOptionIndices = rookieFiftyFiftyActive ? this.pickFiftyFiftyEliminatedIndices(quiz) : [];
 
-        const modalHtml = `
-            <div class="modal-header-badge" style="background:${tile.region.color}33; border-color:${tile.region.color}">
-                <span>${rMeta.icon} KHAI THÁC TÀI NGUYÊN &amp; ĐỐ VUI ĐỊA LÝ (${tile.region.name})</span>
-                <span id="active-quiz-countdown" class="quiz-countdown-pill">⏱️ 01:00</span>
-            </div>
-            <h2 class="modal-title">Khai Thác ${rMeta.name}</h2>
-            <p class="modal-desc">
-                📦 <strong>Luật Khai Thác:</strong> Trả lời trong <strong>60 giây</strong>:<br/>
-                • Trả lời <strong>ĐÚNG</strong>: Nhận <strong>+2 ${rMeta.icon} ${rMeta.name}</strong>!<br/>
-                • Trả lời <strong>SAI / HẾT GIỜ</strong>: Nhận <strong>+1 ${rMeta.icon} ${rMeta.name}</strong>.${yagiWarnHtml}
-            </p>
-            <div class="quiz-box">
-                <div class="quiz-question">❓ ${quiz.q}</div>
-                <div class="quiz-options">
-                    ${quiz.options.map((opt, idx) => `
-                        <button class="quiz-opt-btn" onclick="window.GAME.resolveResourceQuiz(${idx}, false)">
-                            <span class="opt-letter">${String.fromCharCode(65 + idx)}</span>
-                            <span>${opt}</span>
-                        </button>
-                    `).join("")}
-                </div>
-            </div>
-        `;
-        this.pendingResourceContext = { tile, quiz, rMeta };
+        this.pendingResourceContext = {
+            tile,
+            quiz,
+            rMeta,
+            mode,
+            ownerKeyAtStart: tile.flagOwnerKey || null,
+            isRevenge,
+            revengeSourceType: revengeItem ? revengeItem.sourceType : "mine",
+            revengeRegionId: revengeItem ? revengeItem.regionId : tile.regionId,
+            usedAtlasHint: false,
+            rookieFiftyFiftyActive,
+            disabledOptionIndices,
+            usedRookieRetry: false,
+            rookieRetryNotice: ""
+        };
+        const modalHtml = this.buildResourceQuizModalHtml();
         this.startPendingQuiz({
             type: "resource",
             html: modalHtml,
             durationSec: 60,
             onTimeout: () => this.resolveResourceQuiz(-1, true)
         });
+        if (isTutorialMineStep && typeof window !== "undefined" && window.TutorialUI) {
+            setTimeout(() => {
+                if (this.state && this.state.isTutorial && this.state.tutorialStep === 3) {
+                    window.TutorialUI.setSpotlight("#modal-content .btn-quest-atlas", "📖 Tra Cẩm Nang tại đây");
+                }
+            }, 60);
+        }
     }
 
     resolveResourceQuiz(chosenIdx, isTimeout = false) {
         const ctx = this.pendingResourceContext;
         if (!ctx) return;
+        // Tutorial Chương 3: Nếu bấm sai thì hiện gợi ý và cho chọn lại ngay, KHÔNG mất AP!
+        if (this.state && this.state.isTutorial && this.state.tutorialStep === 3 && !isTimeout && chosenIdx !== ctx.quiz.correct) {
+            if (!Array.isArray(ctx.disabledOptionIndices)) ctx.disabledOptionIndices = [];
+            if (chosenIdx >= 0 && !ctx.disabledOptionIndices.includes(chosenIdx)) {
+                ctx.disabledOptionIndices.push(chosenIdx);
+            }
+            const shortHint = (ctx.quiz && ctx.quiz.explanation)
+                ? String(ctx.quiz.explanation).split(/[.!?]/)[0]
+                : "Hãy bấm nút 📖 Tra Cẩm Nang để đối chiếu Vùng 1 (Bắc Bộ)!";
+            ctx.rookieRetryNotice = `🧭 Bé Cát gợi ý: ${shortHint}. Bạn hãy thử chọn lại nhé (không mất AP)!`;
+            const html = this.buildResourceQuizModalHtml();
+            if (this.pendingQuiz) this.pendingQuiz.html = html;
+            this.showModal(html);
+            if (typeof window !== "undefined" && window.TutorialUI) {
+                window.TutorialUI.setSpotlight("#modal-content .btn-quest-atlas", "📖 Mở Cẩm Nang xem gợi ý");
+            }
+            return;
+        }
+        if (!isTimeout && this.tryConsumeRookieRetry(ctx, chosenIdx, () => this.buildResourceQuizModalHtml())) {
+            return;
+        }
         this.pendingResourceContext = null;
         this.clearPendingQuiz();
-        const { tile, quiz, rMeta } = ctx;
+        const { tile, quiz, rMeta, mode = "normal", isRevenge = false, revengeSourceType = "mine", revengeRegionId = null, usedAtlasHint = false, usedRookieRetry = false } = ctx;
         const p = this.getActivePlayer();
 
         this.spendInteractiveAP(p);
 
         const isCorrect = !isTimeout && (chosenIdx === quiz.correct);
+        const noBonusTradeoff = Boolean(usedAtlasHint || usedRookieRetry);
         p.quizTotal = (p.quizTotal || 0) + 1;
         if (isCorrect) p.quizCorrect = (p.quizCorrect || 0) + 1;
-        this.recordQuizStreak(p, isCorrect);
+        // Phần 4B & Tân Thủ: Đã mở Cẩm Nang hoặc dùng Chọn Lại -> trả lời đúng vẫn qua ải nhưng không tăng Chuỗi Thông Thái 🔥
+        if (!(isCorrect && noBonusTradeoff)) {
+            this.recordQuizStreak(p, isCorrect);
+        }
+        this.recordQuizOutcome({
+            regionId: isRevenge ? (revengeRegionId !== null ? revengeRegionId : (tile ? tile.regionId : null)) : (tile ? tile.regionId : null),
+            sourceType: isRevenge ? (revengeSourceType || "mine") : "mine",
+            q: quiz.q,
+            options: quiz.options,
+            correct: quiz.correct,
+            correctText: Array.isArray(quiz.options) ? quiz.options[quiz.correct] : "",
+            explanation: quiz.explanation,
+            isCorrect
+        });
+
         const freeSpace = Math.max(0, this.getMaxCargo(p) - this.getCargoCount(p));
-        const resGain = Math.max(1, Math.min(freeSpace, isCorrect ? 2 : 1));
-        p[tile.resourceType] += resGain;
-        this.recordSecretQuestProgress(p, "mine_types", tile.resourceType);
+        let resGain = 0;
+        if (mode === "normal") {
+            resGain = Math.max(1, Math.min(freeSpace, isCorrect ? 2 : 1));
+        } else {
+            // Peaceful & Contest: only earn resources when answering correctly
+            resGain = isCorrect ? Math.max(1, Math.min(freeSpace, 2)) : 0;
+        }
+        if (resGain > 0) {
+            p[tile.resourceType] += resGain;
+            this.recordSecretQuestProgress(p, "mine_types", tile.resourceType);
+        }
         if (isCorrect) this.recordSecretQuestProgress(p, "quiz_correct");
+
+        // Phần 4B: Thưởng Phục Thù Kiến Thức (+1 ❤️ HP nếu thiếu máu, hoặc +1 💰 Xu nếu đầy 5/5 HP và không mở Cẩm Nang)
+        let revengeOutcomeNote = "";
+        if (isRevenge && isCorrect) {
+            const maxHp = p.maxHp || 5;
+            if ((p.hp || 0) < maxHp) {
+                p.hp = Math.min(maxHp, (p.hp || 0) + 1);
+                revengeOutcomeNote = ` • 🔥 Phục thù thành công! Hồi phục +1 ❤️ HP (${p.hp}/${maxHp})!`;
+            } else if (!noBonusTradeoff) {
+                const prevCoins = p.coins || 0;
+                p.coins = Math.min(30, prevCoins + 1);
+                revengeOutcomeNote = p.coins > prevCoins
+                    ? ` • 🔥 Phục thù thành công! Nhận thêm +1 💰 Xu (${p.coins}/30)!`
+                    : ` • 🔥 Phục thù thành công! Đã củng cố kiến thức Địa lý!`;
+            } else {
+                revengeOutcomeNote = ` • 🔥 Phục thù thành công & củng cố kiến thức (không nhận Xu phụ do đã dùng trợ giúp)!`;
+            }
+            window.SFX.playCoin();
+            this.logEvent(`🔥 ${p.name} đã phục thù thành công câu hỏi Địa lý từng sai!`);
+        }
+
+        const mineName = tile.mineDisplayName || rMeta.name;
+        const ownerBefore = this.getMineOwner(tile);
+        let flagOutcomeNote = "";
+        let flagLogMessage = "";
+        let flagLogHighlight = false;
+
+        if (mode === "normal") {
+            if (isCorrect && !tile.flagOwnerKey) {
+                this.claimMineFlag(tile, p);
+                flagOutcomeNote = ` • 🚩 Đã cắm cờ chủ quyền tại ${mineName}!`;
+                flagLogMessage = `🚩 ${p.name} đã cắm cờ chủ quyền tại ${mineName}!`;
+                flagLogHighlight = true;
+            }
+        } else if (mode === "peaceful") {
+            if (isCorrect && ownerBefore) {
+                const bonus = this.awardMineOwnerFlagBonus(tile, ownerBefore);
+                if (bonus > 0) {
+                    flagOutcomeNote = ` • 🤝 Chủ mỏ ${ownerBefore.name} nhận +1💰 hoa hồng hệ thống!`;
+                    flagLogMessage = `🤝 ${p.name} khai thác hòa bình tại ${mineName} — ${ownerBefore.name} nhận +1💰 hoa hồng hệ thống.`;
+                } else {
+                    flagOutcomeNote = ` • 🤝 Cờ vẫn giữ nguyên cho chủ mỏ ${ownerBefore.name}.`;
+                    flagLogMessage = `🤝 ${p.name} khai thác hòa bình tại ${mineName}.`;
+                }
+            } else if (!isCorrect) {
+                flagOutcomeNote = ` • ❌ Trả lời sai — không thu hoạch được tài nguyên.`;
+            }
+        } else if (mode === "contest") {
+            if (isCorrect) {
+                const prevOwnerName = ownerBefore ? ownerBefore.name : "đối thủ";
+                this.claimMineFlag(tile, p);
+                let coinBonus = 0;
+                if (!noBonusTradeoff) {
+                    const beforeCoins = p.coins || 0;
+                    p.coins = Math.min(30, beforeCoins + 1);
+                    coinBonus = p.coins - beforeCoins;
+                }
+                window.SFX.playCoin();
+                flagOutcomeNote = ` • ⚔️ Cướp cờ thành công từ ${prevOwnerName}${coinBonus > 0 ? ' (+1💰)' : (usedAtlasHint ? ' (không cộng Xu phụ do tra Cẩm Nang)' : '')}!`;
+                flagLogMessage = `⚔️ ${p.name} trả lời chuẩn câu Khó, cướp cờ ${mineName} từ ${prevOwnerName}${coinBonus > 0 ? ' (+1💰)' : ''}!`;
+                flagLogHighlight = true;
+            } else {
+                const defBonus = ownerBefore ? this.awardMineOwnerFlagBonus(tile, ownerBefore) : 0;
+                flagOutcomeNote = ownerBefore
+                    ? ` • 🛡️ ${ownerBefore.name} giữ vững cờ tại ${mineName}${defBonus > 0 ? ' (+1💰 bảo vệ)' : ''}!`
+                    : ` • ❌ Tranh quyền thất bại — không nhận được tài nguyên.`;
+                if (ownerBefore) {
+                    flagLogMessage = `🛡️ ${ownerBefore.name} giữ vững cờ tại ${mineName} trước pha tranh quyền của ${p.name}!`;
+                }
+            }
+        }
+        flagOutcomeNote = `${revengeOutcomeNote}${flagOutcomeNote}`;
 
         tile.resourceCooldown = rMeta.cd;
         this.world.updateResourceVisuals();
@@ -4965,30 +10113,56 @@ class GoldenJourneyGame {
         window.SFX.playMine();
         this.world.triggerBurstAnimation(tile.q, tile.r, isCorrect ? 0x34d399 : 0x5c9ead, 20);
 
+        // Lớp 3 Tân Thủ: Trợ cấp khảo sát +1 Xu khi đào mỏ sai liên tiếp (>= 2 sai, max 1 lần/vòng, trần 30 Xu)
+        let rookieSurveyGrantNote = "";
+        if (this.isRookieModeActive() && !isCorrect && (this.consecutiveWrong || 0) >= 2 && this.rookieSurveyGrantLastRound !== this.roundNumber) {
+            this.rookieSurveyGrantLastRound = this.roundNumber;
+            const prevCoins = p.coins || 0;
+            p.coins = Math.min(30, prevCoins + 1);
+            const grantGain = p.coins - prevCoins;
+            const shortExp = (quiz && quiz.explanation) ? String(quiz.explanation).split(/[.!?]/)[0] : "";
+            rookieSurveyGrantNote = ` • 🌱 Trợ cấp khảo sát Tân Thủ${grantGain > 0 ? ' (+1 💰 Xu)' : ''}${shortExp ? `: ${shortExp}.` : ''}`;
+        }
+
         let yagiPenaltyNote = "";
         if (!isCorrect && this.currentWeatherPhase === "super_typhoon_yagi") {
             this.world.triggerLightningStrikeEffect(tile.q, tile.r);
-            this.applyPlayerDamage(p, 1, "Sét đánh khi trả lời sai khai thác trong Siêu Bão Yagi");
-            yagiPenaltyNote = " • ⚡ Bị Sét Đánh -1 ❤️ HP do trả lời sai trong Siêu Bão Yagi!";
+            const floorNote = this.applyStormQuizDamageWithRookieFloor(p, 1, "Sét đánh khi trả lời sai khai thác trong Siêu Bão");
+            yagiPenaltyNote = floorNote
+                ? ` • ${floorNote}`
+                : " • ⚡ Bị Sét Đánh -1 ❤️ HP do trả lời sai trong Siêu Bão!";
         }
+        flagOutcomeNote = `${flagOutcomeNote}${rookieSurveyGrantNote}`;
 
-        this.logEvent(`${rMeta.icon} ${p.name} khai thác +${resGain} ${rMeta.name} (Hồi sau ${rMeta.cd} vòng)${yagiPenaltyNote}.`);
+        if (flagLogMessage) {
+            this.recordMineFlagLog(flagLogMessage, flagLogHighlight);
+        } else {
+            this.logEvent(`${rMeta.icon} ${p.name} khai thác ${mineName}: +${resGain} ${rMeta.name} (Hồi sau ${rMeta.cd} vòng)${flagOutcomeNote}${yagiPenaltyNote}.`);
+        }
 
         // Broadcast answered state + Visual Memory Card to all spectators!
         if (this.liveQuizState) {
             this.liveQuizState.phase = "answered";
             this.liveQuizState.chosenIdx = chosenIdx;
             this.liveQuizState.outcomeTitle = isCorrect
-                ? `${p.name} Trả Lời Chính Xác! (+${resGain} ${rMeta.icon} ${rMeta.name})`
-                : `${p.name} Hoàn Thành Khai Thác (+${resGain} ${rMeta.icon}${yagiPenaltyNote})`;
+                ? `${p.name} Trả Lời Chính Xác! (+${resGain} ${rMeta.icon}${flagOutcomeNote})`
+                : `${p.name} Hoàn Thành Khai Thác (+${resGain} ${rMeta.icon}${flagOutcomeNote}${yagiPenaltyNote})`;
         }
 
+        if (this.state && this.state.isTutorial && this.state.tutorialStep === 3 && isCorrect) {
+            this.state.tutorialPendingAfterMineClose = true;
+            if (typeof window !== "undefined" && window.TutorialUI) {
+                window.TutorialUI.clearSpotlight();
+                window.TutorialUI.clearHudFocus();
+            }
+        }
         const resultHtml = `
             <div class="modal-header-badge" style="background:${isCorrect ? '#2e6f4033' : '#9e5a2b33'}; border-color:${isCorrect ? '#4b9b68' : '#c58b43'}">
                 <span>${isCorrect ? `✅ TRẢ LỜI CHÍNH XÁC! (+${resGain} ${rMeta.icon})` : `💡 CỦNG CỐ KIẾN THỨC ĐỊA LÝ (+${resGain} ${rMeta.icon})`}</span>
                 <span class="badge-tag">+${resGain} ${rMeta.icon} ${rMeta.name} • ⏱️ Tự đóng <span id="quiz-autoclose-sec">10</span>s</span>
             </div>
             <h2 class="modal-title">${isCorrect ? `Xuất Sắc! Bạn Nhận +${resGain} ${rMeta.icon} ${rMeta.name}` : `Hoàn Thành Khai Thác (+${resGain} ${rMeta.icon})${yagiPenaltyNote}`}</h2>
+            ${flagOutcomeNote ? `<p class="modal-desc" style="color:#fde68a; font-weight:700; margin-bottom:8px">${flagOutcomeNote.replace(/^ • /, '')}</p>` : ''}
             ${this.renderQuizVisualMemoryCard(quiz, chosenIdx)}
             <p class="modal-desc" style="margin-top:10px; margin-bottom:4px">
                 ⏳ <strong>Tái tạo sinh thái:</strong> Ô tài nguyên này sẽ tự động phục hồi 100% trữ lượng sau <strong>${rMeta.cd} vòng</strong>.
@@ -5344,17 +10518,44 @@ class GoldenJourneyGame {
             </div>
         ` : "";
 
-        // Khối 3 — Nộp Nhiệm Vụ Chung (CHỈ hiển thị khi có đơn Nhiệm Vụ Chung khớp cảng đang đậu)
+        // Khối 3 — Nộp Nhiệm Vụ Chung (hiển thị đơn khớp cảng đang đậu + ghi chú Đơn Mật nếu không khớp)
         const matchingQuests = (this.activePublicQuests || []).filter(q => q.portRegionId === region.id);
+        const activeMysteryQuest = (this.activePublicQuests || []).find(q => q.isMystery);
+        const hasUnmatchedMystery = !!(activeMysteryQuest && activeMysteryQuest.portRegionId !== region.id);
+        const myTurnPort = this.isMyTurn();
+        const mysteryMissNoteHtml = hasUnmatchedMystery
+            ? `<div class="port-mystery-miss-note ${matchingQuests.length === 0 ? 'standalone' : ''}">🕵️ Đơn Mật hiện tại không giao tại cảng này — hãy đọc kỹ lại manh mối trong bảng 📋 Nhiệm Vụ!</div>`
+            : "";
+
         const questBlockHtml = matchingQuests.length > 0 ? `
             <div class="port-v3-block port-quest-block">
                 <div class="port-v3-block-head">
-                    <h3>📋 Nộp Nhiệm Vụ Chung Tại Cảng Này</h3>
+                    <h3>📋 Nhiệm Vụ Có Thể Trả Tại Cảng Này</h3>
                     <span class="port-v3-subtag">${matchingQuests.length} đơn đang mở</span>
                 </div>
                 <div class="port-quest-list">
                     ${matchingQuests.map(q => {
-                        const ready = this.canSubmitPublicQuest(p, q);
+                        const ready = myTurnPort && this.canSubmitPublicQuest(p, q);
+                        if (q.isMystery) {
+                            const rewardShort = `+${q.rewardPoints || 4}⭐${q.rewardCoins ? ` +${q.rewardCoins}💰` : ''}`;
+                            const missingText = this.getMissingQuestGoodsText(p, q);
+                            const missingNote = !ready
+                                ? `<div class="port-quest-missing-note">${!myTurnPort ? '⏳ Chờ tới lượt bạn' : (missingText ? `⚠️ Thiếu: ${missingText}` : '⏳ Chưa đủ điều kiện')}</div>`
+                                : '';
+                            return `
+                                <div class="port-quest-row mystery-port-row ${ready ? 'ready' : ''}">
+                                    <div class="port-quest-info">
+                                        <div class="port-mystery-badge">🕵️ ĐÚNG CẢNG ĐƠN MẬT!</div>
+                                        <div><strong>📜 ${q.title}</strong></div>
+                                        <div class="port-quest-req">Yêu cầu: <strong>${q.reqText}</strong> &nbsp;•&nbsp; Thưởng: <strong style="color:#fde047">+${q.rewardPoints} ⭐</strong>${q.rewardCoins ? ` + <strong style="color:#a7f3d0">${q.rewardCoins} 💰 Xu</strong>` : ''}</div>
+                                        ${missingNote}
+                                    </div>
+                                    <button class="btn-trade-action ${ready ? 'gold' : ''}" data-tut-target="port-deliver-mystery-btn" ${!ready ? 'disabled' : ''} onclick="if (window.GAME.submitPublicQuest('${q.instanceId}') && !(window.GAME.state && window.GAME.state.isTutorial && window.GAME.state.tutorialStep === 4) && window.GAME.currentPortTile && !window.GAME.matchWinner) window.GAME.openTradePortModal(window.GAME.currentPortTile)">
+                                        ✅ Giao Đơn Mật (${rewardShort})
+                                    </button>
+                                </div>
+                            `;
+                        }
                         return `
                             <div class="port-quest-row ${ready ? 'ready' : ''}">
                                 <div class="port-quest-info">
@@ -5368,8 +10569,9 @@ class GoldenJourneyGame {
                         `;
                     }).join("")}
                 </div>
+                ${mysteryMissNoteHtml}
             </div>
-        ` : "";
+        ` : mysteryMissNoteHtml;
 
         const html = `
             <div class="modal-header-badge port-v3-top-badge" style="background:${region.color}2b; border-color:${region.color}">
@@ -5458,8 +10660,56 @@ class GoldenJourneyGame {
             </div>
         `;
 
+        const isTutCh4Deliver = Boolean(this.state && this.state.isTutorial && this.state.tutorialStep === 4 && !this.state.tutorialStep4Delivered);
         this.currentPortTile = tile;
         this.showModal(html);
+        if (isTutCh4Deliver && typeof window !== "undefined" && window.TutorialUI) {
+            window.TutorialUI.clearSpotlight();
+            window.TutorialUI.clearHudFocus();
+
+            const modalContent = (typeof document !== "undefined") ? document.getElementById("modal-content") : null;
+            if (modalContent) modalContent.classList.add("tut-ch4-port-lock");
+
+            const overlayEl = (typeof document !== "undefined") ? document.getElementById("tut-dialogue-overlay") : null;
+            if (overlayEl) overlayEl.classList.add("tut-port-compact");
+
+            window.TutorialUI.showActionTask(
+                "Chương 4/6 • Trả Đơn Mật",
+                "Đã vào Thương Cảng! Hãy bấm vào nút <strong>Trả Đơn Mật</strong> đang phát sáng vàng ở phía dưới cùng để giao hàng nhận 💰 Xu &amp; ⭐!",
+                () => {
+                    const btn = (typeof document !== "undefined" && typeof document.querySelector === "function")
+                        ? document.querySelector('[data-tut-target="port-deliver-mystery-btn"]')
+                        : null;
+                    if (btn && typeof btn.scrollIntoView === "function") {
+                        btn.scrollIntoView({ behavior: "smooth", block: "center" });
+                    }
+                }
+            );
+
+            setTimeout(() => {
+                if (!this.state || !this.state.isTutorial || this.state.tutorialStep !== 4 || this.state.tutorialStep4Delivered) return;
+                const targetBtn = (typeof document !== "undefined" && typeof document.querySelector === "function")
+                    ? document.querySelector('[data-tut-target="port-deliver-mystery-btn"]')
+                    : null;
+                if (targetBtn && typeof targetBtn.scrollIntoView === "function") {
+                    targetBtn.scrollIntoView({ behavior: "smooth", block: "center" });
+                }
+                const modalCard = (targetBtn && typeof targetBtn.closest === "function") ? targetBtn.closest(".modal-card") : null;
+                if (modalCard) {
+                    this.registerTutorialInputListener(modalCard, "scroll", () => {
+                        if (window.TutorialUI && typeof window.TutorialUI.repositionHudFocus === "function") {
+                            window.TutorialUI.repositionHudFocus();
+                        }
+                    }, { passive: true });
+                }
+                setTimeout(() => {
+                    if (!this.state || !this.state.isTutorial || this.state.tutorialStep !== 4 || this.state.tutorialStep4Delivered) return;
+                    if (window.TutorialUI && typeof window.TutorialUI.focusHudRegion === "function") {
+                        window.TutorialUI.focusHudRegion('[data-tut-target="port-deliver-mystery-btn"]', "rounded", "👇 Bấm Trả Đơn Mật");
+                    }
+                }, 420);
+            }, 60);
+        }
     }
 
     openMaritimeMarketModal(tabOverride = null, filterOverride = null, postTypeOverride = null) {
@@ -6570,14 +11820,357 @@ class GoldenJourneyGame {
     }
 
     // ------------------------------------------------------------------------
-    // V. RARE GOLDEN / SILVER AXE NPC MINIGAME + LIVE SHARED QUIZ BROADCAST
+    // V. RARE FDI CUSTOMS MANIFEST INSPECTION (PHẦN 2C) + FALLBACK NPC QUIZ
     // ------------------------------------------------------------------------
+    drawFDIManifest() {
+        const pool = (window.GAME_DATA && Array.isArray(window.GAME_DATA.fdiManifestsPool))
+            ? window.GAME_DATA.fdiManifestsPool
+            : [];
+        if (pool.length === 0) return null;
+        if (!Array.isArray(this.recentFDIManifestIds)) this.recentFDIManifestIds = [];
+        const recentSet = new Set(this.recentFDIManifestIds);
+        let candidates = pool.filter(m => !recentSet.has(m.id));
+        if (candidates.length === 0) {
+            // Đã đi hết 1 vòng pool -> giữ lại 3 mã gần nhất để tránh trùng ngay lập tức
+            const keepLast = this.recentFDIManifestIds.slice(-Math.min(3, Math.max(0, pool.length - 1)));
+            this.recentFDIManifestIds = [...keepLast];
+            const keepSet = new Set(keepLast);
+            candidates = pool.filter(m => !keepSet.has(m.id));
+        }
+        const list = candidates.length > 0 ? candidates : pool;
+        const picked = list[Math.floor(Math.random() * list.length)];
+        this.recentFDIManifestIds.push(picked.id);
+        if (this.recentFDIManifestIds.length > pool.length) {
+            this.recentFDIManifestIds = this.recentFDIManifestIds.slice(-pool.length);
+        }
+        return picked;
+    }
+
+    buildFDIManifestModalHtml() {
+        const ctx = this.pendingFDIManifestContext;
+        if (!ctx || !ctx.manifest) return "";
+        const { manifest, selectedIdx, usedAtlasHint } = ctx;
+        const safeIndices = new Set(Array.isArray(ctx.rookieSafeFieldIndices) ? ctx.rookieSafeFieldIndices : []);
+        const fieldsHtml = (manifest.fields || []).map((f, idx) => {
+            const isFlagged = selectedIdx === idx;
+            const isRookieSafe = safeIndices.has(idx);
+            const tagLabel = isFlagged
+                ? '🚨 NGHI SAI'
+                : (isRookieSafe ? '🛟 Dòng hợp lệ' : 'Bấm nếu nghi sai');
+            return `
+                <button type="button" class="fdi-field-row ${isFlagged ? 'is-flagged' : ''} ${isRookieSafe ? 'rookie-safe-line' : ''}" onclick="window.GAME.toggleFDIManifestField(${idx})">
+                    <div class="fdi-field-main">
+                        <span class="fdi-field-label">${idx + 1}. ${f.label}</span>
+                        <span class="fdi-field-value">${f.value}</span>
+                    </div>
+                    <span class="fdi-field-tag">${tagLabel}</span>
+                </button>
+            `;
+        }).join("");
+
+        const rookieFdiHintHtml = this.isRookieModeActive()
+            ? `<div class="rookie-hint-strip">💡 <strong>Gợi ý từ khóa:</strong> Đối chiếu kỹ sản phẩm, tỉnh/vùng xuất xứ, cảng biển và đặc trưng Địa lý 12 trên 4 dòng.</div>`
+            : "";
+        const rookieFdiLifelineHtml = safeIndices.size > 0
+            ? `<div class="rookie-lifeline-badge">🛟 Phao Cứu Sinh Tân Thủ: Đã đánh dấu xanh 2 dòng chắc chắn hợp lệ</div>`
+            : "";
+
+        const atlasNoticeHtml = usedAtlasHint
+            ? `<div class="port-mystery-miss-note standalone" style="margin-bottom:8px; border-color:rgba(242,201,107,0.75); color:#fde68a">📖 <strong>Đã mở Cẩm Nang:</strong> thưởng kiểm định đúng còn <strong>+2 💰</strong> thay vì +3 💰.</div>`
+            : "";
+
+        const flagBtnLabel = selectedIdx !== null
+            ? `🚨 BẮT LỖI DÒNG #${selectedIdx + 1}`
+            : `🚨 BẮT LỖI DÒNG ĐÃ CHỌN`;
+
+        const showRescueGlow = ((this.consecutiveWrong || 0) >= 1 && !usedAtlasHint);
+        const atlasRescueHintHtml = showRescueGlow
+            ? `<div class="atlas-rescue-hint">💡 Chưa chắc chắn? Bấm Tra Cẩm Nang đối chiếu ngay — trả lời đúng vẫn nhận đủ tài nguyên / qua ải!</div>`
+            : "";
+
+        return `
+            <div class="modal-header-badge" style="background:#c59b2728; border-color:#c59b27">
+                <span>🚢 KIỂM ĐỊNH VẬN ĐƠN HẢI QUAN — TÀU THƯƠNG ĐOÀN FDI</span>
+                <span id="active-quiz-countdown" class="quiz-countdown-pill">⏱️ 01:00</span>
+            </div>
+            <div class="fdi-manifest-sheet">
+                <div class="fdi-manifest-head">
+                    <div class="fdi-manifest-head-info">
+                        <span class="fdi-manifest-code">📄 MÃ VẬN ĐƠN: ${manifest.code}</span>
+                        <div class="fdi-manifest-title">🚢 ${manifest.title}</div>
+                    </div>
+                    <button type="button" class="btn-quest-atlas ${showRescueGlow ? 'atlas-rescue-glow' : ''}" onclick="window.GAME.openAtlasFromFDIManifest()">
+                        📖 Tra Cẩm Nang
+                    </button>
+                </div>
+                ${atlasRescueHintHtml}
+                ${atlasNoticeHtml}
+                ${rookieFdiHintHtml}
+                ${rookieFdiLifelineHtml}
+                <div class="fdi-manifest-guide">
+                    Kiểm tra 4 dòng thông tin Địa lý – Kinh tế dưới đây. Nếu phát hiện <strong>1 dòng sai</strong>, bấm chọn dòng đó rồi bấm <strong>🚨 Bắt Lỗi</strong>; nếu cả 4 dòng đều chính xác, bấm <strong>✅ Duyệt Thông Quan</strong>.
+                </div>
+                <div class="fdi-field-list">
+                    ${fieldsHtml}
+                </div>
+                <div class="fdi-manifest-actions">
+                    <button type="button" class="fdi-btn-approve" onclick="window.GAME.resolveFDIManifest('approve', false)">
+                        ✅ DUYỆT THÔNG QUAN (Đúng hết)
+                    </button>
+                    <button type="button" class="fdi-btn-flag" ${selectedIdx === null ? 'disabled' : ''} onclick="window.GAME.resolveFDIManifest('flag', false)">
+                        ${flagBtnLabel}
+                    </button>
+                </div>
+            </div>
+        `;
+    }
+
+    openFDIManifestModal(tile, forcedManifest = null) {
+        const manifest = forcedManifest || this.drawFDIManifest();
+        if (!manifest) return false;
+        let rookieSafeFieldIndices = [];
+        if (this.isRookieModeActive() && (this.consecutiveWrong || 0) >= 2) {
+            const validIndices = [0, 1, 2, 3].filter(i => manifest.isValid || i !== manifest.errorFieldIndex);
+            for (let i = validIndices.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [validIndices[i], validIndices[j]] = [validIndices[j], validIndices[i]];
+            }
+            rookieSafeFieldIndices = validIndices.slice(0, 2);
+        }
+        this.pendingFDIManifestContext = {
+            tile,
+            manifest,
+            selectedIdx: null,
+            usedAtlasHint: false,
+            rookieSafeFieldIndices,
+            resolved: false
+        };
+        this._returnToFDIManifestAfterAtlas = false;
+        const html = this.buildFDIManifestModalHtml();
+        this.startPendingQuiz({
+            type: "fdi_manifest",
+            html,
+            durationSec: 60,
+            onTimeout: () => this.resolveFDIManifest("timeout", true)
+        });
+        return true;
+    }
+
+    toggleFDIManifestField(idx) {
+        const ctx = this.pendingFDIManifestContext;
+        if (!ctx || ctx.resolved) return;
+        window.SFX.playClick();
+        ctx.selectedIdx = (ctx.selectedIdx === idx) ? null : idx;
+        const html = this.buildFDIManifestModalHtml();
+        if (this.activePendingQuiz) {
+            this.activePendingQuiz.html = html;
+        }
+        this.showModal(html);
+        this.updatePendingQuizTimerUI();
+        this.injectQuizOrFdiVoiceControls("fdi_manifest");
+    }
+
+    openAtlasFromFDIManifest() {
+        const ctx = this.pendingFDIManifestContext;
+        if (!ctx || ctx.resolved) {
+            this.openAtlasModal();
+            return;
+        }
+        window.SFX.playClick();
+        ctx.usedAtlasHint = true;
+        const updatedHtml = this.buildFDIManifestModalHtml();
+        if (this.activePendingQuiz) {
+            this.activePendingQuiz.html = updatedHtml;
+            this.activePendingQuiz.minimized = true;
+        }
+        this._returnToFDIManifestAfterAtlas = true;
+        this.updatePendingQuizTimerUI();
+        this.showToast("📖 Đã mở Cẩm Nang: thưởng kiểm định đúng còn +2💰 thay vì +3💰. Đóng Cẩm Nang hoặc bấm '❓ Mở Lại Quiz' để quay lại phiếu!");
+        this.openAtlasModal();
+    }
+
+    resolveFDIManifest(action, isTimeout = false) {
+        const ctx = this.pendingFDIManifestContext;
+        if (!ctx || ctx.resolved) return;
+
+        // Tutorial Chương 5: nếu chọn sai thì hiện gợi ý nhẹ từ Bé Cát và cho thử lại ngay!
+        if (this.state && this.state.isTutorial && this.state.tutorialStep === 5 && !isTimeout) {
+            const m = ctx.manifest;
+            const correctAttempt = action === "approve"
+                ? (m.isValid === true)
+                : (action === "flag" && m.isValid === false && ctx.selectedIdx === m.errorFieldIndex);
+            if (!correctAttempt) {
+                const hintLine = m.isValid
+                    ? "Cả 4 dòng trên phiếu này đều đúng sự thật Địa lý — hãy thử bấm ✅ Duyệt Thông Quan nhé!"
+                    : `${m.explanation || "Có 1 dòng sai thực tế Địa lý"} — Hãy bấm vào Dòng #${m.errorFieldIndex + 1} rồi bấm 🚨 Bắt Lỗi nhé!`;
+                this.showToast(`🧭 Bé Cát gợi ý: ${hintLine}`, { duration: 6000 });
+                return;
+            }
+        }
+
+        ctx.resolved = true;
+        this.pendingFDIManifestContext = null;
+        this._returnToFDIManifestAfterAtlas = false;
+        this.clearPendingQuiz();
+
+        const { tile, manifest, selectedIdx, usedAtlasHint } = ctx;
+        const p = this.getActivePlayer();
+        this.spendInteractiveAP(p);
+
+        let isCorrect = false;
+        if (!isTimeout) {
+            if (action === "approve") {
+                isCorrect = (manifest.isValid === true);
+            } else if (action === "flag") {
+                isCorrect = (manifest.isValid === false && selectedIdx === manifest.errorFieldIndex);
+            }
+        }
+
+        if (this.state && this.state.isTutorial && this.state.tutorialStep === 5 && isCorrect) {
+            p.food = Math.max(p.food || 0, 2);
+            p.coins = Math.max(p.coins || 0, 4);
+            p.keys = p.keys || { 1: 1, 2: 0, 3: 0 };
+            p.keys[1] = Math.max(p.keys[1] || 0, 1);
+            p.ap = Math.max(p.ap || 0, 6);
+            this.state.tutorialPendingAfterFdiClose = true;
+        }
+
+        p.quizTotal = (p.quizTotal || 0) + 1;
+        if (isCorrect) {
+            p.quizCorrect = (p.quizCorrect || 0) + 1;
+            this.recordSecretQuestProgress(p, "quiz_correct");
+        }
+        this.recordQuizStreak(p, isCorrect);
+        const fdiCorrectText = manifest.isValid
+            ? "✅ Vận đơn hợp lệ hoàn toàn"
+            : `❌ Sai Dòng #${manifest.errorFieldIndex + 1} (${(manifest.fields && manifest.fields[manifest.errorFieldIndex]) ? manifest.fields[manifest.errorFieldIndex].label : ''})`;
+        this.recordQuizOutcome({
+            regionId: (tile && tile.regionId !== undefined) ? tile.regionId : null,
+            sourceType: "fdi",
+            q: `[${manifest.code}] ${manifest.title}`,
+            options: null,
+            correct: null,
+            correctText: fdiCorrectText,
+            explanation: manifest.explanation,
+            isCorrect
+        });
+
+        const reward = isCorrect ? (usedAtlasHint ? 2 : 3) : 0;
+        if (reward > 0) {
+            p.coins = Math.min(30, (p.coins || 0) + reward);
+            window.SFX.playCoin();
+        } else {
+            if (window.SFX && typeof window.SFX.playDamage === "function") {
+                window.SFX.playDamage();
+            } else {
+                window.SFX.playClick();
+            }
+        }
+
+        this.world.despawnRareNPC();
+        this.nextNPCSpawnRound = this.roundNumber + 4 + Math.floor(Math.random() * 2);
+        this.world.triggerBurstAnimation(tile.q, tile.r, isCorrect ? 0xd4af37 : 0xef4444, 24);
+
+        const fdiLogText = isCorrect
+            ? `🚢 ${p.name} kiểm định chuẩn Vận đơn FDI (${manifest.code}) nhận +${reward}💰! 💡 ${manifest.explanation}`
+            : `🚢 ${p.name} kiểm định nhầm Vận đơn FDI (${manifest.code}) — ${manifest.explanation}`;
+        const fdiLogEv = {
+            id: `fdi_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+            round: this.roundNumber,
+            isCorrect,
+            text: fdiLogText,
+            ts: Date.now()
+        };
+        if (!Array.isArray(this.fdiRevealLogs)) this.fdiRevealLogs = [];
+        if (!this._seenFdiLogIds) this._seenFdiLogIds = new Set();
+        this.fdiRevealLogs.push(fdiLogEv);
+        if (this.fdiRevealLogs.length > 20) {
+            this.fdiRevealLogs = this.fdiRevealLogs.slice(-20);
+        }
+        this._seenFdiLogIds.add(fdiLogEv.id);
+        this.logEvent(fdiLogText, { isMysteryReveal: isCorrect });
+
+        const resultFieldsHtml = (manifest.fields || []).map((f, idx) => {
+            const isRealError = (!manifest.isValid && idx === manifest.errorFieldIndex);
+            const rowClass = isRealError ? "result-false-real" : "result-true";
+            const tagText = isRealError ? "❌ LỖI SAI Ở ĐÂY" : "✅ Hợp lệ";
+            return `
+                <div class="fdi-field-row locked ${rowClass}">
+                    <div class="fdi-field-main">
+                        <span class="fdi-field-label">${idx + 1}. ${f.label}</span>
+                        <span class="fdi-field-value">${f.value}</span>
+                    </div>
+                    <span class="fdi-field-tag">${tagText}</span>
+                </div>
+            `;
+        }).join("");
+
+        let headline = "";
+        if (isCorrect) {
+            headline = manifest.isValid
+                ? `✅ Thông quan chuẩn xác! Nhận +${reward} 💰 Xu Vàng${usedAtlasHint ? ' (đã dùng Cẩm Nang)' : ''}`
+                : `✅ Bắt lỗi gian lận chính xác ở Dòng #${manifest.errorFieldIndex + 1}! Nhận +${reward} 💰 Xu Vàng${usedAtlasHint ? ' (đã dùng Cẩm Nang)' : ''}`;
+        } else if (isTimeout) {
+            headline = `⌛ Hết 60 giây kiểm định — Không nhận thưởng (0 💰 Xu)`;
+        } else if (action === "approve" && !manifest.isValid) {
+            headline = `❌ Duyệt nhầm vận đơn có lỗi ở Dòng #${manifest.errorFieldIndex + 1}! (0 💰 Xu)`;
+        } else if (action === "flag" && manifest.isValid) {
+            headline = `❌ Bắt lỗi nhầm — Vận đơn này hoàn toàn hợp lệ! (0 💰 Xu)`;
+        } else {
+            headline = `❌ Chỉ nhầm dòng — Lỗi thực sự nằm ở Dòng #${manifest.errorFieldIndex + 1}! (0 💰 Xu)`;
+        }
+
+        const resultHtml = `
+            <div class="modal-header-badge" style="background:${isCorrect ? '#2e6f4033' : '#991b1b38'}; border-color:${isCorrect ? '#34d399' : '#f87171'}">
+                <span>${isCorrect ? `🚢 KẾT QUẢ KIỂM ĐỊNH FDI: +${reward} 💰 XU VÀNG` : '🚢 KẾT QUẢ KIỂM ĐỊNH FDI: CHƯA CHÍNH XÁC (0 💰 XU)'}</span>
+                <span class="badge-tag">${manifest.code}</span>
+            </div>
+            <div class="fdi-manifest-sheet">
+                <div class="fdi-manifest-head">
+                    <div class="fdi-manifest-head-info">
+                        <span class="fdi-manifest-code">📄 MÃ VẬN ĐƠN: ${manifest.code}</span>
+                        <div class="fdi-manifest-title">🚢 ${manifest.title}</div>
+                    </div>
+                </div>
+                <div class="fdi-field-list">
+                    ${resultFieldsHtml}
+                </div>
+                <div class="fdi-result-box ${isCorrect ? 'pass' : 'fail'}">
+                    <div class="fdi-result-top">
+                        <div class="fdi-result-headline">${headline}</div>
+                        <span class="fdi-stamp-badge ${isCorrect ? 'pass' : 'fail'}">${isCorrect ? 'ĐẠT CHUẨN' : 'KHÔNG ĐẠT'}</span>
+                    </div>
+                    <div class="fdi-result-explain">💡 <strong>Kiến thức Địa lý 12:</strong> ${manifest.explanation}</div>
+                </div>
+                <p class="modal-desc" style="margin-top:10px; margin-bottom:4px">
+                    🌊 <em>Thương Đoàn Quốc Tế (Tàu FDI) đã nhổ neo rời hải phận và sẽ quay lại ở Vòng ${this.nextNPCSpawnRound}!</em>
+                </p>
+                <div class="modal-actions" style="justify-content:flex-end">
+                    <button class="btn-primary-gold" onclick="window.GAME.closeQuizResultNow()">⚓ Hoàn Tất &amp; Tiếp Tục</button>
+                </div>
+            </div>
+        `;
+
+        this.currentQuizCloseCallback = () => {
+            this.closeModal();
+            this.checkAutoEndTurnIfNoAP();
+        };
+        this.showModal(resultHtml);
+        this.updateUI();
+        this.syncMultiplayerGameState();
+    }
+
     openNPCMinigameModal(tile) {
         const p = this.getActivePlayer();
         if (!this.isMyTurn()) return;
         if (!this.canSpendInteractiveAP(p)) {
             this.showToast("Cần 1 AP Tương Tác để gặp gỡ Thương Đoàn Quốc Tế (Tàu FDI)!");
             return;
+        }
+
+        // Ưu tiên cơ chế Phiếu Kiểm Định Vận Đơn FDI (Phần 2C); fallback về npcEvents cũ nếu pool rỗng
+        if (window.GAME_DATA && Array.isArray(window.GAME_DATA.fdiManifestsPool) && window.GAME_DATA.fdiManifestsPool.length > 0) {
+            if (this.openFDIManifestModal(tile)) return;
         }
 
         const rawEv = window.GAME_DATA.npcEvents[Math.floor(Math.random() * window.GAME_DATA.npcEvents.length)];
@@ -6607,7 +12200,7 @@ class GoldenJourneyGame {
             <h2 class="modal-title">${rawEv.title}</h2>
             <p class="modal-desc">${rawEv.story}</p>
             <div class="quiz-box">
-                <div class="quiz-question">❓ ${shuffledQuiz.q}</div>
+                <div class="quiz-question">❓ ${this.formatRookieQuestionHtml(shuffledQuiz.q, Array.isArray(shuffledQuiz.options) ? shuffledQuiz.options[shuffledQuiz.correct] : '')}</div>
                 <div class="quiz-options">
                     ${shuffledQuiz.options.map((opt, idx) => `
                         <button class="quiz-opt-btn" onclick="window.GAME.resolveNPCMinigame(${idx}, false)">
@@ -6642,6 +12235,16 @@ class GoldenJourneyGame {
             this.recordSecretQuestProgress(p, "quiz_correct");
         }
         this.recordQuizStreak(p, isCorrect);
+        this.recordQuizOutcome({
+            regionId: (tile && tile.regionId !== undefined) ? tile.regionId : null,
+            sourceType: "fdi",
+            q: shuffledQuiz.q,
+            options: shuffledQuiz.options,
+            correct: shuffledQuiz.correct,
+            correctText: Array.isArray(shuffledQuiz.options) ? shuffledQuiz.options[shuffledQuiz.correct] : "",
+            explanation: shuffledQuiz.explanation,
+            isCorrect
+        });
         const reward = isTimeout ? 0 : (isCorrect ? 3 : 2);
         if (reward > 0) {
             p.coins = Math.min(30, p.coins + reward);
@@ -6835,6 +12438,10 @@ class GoldenJourneyGame {
             </div>
         `;
         this.currentMonumentTile = tile;
+        if (this.state && this.state.isTutorial && this.state.tutorialStep === 6 && typeof window !== "undefined" && window.TutorialUI) {
+            window.TutorialUI.clearHudFocus();
+            window.TutorialUI.clearSpotlight();
+        }
         this.showModal(html);
     }
 
@@ -6892,28 +12499,22 @@ class GoldenJourneyGame {
         };
         this.syncMultiplayerGameState();
 
-        const html = `
-            <div class="modal-header-badge" style="background:#b8862d33; border-color:#c59b27">
-                <span>👑 KHẢO NGHIỆM DI TÍCH (CẤP ${tier}): ${mon.name.toUpperCase()}</span>
-                <span id="active-quiz-countdown" class="quiz-countdown-pill">⏱️ 01:00</span>
-            </div>
-            <h2 class="modal-title">${mon.npcName} Đặt Câu Hỏi Địa Lý Cấp ${tier}</h2>
-            <p class="modal-desc">
-                Trả lời chính xác câu hỏi Cấp ${tier} trong <strong>60 giây</strong> để nhận ngay <strong>+${tierMeta.rewardPoints || (tier === 1 ? 1 : (tier === 2 ? 3 : 5))} ⭐ Điểm Thịnh Vượng</strong> và <strong>+${tierMeta.rewardCoins} Xu Vàng</strong>!<br/>
-                <span style="color:#fca5a5; font-weight:700">⚠️ CẢNH BÁO CƠ QUAN PHÒNG VỆ DI TÍCH (${tierMeta.trapName}):</span> Nếu trả lời SAI hoặc HẾT GIỜ, cơ quan bẫy cổ đại sẽ kích hoạt khiến thuyền mất <strong>-${tier} HP</strong>!
-            </p>
-            <div class="quiz-box">
-                <div class="quiz-question">❓ ${quiz.q}</div>
-                <div class="quiz-options">
-                    ${quiz.options.map((opt, idx) => `
-                        <button class="quiz-opt-btn" onclick="window.GAME.resolveMonumentChallenge(${idx}, false)">
-                            <span class="opt-letter">${String.fromCharCode(65 + idx)}</span>
-                            <span>${opt}</span>
-                        </button>
-                    `).join("")}
-                </div>
-            </div>
-        `;
+        if (this.pendingMonumentQuiz) {
+            this.pendingMonumentQuiz.usedAtlasHint = false;
+            this.pendingMonumentQuiz.usedRookieRetry = false;
+            this.pendingMonumentQuiz.rookieRetryNotice = "";
+            // Lớp 1 Tân Thủ: CHỈ bật 50/50 ở Di tích Cấp 1; TUYỆT ĐỐI KHÔNG bật ở Cấp 2 & Cấp 3!
+            const allowFiftyFifty = Boolean(
+                this.isRookieModeActive() &&
+                (this.consecutiveWrong || 0) >= 2 &&
+                this.pendingMonumentQuiz.tier === 1
+            );
+            this.pendingMonumentQuiz.rookieFiftyFiftyActive = allowFiftyFifty;
+            this.pendingMonumentQuiz.disabledOptionIndices = allowFiftyFifty
+                ? this.pickFiftyFiftyEliminatedIndices(this.pendingMonumentQuiz.quiz)
+                : [];
+        }
+        const html = this.buildMonumentQuizModalHtml();
         this.startPendingQuiz({
             type: "monument",
             html,
@@ -6922,17 +12523,133 @@ class GoldenJourneyGame {
         });
     }
 
+    buildMonumentQuizModalHtml() {
+        const ctx = this.pendingMonumentQuiz;
+        if (!ctx) return "";
+        const { mon, tier, tierMeta, quiz, usedAtlasHint = false } = ctx;
+        const atlasNoteHtml = usedAtlasHint
+            ? `<div class="port-mystery-miss-note standalone" style="margin-bottom:8px; border-color:rgba(242,201,107,0.75); color:#fde68a">📖 <strong>Đã mở Cẩm Nang hỗ trợ:</strong> Trả lời đúng vẫn qua ải &amp; nhận tài nguyên/Di tích, nhưng không cộng Chuỗi Thông Thái 🔥 và không nhận thưởng Xu phụ.</div>`
+            : "";
+        const showRescueGlow = ((this.consecutiveWrong || 0) >= 1 && !usedAtlasHint);
+        const atlasRescueHintHtml = showRescueGlow
+            ? `<div class="atlas-rescue-hint">💡 Chưa chắc chắn? Bấm Tra Cẩm Nang đối chiếu ngay — trả lời đúng vẫn nhận đủ tài nguyên / qua ải!</div>`
+            : "";
+        const rookieHintText = this.buildRookieKeywordHint(quiz, (ctx.tile && ctx.tile.regionId !== undefined) ? ctx.tile.regionId : (mon ? mon.regionId : null));
+        const rookieHintHtml = rookieHintText
+            ? `<div class="rookie-hint-strip">💡 <strong>Gợi ý từ khóa:</strong> ${this.escapeHtmlText(rookieHintText)}</div>`
+            : "";
+        const disabledSet = new Set(Array.isArray(ctx.disabledOptionIndices) ? ctx.disabledOptionIndices : []);
+        const lifelineBadgeHtml = ctx.rookieFiftyFiftyActive
+            ? `<div class="rookie-lifeline-badge">🛟 Phao Cứu Sinh 50/50 (Đã loại 2 đáp án sai)</div>`
+            : "";
+        const retryBannerHtml = ctx.rookieRetryNotice
+            ? `<div class="rookie-retry-banner">${ctx.rookieRetryNotice}</div>`
+            : "";
+        return `
+            <div class="modal-header-badge" style="background:#b8862d33; border-color:#c59b27">
+                <span>👑 KHẢO NGHIỆM DI TÍCH (CẤP ${tier}): ${mon.name.toUpperCase()}</span>
+                <div style="display:flex; align-items:center; gap:6px">
+                    <button type="button" class="btn-quest-atlas ${showRescueGlow ? 'atlas-rescue-glow' : ''}" onclick="window.GAME.openAtlasFromActiveQuiz('monument')">📖 Tra Cẩm Nang</button>
+                    <span id="active-quiz-countdown" class="quiz-countdown-pill">⏱️ 01:00</span>
+                </div>
+            </div>
+            <h2 class="modal-title">${mon.npcName} Đặt Câu Hỏi Địa Lý Cấp ${tier}</h2>
+            <p class="modal-desc">
+                Trả lời chính xác câu hỏi Cấp ${tier} trong <strong>60 giây</strong> để nhận ngay <strong>+${tierMeta.rewardPoints || (tier === 1 ? 1 : (tier === 2 ? 3 : 5))} ⭐ Điểm Thịnh Vượng</strong> và <strong>+${tierMeta.rewardCoins} Xu Vàng</strong>!<br/>
+                <span style="color:#fca5a5; font-weight:700">⚠️ CẢNH BÁO CƠ QUAN PHÒNG VỆ DI TÍCH (${tierMeta.trapName}):</span> Nếu trả lời SAI hoặc HẾT GIỜ, cơ quan bẫy cổ đại sẽ kích hoạt khiến thuyền mất <strong>-${tier} HP</strong>!
+            </p>
+            ${atlasRescueHintHtml}
+            ${atlasNoteHtml}
+            ${retryBannerHtml}
+            <div class="quiz-box">
+                ${lifelineBadgeHtml}
+                <div class="quiz-question">❓ ${this.formatRookieQuestionHtml(quiz.q, Array.isArray(quiz.options) ? quiz.options[quiz.correct] : '')}</div>
+                ${rookieHintHtml}
+                <div class="quiz-options">
+                    ${quiz.options.map((opt, idx) => {
+                        const isElim = disabledSet.has(idx);
+                        return `
+                        <button class="quiz-opt-btn ${isElim ? 'rookie-eliminated' : ''}" ${isElim ? 'disabled' : ''} onclick="window.GAME.resolveMonumentChallenge(${idx}, false)">
+                            <span class="opt-letter">${String.fromCharCode(65 + idx)}</span>
+                            <span>${opt}</span>
+                        </button>
+                    `;
+                    }).join("")}
+                </div>
+            </div>
+        `;
+    }
+
+    openAtlasFromActiveQuiz(quizKind) {
+        window.SFX && window.SFX.playClick && window.SFX.playClick();
+        if (quizKind === "resource" && this.pendingResourceContext) {
+            this.pendingResourceContext.usedAtlasHint = true;
+            if (this.activePendingQuiz) {
+                this.activePendingQuiz.html = this.buildResourceQuizModalHtml();
+                this.activePendingQuiz.minimized = true;
+            }
+            this._returnToFDIManifestAfterAtlas = true;
+            this.updatePendingQuizTimerUI();
+            this.showToast("📖 Đã mở Cẩm Nang hỗ trợ: Trả lời đúng vẫn qua ải nhưng không cộng Chuỗi Thông Thái 🔥 và Xu phụ. Đóng Cẩm Nang để quay lại Quiz!");
+            this.openAtlasModal();
+            return;
+        }
+        if (quizKind === "monument" && this.pendingMonumentQuiz) {
+            this.pendingMonumentQuiz.usedAtlasHint = true;
+            if (this.activePendingQuiz) {
+                this.activePendingQuiz.html = this.buildMonumentQuizModalHtml();
+                this.activePendingQuiz.minimized = true;
+            }
+            this._returnToFDIManifestAfterAtlas = true;
+            this.updatePendingQuizTimerUI();
+            this.showToast("📖 Đã mở Cẩm Nang hỗ trợ: Trả lời đúng vẫn chinh phục Di tích nhưng không cộng Chuỗi Thông Thái 🔥. Đóng Cẩm Nang để quay lại Quiz!");
+            this.openAtlasModal();
+            return;
+        }
+        this.openAtlasModal();
+    }
+
     resolveMonumentChallenge(chosenIdx, isTimeout = false) {
         const ctx = this.pendingMonumentQuiz;
         if (!ctx) return;
+        // Tutorial Chương 6: cho chọn lại ngay nếu lỡ bấm nhầm, không mất HP/AP
+        if (this.state && this.state.isTutorial && this.state.tutorialStep === 6 && !isTimeout && chosenIdx !== ctx.quiz.correct) {
+            if (!Array.isArray(ctx.disabledOptionIndices)) ctx.disabledOptionIndices = [];
+            if (chosenIdx >= 0 && !ctx.disabledOptionIndices.includes(chosenIdx)) {
+                ctx.disabledOptionIndices.push(chosenIdx);
+            }
+            const shortHint = (ctx.quiz && ctx.quiz.explanation)
+                ? String(ctx.quiz.explanation).split(/[.!?]/)[0]
+                : "Hãy bấm 📖 Tra Cẩm Nang Vùng 1 (Bắc Bộ) để kiểm tra lại nhé!";
+            ctx.rookieRetryNotice = `🧭 Bé Cát gợi ý: ${shortHint}. Hãy thử chọn lại nhé (không bị kích hoạt bẫy)!`;
+            const html = this.buildMonumentQuizModalHtml();
+            if (this.activePendingQuiz) this.activePendingQuiz.html = html;
+            this.showModal(html);
+            return;
+        }
+        if (!isTimeout && this.tryConsumeRookieRetry(ctx, chosenIdx, () => this.buildMonumentQuizModalHtml())) {
+            return;
+        }
         this.pendingMonumentQuiz = null;
         this.clearPendingQuiz();
-        const { tile, mon, tier, tierMeta, quiz } = ctx;
+        const { tile, mon, tier, tierMeta, quiz, usedAtlasHint = false, usedRookieRetry = false } = ctx;
         const p = this.getActivePlayer();
         const isCorrect = !isTimeout && (chosenIdx === quiz.correct);
         p.quizTotal = (p.quizTotal || 0) + 1;
         if (isCorrect) p.quizCorrect = (p.quizCorrect || 0) + 1;
-        this.recordQuizStreak(p, isCorrect);
+        if (!(isCorrect && (usedAtlasHint || usedRookieRetry))) {
+            this.recordQuizStreak(p, isCorrect);
+        }
+        this.recordQuizOutcome({
+            regionId: (tile && tile.regionId !== undefined) ? tile.regionId : (mon ? mon.regionId : null),
+            sourceType: "monument",
+            q: quiz.q,
+            options: quiz.options,
+            correct: quiz.correct,
+            correctText: Array.isArray(quiz.options) ? quiz.options[quiz.correct] : "",
+            explanation: quiz.explanation,
+            isCorrect
+        });
 
         if (this.liveQuizState) {
             this.liveQuizState.phase = "answered";
@@ -6954,6 +12671,16 @@ class GoldenJourneyGame {
             if ((p.maxCargo || 12) < 16) {
                 p.maxCargo = 16;
                 tier1BonusText += " • 📦 Nâng khoang tàu vĩnh viễn 12→16 ô!";
+            }
+            if (this.state && this.state.isTutorial && this.state.tutorialStep === 6) {
+                this.state.tutorialPendingAfterMonumentClose = true;
+                if (this.world && typeof this.world.clearTutorialBeacon === "function") {
+                    this.world.clearTutorialBeacon();
+                }
+                if (typeof window !== "undefined" && window.TutorialUI) {
+                    window.TutorialUI.clearSpotlight();
+                    window.TutorialUI.clearHudFocus();
+                }
             }
             if (tier === 1) {
                 if ((p.keys[2] || 0) < 1) {
@@ -7098,11 +12825,11 @@ class GoldenJourneyGame {
                 label: "🌌 Đêm Sao",
                 timeRange: "29:00–34:00",
                 effectText: "Đêm thuận lợi: Giảm 1 vòng hồi tài nguyên!",
-                nextLabel: "🌀 Siêu Bão Yagi lúc 34:00"
+                nextLabel: "🌀 Siêu Bão lúc 34:00"
             },
             super_typhoon_yagi: {
                 key: "super_typhoon_yagi",
-                label: "🌀 Siêu Bão Yagi",
+                label: "🌀 Siêu Bão",
                 timeRange: "34:00–45:00",
                 effectText: "BÁO ĐỘNG ĐỎ: 1 AP = 1 ô • Hết 4 AP hỏi Quiz (Đúng +1 Xu, Sai sét đánh -1/-2/-3 HP)!",
                 nextLabel: "🏁 Cuối trận (45:00)"
@@ -7121,7 +12848,7 @@ class GoldenJourneyGame {
     }
 
     tickMatchClockAndWeather() {
-        if (!this.isGameStarted || this.matchWinner) return;
+        if (!this.isGameStarted || this.matchWinner || this.isTutorialActive()) return;
 
         // Mục 4D (Chỉ chạy ở chế độ PvP — tự tắt ở Sandbox):
         // 1) Đóng băng đồng hồ trận 45:00 nếu đứng yên quá 45s chưa có hành động gameplay thực tế
@@ -7328,12 +13055,21 @@ class GoldenJourneyGame {
             }
         }
 
-        picked.forEach(t => { t.stormRestricted = true; });
+        // Chốt chặn 3: Giông Bão phong tỏa 6 mỏ đồng thời quét sạch toàn bộ cờ trên 6 mỏ đó
+        let sweptFlagCount = 0;
+        picked.forEach(t => {
+            t.stormRestricted = true;
+            if (t.flagOwnerKey || t.mineOwnerId) {
+                this.clearMineFlag(t);
+                sweptFlagCount++;
+            }
+        });
         this.blockedMineIds = picked.map(t => `${t.q},${t.r}`);
         this.world.updateResourceVisuals();
 
         if (notify && picked.length > 0 && this.isGameStarted) {
-            const msg = "⛈️ GIÔNG BÃO ĐỔ BỘ! 6 mỏ tài nguyên đang bị phong tỏa tạm thời — Hãy chuyển hướng khai thác hoặc giao dịch trên Chợ P2P!";
+            const flagSweepNote = sweptFlagCount > 0 ? ` (Đã quét sạch ${sweptFlagCount} cờ chủ mỏ!)` : "";
+            const msg = `⛈️ GIÔNG BÃO ĐỔ BỘ! 6 mỏ tài nguyên đang bị phong tỏa tạm thời${flagSweepNote} — Hãy chuyển hướng khai thác hoặc giao dịch trên Chợ P2P!`;
             this.logEvent(msg);
             this.addTradeBulletinNotice(msg);
             this.showToast(msg);
@@ -7482,41 +13218,22 @@ class GoldenJourneyGame {
             visualCredit: passage.source
         });
 
+        const stormFiftyFifty = Boolean(this.isRookieModeActive() && (this.consecutiveWrong || 0) >= 2);
         this.pendingStormReading = {
             passage,
             shuffledQuiz,
+            quiz: shuffledQuiz,
             targetPlayer: localP,
-            answered: false
+            answered: false,
+            rookieFiftyFiftyActive: stormFiftyFifty,
+            disabledOptionIndices: stormFiftyFifty ? this.pickFiftyFiftyEliminatedIndices(shuffledQuiz) : [],
+            usedRookieRetry: false,
+            rookieRetryNotice: ""
         };
 
         clearInterval(this.stormReadingTimerInterval);
 
-        const html = `
-            <div class="modal-header-badge" style="background:rgba(185,28,28,0.28); border-color:#f87171">
-                <span>⛈️ THỬ THÁCH ĐỌC HIỂU GIÔNG BÃO TOÀN BẢN ĐỒ (4 Ô TÀI NGUYÊN ĐANG BỊ PHONG TỎA)</span>
-                <span id="active-quiz-countdown" class="quiz-countdown-pill">⏱️ 01:30</span>
-            </div>
-            <h2 class="modal-title">${passage.title}</h2>
-            <p class="modal-desc">
-                ⛈️ <strong>Giông Bão đang đổ bộ trên toàn vùng biển!</strong> Toàn bộ người chơi cùng đọc văn bản Địa lý dưới đây, nhưng <strong>mỗi thuyền trưởng nhận 1 câu hỏi riêng biệt</strong> trong thời gian <strong>1 phút 30 giây</strong>. Nếu trả lời <strong>SAI hoặc HẾT GIỜ</strong>, thuyền sẽ bị <strong>Sét Đánh (-2 ❤️ HP)</strong>!
-            </p>
-            <div class="storm-passage-box">
-                <div class="storm-passage-title">📖 Tư Liệu Đọc Hiểu Chung Toàn Bản Đồ:</div>
-                <div>${passage.passage}</div>
-                <div style="font-size:11px; color:#94a3b8; margin-top:6px">📚 Nguồn trích dẫn: ${passage.source}</div>
-            </div>
-            <div class="quiz-box">
-                <div class="quiz-question">❓ Câu hỏi dành riêng cho thuyền ${localP ? localP.name : 'của bạn'}: ${shuffledQuiz.q}</div>
-                <div class="quiz-options">
-                    ${shuffledQuiz.options.map((opt, idx) => `
-                        <button class="quiz-opt-btn" onclick="window.GAME.resolveThunderstormReadingQuiz(${idx}, false)">
-                            <span class="opt-letter">${String.fromCharCode(65 + idx)}</span>
-                            <span>${opt}</span>
-                        </button>
-                    `).join("")}
-                </div>
-            </div>
-        `;
+        const html = this.buildStormReadingQuizModalHtml();
         // GIỮ NGUYÊN 90 GIÂY (1 phút 30 giây) cho Quiz Đọc Hiểu Giông Bão!
         this.startPendingQuiz({
             type: "storm_reading",
@@ -7526,16 +13243,78 @@ class GoldenJourneyGame {
         });
     }
 
+    buildStormReadingQuizModalHtml() {
+        const ctx = this.pendingStormReading;
+        if (!ctx) return "";
+        const { passage, shuffledQuiz, targetPlayer } = ctx;
+        const rookieHintText = this.buildRookieKeywordHint(shuffledQuiz, null);
+        const rookieHintHtml = rookieHintText
+            ? `<div class="rookie-hint-strip">💡 <strong>Gợi ý từ khóa:</strong> ${this.escapeHtmlText(rookieHintText)}</div>`
+            : "";
+        const disabledSet = new Set(Array.isArray(ctx.disabledOptionIndices) ? ctx.disabledOptionIndices : []);
+        const lifelineBadgeHtml = ctx.rookieFiftyFiftyActive
+            ? `<div class="rookie-lifeline-badge">🛟 Phao Cứu Sinh 50/50 (Đã loại 2 đáp án sai)</div>`
+            : "";
+        const retryBannerHtml = ctx.rookieRetryNotice
+            ? `<div class="rookie-retry-banner">${ctx.rookieRetryNotice}</div>`
+            : "";
+        return `
+            <div class="modal-header-badge" style="background:rgba(185,28,28,0.28); border-color:#f87171">
+                <span>⛈️ THỬ THÁCH ĐỌC HIỂU GIÔNG BÃO TOÀN BẢN ĐỒ (6 Ô TÀI NGUYÊN ĐANG BỊ PHONG TỎA)</span>
+                <span id="active-quiz-countdown" class="quiz-countdown-pill">⏱️ 01:30</span>
+            </div>
+            <h2 class="modal-title">${passage.title}</h2>
+            <p class="modal-desc">
+                ⛈️ <strong>Giông Bão đang đổ bộ trên toàn vùng biển!</strong> Toàn bộ người chơi cùng đọc văn bản Địa lý dưới đây, nhưng <strong>mỗi thuyền trưởng nhận 1 câu hỏi riêng biệt</strong> trong thời gian <strong>1 phút 30 giây</strong>. Nếu trả lời <strong>SAI hoặc HẾT GIỜ</strong>, thuyền sẽ bị <strong>Sét Đánh (-2 ❤️ HP)</strong>!
+            </p>
+            <div class="storm-passage-box">
+                <div class="storm-passage-title">📖 Tư Liệu Đọc Hiểu Chung Toàn Bản Đồ:</div>
+                <div>${passage.passage}</div>
+                <div style="font-size:11px; color:#94a3b8; margin-top:6px">📚 Nguồn trích dẫn: ${passage.source || 'SGK Địa lý 12'}</div>
+            </div>
+            ${retryBannerHtml}
+            <div class="quiz-box">
+                ${lifelineBadgeHtml}
+                <div class="quiz-question">❓ Câu hỏi dành riêng cho thuyền ${targetPlayer ? targetPlayer.name : 'của bạn'}: ${this.formatRookieQuestionHtml(shuffledQuiz.q, Array.isArray(shuffledQuiz.options) ? shuffledQuiz.options[shuffledQuiz.correct] : '')}</div>
+                ${rookieHintHtml}
+                <div class="quiz-options">
+                    ${shuffledQuiz.options.map((opt, idx) => {
+                        const isElim = disabledSet.has(idx);
+                        return `
+                        <button class="quiz-opt-btn ${isElim ? 'rookie-eliminated' : ''}" ${isElim ? 'disabled' : ''} onclick="window.GAME.resolveThunderstormReadingQuiz(${idx}, false)">
+                            <span class="opt-letter">${String.fromCharCode(65 + idx)}</span>
+                            <span>${opt}</span>
+                        </button>
+                    `;
+                    }).join("")}
+                </div>
+            </div>
+        `;
+    }
+
     resolveThunderstormReadingQuiz(chosenIdx, isTimeout = false) {
-        clearInterval(this.stormReadingTimerInterval);
-        this.clearPendingQuiz();
         const ctx = this.pendingStormReading;
         if (!ctx || ctx.answered) return;
+        if (!isTimeout && this.tryConsumeRookieRetry(ctx, chosenIdx, () => this.buildStormReadingQuizModalHtml())) {
+            return;
+        }
+        clearInterval(this.stormReadingTimerInterval);
+        this.clearPendingQuiz();
         ctx.answered = true;
 
         const { shuffledQuiz, targetPlayer } = ctx;
         const p = targetPlayer || this.getLocalPlayer() || this.getActivePlayer();
         const isCorrect = !isTimeout && (chosenIdx === shuffledQuiz.correct);
+        this.recordQuizOutcome({
+            regionId: null,
+            sourceType: "storm",
+            q: shuffledQuiz.q,
+            options: shuffledQuiz.options,
+            correct: shuffledQuiz.correct,
+            correctText: Array.isArray(shuffledQuiz.options) ? shuffledQuiz.options[shuffledQuiz.correct] : "",
+            explanation: shuffledQuiz.explanation,
+            isCorrect
+        });
 
         if (isCorrect) {
             window.SFX.playCoin();
@@ -7544,7 +13323,7 @@ class GoldenJourneyGame {
         } else {
             if (p) {
                 this.world.triggerLightningStrikeEffect(p.q, p.r);
-                this.applyPlayerDamage(p, 2, isTimeout ? "Hết giờ (1p30s) đọc hiểu Giông Bão ⛈️" : "Trả lời sai đọc hiểu Giông Bão ⛈️");
+                this.applyStormQuizDamageWithRookieFloor(p, 2, isTimeout ? "Hết giờ (1p30s) đọc hiểu Giông Bão ⛈️" : "Trả lời sai đọc hiểu Giông Bão ⛈️");
             }
         }
 
@@ -7585,17 +13364,17 @@ class GoldenJourneyGame {
 
         const html = `
             <div class="modal-header-badge" style="background:rgba(220,38,38,0.32); border-color:#ef4444">
-                <span>🌀 KHẢO NGHIỆM SINH TỒN SIÊU BÃO YAGI (SAU KHI DÙNG 4 AP)</span>
+                <span>🌀 KHẢO NGHIỆM SINH TỒN SIÊU BÃO (SAU KHI DÙNG 4 AP)</span>
                 <span id="active-quiz-countdown" class="quiz-countdown-pill">⏱️ 01:00</span>
             </div>
-            <h2 class="modal-title">🚨 Thử Thách Vượt Tâm Bão Yagi Của ${player.name}</h2>
+            <h2 class="modal-title">🚨 Thử Thách Vượt Tâm Siêu Bão Của ${player.name}</h2>
             <p class="modal-desc">
-                Bạn đã sử dụng 4 AP trong lượt dưới sức gió của <strong>Siêu Bão Yagi</strong>! Hãy trả lời trong <strong>60 giây</strong>:<br/>
+                Bạn đã sử dụng 4 AP trong lượt dưới sức gió của <strong>Siêu Bão</strong>! Hãy trả lời trong <strong>60 giây</strong>:<br/>
                 • Trả lời <strong>ĐÚNG</strong>: Thưởng <strong>+1 💰 Xu</strong>.<br/>
                 • Trả lời <strong>SAI / HẾT GIỜ</strong>: <strong>Sét Đánh -${nextWrongDmg} ❤️ HP</strong> (lũy tiến -1, -2, tối đa -3 HP)!
             </p>
             <div class="quiz-box">
-                <div class="quiz-question">❓ ${rawQuiz.q}</div>
+                <div class="quiz-question">❓ ${this.formatRookieQuestionHtml(rawQuiz.q, Array.isArray(rawQuiz.options) ? rawQuiz.options[rawQuiz.correct] : '')}</div>
                 <div class="quiz-options">
                     ${rawQuiz.options.map((opt, idx) => `
                         <button class="quiz-opt-btn" onclick="window.GAME.resolveYagiTurnQuiz(${idx}, false)">
@@ -7626,25 +13405,37 @@ class GoldenJourneyGame {
             player.quizTotal = (player.quizTotal || 0) + 1;
             if (isCorrect) player.quizCorrect = (player.quizCorrect || 0) + 1;
         }
+        this.recordQuizOutcome({
+            regionId: null,
+            sourceType: "storm",
+            q: quiz.q,
+            options: quiz.options,
+            correct: quiz.correct,
+            correctText: Array.isArray(quiz.options) ? quiz.options[quiz.correct] : "",
+            explanation: quiz.explanation,
+            isCorrect
+        });
         let outcomeBanner = "";
 
         if (isCorrect) {
             player.coins = Math.min(30, player.coins + 1);
             window.SFX.playCoin();
             this.world.triggerBurstAnimation(player.q, player.r, 0xfbbf24, 24);
-            this.logEvent(`🌀 ${player.name} trả lời ĐÚNG câu hỏi Siêu Bão Yagi → Thưởng +1 Xu (${player.coins}/30 Xu)!`);
-            outcomeBanner = `✅ Chúc mừng! Bạn trả lời chính xác và nhận được <strong>+1 💰 Xu</strong> giữa tâm bão Yagi!`;
+            this.logEvent(`🌀 ${player.name} trả lời ĐÚNG câu hỏi Siêu Bão → Thưởng +1 Xu (${player.coins}/30 Xu)!`);
+            outcomeBanner = `✅ Chúc mừng! Bạn trả lời chính xác và nhận được <strong>+1 💰 Xu</strong> giữa tâm Siêu Bão!`;
         } else {
             player.yagiWrongCount = (player.yagiWrongCount || 0) + 1;
             const dmg = Math.min(3, player.yagiWrongCount);
             this.world.triggerLightningStrikeEffect(player.q, player.r);
-            this.applyPlayerDamage(player, dmg, `Sét đánh Siêu Bão Yagi (Lần sai thứ ${player.yagiWrongCount})`);
-            outcomeBanner = `⚡ <strong>SÉT ĐÁNH TÂM BÃO YAGI (Lần sai thứ ${player.yagiWrongCount})!</strong> Thuyền của bạn bị phạt <strong>-${dmg} ❤️ HP</strong> (Còn ${player.hp}/${player.maxHp} HP)!`;
+            const floorNote = this.applyStormQuizDamageWithRookieFloor(player, dmg, `Sét đánh Siêu Bão (Lần sai thứ ${player.yagiWrongCount})`);
+            outcomeBanner = floorNote
+                ? `⚡ <strong>SÉT ĐÁNH TÂM SIÊU BÃO!</strong> ${floorNote} (Còn ${player.hp}/${player.maxHp} HP)`
+                : `⚡ <strong>SÉT ĐÁNH TÂM SIÊU BÃO (Lần sai thứ ${player.yagiWrongCount})!</strong> Thuyền của bạn bị phạt <strong>-${dmg} ❤️ HP</strong> (Còn ${player.hp}/${player.maxHp} HP)!`;
         }
 
         const html = `
             <div class="modal-header-badge" style="background:${isCorrect ? '#2e6f4033' : '#8c2d2d33'}; border-color:${isCorrect ? '#4b9b68' : '#c95b5b'}">
-                <span>${isCorrect ? '🌀 VƯỢT TÂM BÃO YAGI THÀNH CÔNG (+1 XU)' : '⚡ SÉT ĐÁNH TÂM BÃO YAGI'}</span>
+                <span>${isCorrect ? '🌀 VƯỢT TÂM SIÊU BÃO THÀNH CÔNG (+1 XU)' : '⚡ SÉT ĐÁNH TÂM SIÊU BÃO'}</span>
                 <span class="badge-tag">⏱️ Tự đóng <span id="quiz-autoclose-sec">10</span>s</span>
             </div>
             <h2 class="modal-title">${isCorrect ? 'Bản Lĩnh Thuyền Trưởng Giữa Siêu Bão (+1 Xu)!' : 'Sét Đánh Trúng Cột Buồm Giữa Siêu Bão!'}</h2>
@@ -7830,7 +13621,14 @@ class GoldenJourneyGame {
             }
 
             if (t.resourceType && t.resourceCooldown === 0 && !t.stormRestricted && this.getCargoCount(ai) < this.getMaxCargo(ai) - 1) {
-                score += 28;
+                const aiShipKey = World3D.getPlayerShipKey(ai);
+                if (!t.flagOwnerKey) {
+                    score += 34; // Ưu tiên mỏ tự do để cắm cờ
+                } else if (t.flagOwnerKey === aiShipKey) {
+                    score += 28;
+                } else {
+                    score += 20;
+                }
             }
 
             if (t.hasNPC && ai.coins < 28) {
@@ -7937,8 +13735,9 @@ class GoldenJourneyGame {
             if (!this.matchStats) this.matchStats = { portTrades: {}, portVisits: {}, totalP2P: 0, disasterDamage: 0, stormReefDamage: 0 };
             if (!this.matchStats.portVisits) this.matchStats.portVisits = {};
             this.matchStats.portVisits[tile.regionId] = (this.matchStats.portVisits[tile.regionId] || 0) + 1;
-            // Bot tự động nộp Nhiệm Vụ Chung nếu đang ở đúng Cảng và có đủ hàng!
-            const readyPubQuest = (this.activePublicQuests || []).find(q => this.canSubmitPublicQuest(ai, q));
+            // Bot tự động nộp Nhiệm Vụ Chung nếu đang ở đúng Cảng và có đủ hàng (ưu tiên Đơn Thường, tương thích Đơn Mật)
+            const readyPubQuest = (this.activePublicQuests || []).find(q => !q.isMystery && this.canSubmitPublicQuest(ai, q))
+                || (this.activePublicQuests || []).find(q => this.canSubmitPublicQuest(ai, q));
             if (readyPubQuest) {
                 this.submitPublicQuest(readyPubQuest.instanceId, true);
                 if (this.matchWinner) return;
@@ -7996,14 +13795,50 @@ class GoldenJourneyGame {
         if (tile.resourceType && tile.resourceCooldown === 0 && !tile.stormRestricted && this.getCargoCount(ai) < this.getMaxCargo(ai)) {
             this.spendInteractiveAP(ai);
             const space = Math.max(0, this.getMaxCargo(ai) - this.getCargoCount(ai));
-            const gainAmt = Math.min(space, 2);
-            ai[tile.resourceType] += gainAmt;
             const cds = { food: 2, wood: 3, iron: 4 };
             const cdBonus = (this.currentWeatherPhase === "sunset" || this.currentWeatherPhase === "night") ? 1 : 0;
-            tile.resourceCooldown = Math.max(1, cds[tile.resourceType] - cdBonus);
+            const mineName = tile.mineDisplayName || tile.region.name;
+            const aiShipKey = World3D.getPlayerShipKey(ai);
+            const ownerBefore = this.getMineOwner(tile);
+
+            if (!ownerBefore || tile.flagOwnerKey === aiShipKey) {
+                const gainAmt = Math.min(space, 2);
+                ai[tile.resourceType] += gainAmt;
+                tile.resourceCooldown = Math.max(1, cds[tile.resourceType] - cdBonus);
+                if (!ownerBefore) {
+                    this.claimMineFlag(tile, ai);
+                    this.recordMineFlagLog(`🚩 ${ai.name} đã cắm cờ chủ quyền tại ${mineName}!`, true);
+                } else {
+                    this.logEvent(`🤖 [Tàu Máy] ${ai.name} khai thác +${gainAmt} tài nguyên tại ${mineName}.`);
+                }
+            } else {
+                // Mỏ có cờ đối thủ: Bot mặc định chọn Hòa Bình (hoặc 30% chọn Tranh Quyền nếu ít Xu)
+                const chooseContest = ((ai.coins || 0) < 6 && Math.random() < 0.30);
+                tile.resourceCooldown = Math.max(1, cds[tile.resourceType] - cdBonus);
+                if (!chooseContest) {
+                    const gainAmt = Math.min(space, 2);
+                    ai[tile.resourceType] += gainAmt;
+                    const bonus = this.awardMineOwnerFlagBonus(tile, ownerBefore);
+                    const peaceMsg = bonus > 0
+                        ? `🤝 ${ai.name} khai thác hòa bình tại ${mineName} — ${ownerBefore.name} nhận +1💰 hoa hồng hệ thống.`
+                        : `🤝 ${ai.name} khai thác hòa bình tại ${mineName}.`;
+                    this.recordMineFlagLog(peaceMsg, false);
+                } else {
+                    const botWinsContest = Math.random() < 0.55;
+                    if (botWinsContest) {
+                        const gainAmt = Math.min(space, 2);
+                        ai[tile.resourceType] += gainAmt;
+                        this.claimMineFlag(tile, ai);
+                        ai.coins = Math.min(30, (ai.coins || 0) + 1);
+                        this.recordMineFlagLog(`⚔️ ${ai.name} trả lời chuẩn câu Khó, cướp cờ ${mineName} từ ${ownerBefore.name} (+1💰)!`, true);
+                    } else {
+                        this.awardMineOwnerFlagBonus(tile, ownerBefore);
+                        this.recordMineFlagLog(`🛡️ ${ownerBefore.name} giữ vững cờ tại ${mineName} trước pha tranh quyền của ${ai.name}!`, false);
+                    }
+                }
+            }
             this.world.updateResourceVisuals();
             this.world.triggerBurstAnimation(tile.q, tile.r, 0x5c9ead, 16);
-            this.logEvent(`🤖 [Tàu Máy] ${ai.name} khai thác +${gainAmt} tài nguyên tại ${tile.region.name}.`);
             return;
         }
 
@@ -8020,6 +13855,57 @@ class GoldenJourneyGame {
     // ------------------------------------------------------------------------
     // VICTORY SCREEN V3 (15 ĐIỂM THỊNH VƯỢNG + HUY HIỆU + PHẢN TƯ + 25s RETURN)
     // ------------------------------------------------------------------------
+    buildVictoryPersonalKnowledgeHtml() {
+        const localP = this.getLocalPlayer() || (this.players && this.players[0]) || null;
+        const qCorr = localP ? (localP.quizCorrect || 0) : 0;
+        const qTot = localP ? (localP.quizTotal || 0) : 0;
+        const accText = qTot > 0 ? `${qCorr}/${qTot} câu (${Math.round((qCorr / qTot) * 100)}%)` : "Chưa trả lời câu nào";
+
+        const regNames = ["TD & MN Bắc Bộ", "ĐB Sông Hồng", "DH Miền Trung", "Tây Nguyên", "Đông Nam Bộ", "ĐB Sông Cửu Long"];
+        const sessStats = (this.state && this.state.sessionRegionStats) || {};
+        let bestRegText = "Chưa có dữ liệu";
+        let bestScore = -1;
+        for (let r = 0; r <= 5; r++) {
+            const st = sessStats[r];
+            if (st && (st.correct || 0) > 0) {
+                const tot = (st.correct || 0) + (st.wrong || 0);
+                const score = (st.correct / Math.max(1, tot)) * 100 + st.correct * 0.1;
+                if (score > bestScore) {
+                    bestScore = score;
+                    bestRegText = `🏆 ${regNames[r]} (${st.correct}/${tot})`;
+                }
+            }
+        }
+
+        const missedInMatch = (this.state && Array.isArray(this.state.sessionMissedLog))
+            ? this.state.sessionMissedLog.slice(0, 3)
+            : [];
+        const missedHtml = missedInMatch.length > 0 ? `
+            <div class="victory-knowledge-list">
+                ${missedInMatch.map((m, idx) => `
+                    <div class="victory-knowledge-item">
+                        <div><strong>${idx + 1}.</strong> ${this.escapeHtmlText(m.q)}</div>
+                        <div style="color:#86efac; margin-top:2px">✅ <strong>Đáp án đúng:</strong> ${this.escapeHtmlText(m.correctText || '')}</div>
+                    </div>
+                `).join("")}
+            </div>
+        ` : `<div style="font-size:11.5px; color:#86efac; margin:4px 0 8px">🌟 Tuyệt vời! Bạn không mắc lỗi sai nào trong trận đấu này!</div>`;
+
+        return `
+            <div class="victory-knowledge-box">
+                <div class="victory-knowledge-head">
+                    <span style="font-weight:800; color:#F2C96B; font-size:12.5px">📚 Hồ Sơ Tri Thức Trận Này Của Bạn</span>
+                    <span style="font-size:11.5px; color:#cbd5e1">Độ chính xác: <strong style="color:#86efac">${accText}</strong> • Vùng tốt nhất: <strong style="color:#fde68a">${bestRegText}</strong></span>
+                </div>
+                ${missedHtml}
+                <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap">
+                    <button type="button" class="btn-quest-atlas" onclick="window.GAME.openPlayerProfileModal('knowledge')">📖 Mở Nhật Ký Thuyền Trưởng</button>
+                    <button type="button" class="btn-quest-atlas" onclick="window.GAME.exportKnowledgeStudySheet()">📥 Tải Phiếu Ôn Tập</button>
+                </div>
+            </div>
+        `;
+    }
+
     showVictoryScreen(winner, lastQuiz = null, lastChosenIdx = null, winMode = "points") {
         if (!winner) return;
         this.victoryShownForMatch = true;
@@ -8173,6 +14059,7 @@ class GoldenJourneyGame {
                         <strong>${totalDmgDisplay}</strong>
                     </div>
                 </div>
+                ${this.buildVictoryPersonalKnowledgeHtml()}
             </div>
 
             <div class="turn-order-leaderboard" style="margin:6px 0">
@@ -8410,7 +14297,13 @@ class GoldenJourneyGame {
                     ctxBtn.classList.remove("hidden");
                 } else if (activeTile.resourceType) {
                     const cdText = activeTile.resourceCooldown > 0 ? ` (Hồi ${activeTile.resourceCooldown}v)` : ` (1 AP)`;
-                    ctxBtn.innerHTML = `⛏️ Khai Thác${cdText}`;
+                    const mineName = activeTile.mineDisplayName || "⛏️ Khai Thác";
+                    const mineOwner = this.getMineOwner(activeTile);
+                    const ownerTag = mineOwner ? ` • 🚩 ${mineOwner.name}` : ` • 🏳️ Tự do`;
+                    ctxBtn.innerHTML = `${mineName}${ownerTag}${cdText}`;
+                    ctxBtn.title = mineOwner
+                        ? `${mineName} — ${activeTile.mineShortFact || ''} | 🚩 Chủ mỏ: ${mineOwner.name} (Hòa bình 0💰 hoặc Tranh quyền)`
+                        : `${mineName} — ${activeTile.mineShortFact || ''} | 🏳️ Mỏ tự do (Đào đúng để cắm cờ)`;
                     ctxBtn.disabled = activeTile.resourceCooldown > 0 || activeTile.stormRestricted || !this.canSpendInteractiveAP(p);
                     ctxBtn.classList.remove("hidden");
                 } else if (activeTile.hasNPC) {
@@ -8520,6 +14413,26 @@ class GoldenJourneyGame {
         }
     }
 
+    getMineOwner(tile) {
+        if (!tile || !tile.resourceType) return null;
+        if (tile.flagOwnerKey) {
+            const byKey = (this.players || []).find(pl => pl && !pl.eliminated && World3D.getPlayerShipKey(pl) === tile.flagOwnerKey);
+            if (byKey) return byKey;
+        }
+        const ownerId = tile.mineOwnerId || (this.mineOwners && this.mineOwners[`${tile.q},${tile.r}`]) || null;
+        if (!ownerId) return null;
+        return (this.players || []).find(pl => pl && pl.id === ownerId && !pl.eliminated) || null;
+    }
+
+    syncAllMineFlags3D() {
+        if (!this.world || !Array.isArray(this.world.hexTiles) || typeof this.world.updateMineFlagVisual !== "function") return;
+        this.world.hexTiles.forEach(tile => {
+            if (!tile || !tile.resourceType) return;
+            const owner = this.getMineOwner(tile);
+            this.world.updateMineFlagVisual(tile, owner);
+        });
+    }
+
     renderPOITooltip(tile, clientX, clientY) {
         const tooltip = document.getElementById("hex-tooltip");
         if (!tooltip || !this.isGameStarted || !tile) return;
@@ -8608,15 +14521,28 @@ class GoldenJourneyGame {
             title = `⚓ ${tile.portName} (${tile.region.name})`;
             details = `Mua Đặc sản: ${tile.region.specialty.icon} ${tile.region.specialty.shortName} (2 Xu) • 🛡️ Bảo Hiểm Hàng Hải (10 Xu)<br/>📦 Tình trạng Key: ${keyInfoHtml}`;
         } else if (tile.resourceType) {
-            const rMap = { food: "🌾 Vựa Lúa / Ngư Trường (Hồi 2 vòng)", wood: "🌲 Lâm Trường Gỗ (Hồi 3 vòng)", iron: "⛏️ Mỏ Khoáng Sản Sắt (Hồi 4 vòng)" };
-            title = rMap[tile.resourceType];
+            const cdInfoMap = { food: "Hồi 2 vòng", wood: "Hồi 3 vòng", iron: "Hồi 4 vòng" };
+            const defaultNameMap = { food: "🌾 Vựa Lúa / Ngư Trường", wood: "🌲 Lâm Trường Gỗ", iron: "⛏️ Mỏ Khoáng Sản Sắt" };
+            const mineName = tile.mineDisplayName || defaultNameMap[tile.resourceType] || "⛏️ Mỏ Tài Nguyên";
+            const mineOwner = this.getMineOwner(tile);
+            title = `${mineName} <span style="font-size:10.5px; opacity:0.85">(${cdInfoMap[tile.resourceType] || ''})</span>`;
+
+            const factHtml = tile.mineShortFact
+                ? `<div style="color:#dbeafe; font-size:11px; margin:2px 0 5px; line-height:1.35">${tile.mineShortFact}</div>`
+                : "";
+            const ownerHtml = mineOwner
+                ? `<div style="margin-bottom:4px; color:#fde68a; font-weight:700">🚩 Chủ mỏ: <span style="color:${mineOwner.color || '#facc15'}">${mineOwner.name}</span> (Hòa bình 0💰 hoặc Tranh quyền)</div>`
+                : `<div style="margin-bottom:4px; color:#a7f3d0; font-weight:700">🏳️ Mỏ tự do (Đào đúng để cắm cờ)</div>`;
+
+            let statusHtml = "";
             if (tile.stormRestricted) {
-                details = `⛔ <strong>Đang bị phong tỏa bởi Giông Bão (Không thể vào khai thác)!</strong>`;
+                statusHtml = `⛔ <strong>Đang bị phong tỏa bởi Giông Bão (Không thể vào khai thác)!</strong>`;
             } else if (tile.resourceCooldown > 0) {
-                details = `⏳ Đang tái tạo sinh thái: Còn ${tile.resourceCooldown} vòng`;
+                statusHtml = `⏳ Đang tái tạo sinh thái: Còn ${tile.resourceCooldown} vòng`;
             } else {
-                details = `✅ Sẵn sàng khai thác (Đúng +2 Tài nguyên / Sai +1 Tài nguyên • Không nhận Xu)`;
+                statusHtml = `✅ Sẵn sàng khai thác (Đúng +2 Tài nguyên / Sai +1 Tài nguyên • Không nhận Xu)`;
             }
+            details = `${factHtml}${ownerHtml}${statusHtml}`;
         } else if (tile.hasNPC) {
             title = `🚢 Thương Đoàn Quốc Tế — Tàu FDI (Sự kiện hiếm)`;
             details = `✨ Xuất hiện 4–5 vòng 1 lần! Đến gặp để giải đố nhận <strong>+2 đến +3 Xu Vàng</strong>!`;
@@ -8902,222 +14828,296 @@ class GoldenJourneyGame {
         return Boolean(overlay && !overlay.classList.contains("hidden"));
     }
 
-    renderAtlasBodyHtml(activeTab = "all", searchQuery = "") {
+    getAtlasV4ShortTabName(regionId) {
+        const names = {
+            0: "Bắc Bộ",
+            1: "ĐB Sông Hồng",
+            2: "Miền Trung",
+            3: "Tây Nguyên",
+            4: "Đông Nam Bộ",
+            5: "ĐBSCL"
+        };
+        return names[regionId] || `Vùng ${regionId + 1}`;
+    }
+
+    renderAtlasV4MonumentTile(m) {
+        const lesson = m.geographyLesson || {};
+        const keyFacts = Array.isArray(lesson.keyFacts) ? lesson.keyFacts : [];
+        const factsHtml = keyFacts.map(f => {
+            const idx = f.indexOf(":");
+            if (idx > 0 && idx < 42) {
+                return `<li><strong style="color:#fde68a">${f.slice(0, idx + 1)}</strong>${f.slice(idx + 1)}</li>`;
+            }
+            return `<li>${f}</li>`;
+        }).join("");
+
+        const hasValidUrl = Boolean(m.photoSourceUrl && /^https?:\/\//i.test(String(m.photoSourceUrl).trim()));
+        const inlineSourceParts = [m.photoAuthor, m.photoLicense].filter(Boolean);
+        const citeLines = [];
+        if (inlineSourceParts.length > 0) citeLines.push(`📸 ${inlineSourceParts.join(" • ")}`);
+        if (hasValidUrl) {
+            const cleanUrl = String(m.photoSourceUrl).trim();
+            citeLines.push(`🔗 Trang nguồn gốc: <a href="${cleanUrl}" target="_blank" rel="noopener noreferrer" class="atlas-lb-source-link">${cleanUrl} ↗</a>`);
+        }
+        if (m.articleSourceCite) citeLines.push(`📚 ${m.articleSourceCite}`);
+
+        return `
+            <div class="atlas-v4-mon-tile">
+                <div class="atlas-v4-mon-top">
+                    <div class="atlas-v4-mon-thumb-wrap" onclick="window.GAME && window.GAME.openAtlasLightboxByMonument('${m.id}')" title="Bấm để phóng to ảnh &amp; xem nguồn gốc">
+                        <img src="${m.image}" alt="${m.name}" />
+                        <span class="atlas-v4-mon-zoom">🔍</span>
+                    </div>
+                    <div class="atlas-v4-mon-meta">
+                        <div class="atlas-v4-mon-name">🏛️ ${m.name}</div>
+                        <div class="atlas-v4-mon-prov">${m.province || ""} ${m.relicName ? `• ${m.relicIcon || "✨"} ${m.relicName}` : ""}</div>
+                        ${(m.photoAuthor || hasValidUrl) ? `
+                            <div class="atlas-v4-mon-credit">
+                                ${m.photoAuthor ? `<span>${m.photoAuthor}</span>` : ""}
+                                ${hasValidUrl ? ` • <a href="${String(m.photoSourceUrl).trim()}" target="_blank" rel="noopener noreferrer">Nguồn ↗</a>` : ""}
+                            </div>
+                        ` : ""}
+                    </div>
+                </div>
+                <details class="atlas-mon-accordion">
+                    <summary>📖 Hồ sơ Địa lý &amp; Nguồn học thuật</summary>
+                    <div class="atlas-mon-lesson-body">
+                        ${lesson.headline ? `<div style="font-weight:800; color:#fde68a; margin-bottom:4px">${lesson.headline}</div>` : ""}
+                        <div>${lesson.summary || ""}</div>
+                        ${factsHtml ? `<ul class="atlas-mon-facts">${factsHtml}</ul>` : ""}
+                        ${citeLines.length > 0 ? `<div class="atlas-mon-cite">${citeLines.join("<br/>")}</div>` : ""}
+                    </div>
+                </details>
+            </div>
+        `;
+    }
+
+    setAtlasCompareTopic(topic = "all") {
+        const allowed = new Set(["all", "nature", "mineral", "agri", "economy"]);
+        this.atlasCompareTopic = allowed.has(topic) ? topic : "all";
+        const bodyEl = document.getElementById("atlas-dynamic-body");
+        if (bodyEl) {
+            bodyEl.innerHTML = this.renderAtlasBodyHtml("all");
+        }
+    }
+
+    renderAtlasBodyHtml(activeTab = "all") {
         const allRegions = (window.GAME_DATA && window.GAME_DATA.regions) || [];
         const allMonuments = (window.GAME_DATA && window.GAME_DATA.monuments) || [];
-        const normQ = this.normalizeRuleSearch(searchQuery);
 
-        // LIVE CROSS-ATLAS SEARCH MODE
-        if (normQ) {
-            const matchedRegions = allRegions.filter(r => {
-                const meta = this.getAtlasRegionMeta(r.id);
-                const hay = this.normalizeRuleSearch(
-                    `${r.name} ${r.enName} ${r.code} ${meta.portName} ${r.terrainDesc} ${r.climateDesc} ${r.strengths} ${r.specialty.name} ${r.specialty.shortName} ${r.specialty.desc} ${meta.tips.join(" ")}`
-                );
-                return hay.includes(normQ);
-            });
-            const matchedMons = allMonuments.filter(m => {
-                const lesson = m.geographyLesson || {};
-                const hay = this.normalizeRuleSearch(
-                    `${m.name} ${m.enName || ""} ${m.province} ${m.relicName || ""} ${lesson.headline || ""} ${lesson.summary || ""} ${(lesson.keyFacts || []).join(" ")}`
-                );
-                return hay.includes(normQ);
-            });
-
-            const totalHits = matchedRegions.length + matchedMons.length;
-            if (totalHits === 0) {
-                return `
-                    <div class="rule-visual-card" style="text-align:center; padding:24px 16px; margin-bottom:12px">
-                        <div style="font-size:24px; margin-bottom:6px">🔍</div>
-                        <div style="font-weight:800; color:#fde68a">Không tìm thấy Vùng, Đặc sản hoặc Di tích khớp với "${searchQuery.replace(/[<>&"]/g, "")}"</div>
-                        <div style="font-size:12px; color:#9cc4d4; margin-top:4px">Thử tìm: <strong>Hạ Long, Cà phê, Bazan, Gió Lào, ST25, Quy Nhơn, Hải Phòng</strong></div>
-                    </div>
-                `;
-            }
-
-            return `
-                <div style="font-size:12px; font-weight:800; color:#123142; margin-bottom:9px">
-                    🔎 Tìm thấy <strong>${totalHits}</strong> kết quả (${matchedRegions.length} Vùng/Đặc sản • ${matchedMons.length} Di tích):
-                </div>
-                ${matchedRegions.length > 0 ? `
-                    <div class="atlas-overview-grid">
-                        ${matchedRegions.map(r => {
-                            const meta = this.getAtlasRegionMeta(r.id);
-                            const mons = allMonuments.filter(m => m.regionId === r.id);
-                            return `
-                                <div class="atlas-ov-card" onclick="window.GAME.openAtlasModal('${r.id}')" title="Bấm để xem chi tiết ${r.name}">
-                                    <div class="atlas-ov-colorbar" style="background:${r.color}"></div>
-                                    <div class="atlas-ov-body">
-                                        <div class="atlas-ov-top">
-                                            <span class="atlas-ov-name">${r.id + 1}. ${r.name}</span>
-                                            <span class="atlas-code-pill">${r.code}</span>
-                                        </div>
-                                        <div class="atlas-ov-badges">
-                                            <div class="atlas-ov-line"><strong>⚓ Cảng:</strong> <span>${meta.portName}</span></div>
-                                            <div class="atlas-ov-line"><strong>📦 Đặc sản:</strong> <span>${r.specialty.icon} ${r.specialty.shortName}</span></div>
-                                            <div class="atlas-ov-line"><strong>🏛️ Di tích (${mons.length}):</strong> <span>${mons.map(m => m.name).join(" • ")}</span></div>
-                                        </div>
-                                    </div>
-                                </div>
-                            `;
-                        }).join("")}
-                    </div>
-                ` : ""}
-                ${matchedMons.length > 0 ? `
-                    <div class="atlas-section-title">🏛️ Di Tích Khớp Từ Khóa (${matchedMons.length})</div>
-                    <div class="atlas-mon-list">
-                        ${matchedMons.map(m => this.renderAtlasMonumentCard(m)).join("")}
-                    </div>
-                ` : ""}
-            `;
-        }
-
-        // TAB 0: 🇻🇳 TOÀN CẢNH 6 VÙNG (NORTH -> SOUTH OVERVIEW GRID)
+        // TAB 0: 🗺️ BẢNG ĐỐI CHIẾU ATLAT 6 VÙNG (5 NÚT LỌC CHUYÊN ĐỀ)
         if (activeTab === "all") {
+            const topic = this.atlasCompareTopic || "all";
+            const topics = [
+                { key: "all", label: "📋 Tất cả" },
+                { key: "nature", label: "⛰️ Tự nhiên & Khí hậu" },
+                { key: "mineral", label: "⛏️ Khoáng sản & Năng lượng" },
+                { key: "agri", label: "🌾 Nông – Lâm – Ngư" },
+                { key: "economy", label: "⚓ Cảng & Kinh tế" }
+            ];
+
+            const topicHeaderMap = {
+                nature: "⛰️ Tự nhiên, Địa hình & Khí hậu Đặc Thù (6 Vùng)",
+                mineral: "⛏️ Khoáng sản, Năng lượng & Tài nguyên Chủ Lực (6 Vùng)",
+                agri: "🌾 Nông – Lâm – Ngư nghiệp & Đặc Sản (6 Vùng)",
+                economy: "⚓ Cảng Cửa Ngõ, Thế Mạnh Kinh Tế & Liên Kết Vùng (6 Vùng)"
+            };
+
+            const tableHtml = topic === "all"
+                ? `
+                    <table class="atlas-v4-table">
+                        <thead>
+                            <tr>
+                                <th>Vùng &amp; Cảng cửa ngõ</th>
+                                <th>⛰️ Tự nhiên &amp; Khí hậu</th>
+                                <th>⛏️ Khoáng sản &amp; Năng lượng</th>
+                                <th>🌾 Nông – Lâm – Ngư</th>
+                                <th>⚓ Kinh tế &amp; Vai trò</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            ${allRegions.map(r => {
+                                const meta = this.getAtlasRegionMeta(r.id);
+                                const qt = (r.atlasGuide && r.atlasGuide.quickTags) || {};
+                                return `
+                                    <tr onclick="window.GAME.openAtlasModal('${r.id}')" title="Bấm để mở 4 thẻ chi tiết ${r.name}">
+                                        <td class="atlas-v4-region-cell" style="border-left-color:${r.color}">
+                                            <div class="atlas-v4-reg-name"><span class="atlas-tab-dot" style="background:${r.color}"></span>${r.id + 1}. ${this.getAtlasV4ShortTabName(r.id)}</div>
+                                            <div class="atlas-v4-reg-port">⚓ ${meta.portName}</div>
+                                        </td>
+                                        <td>${qt.nature || r.climateDesc || ""}</td>
+                                        <td>${qt.mineral || ""}</td>
+                                        <td>${qt.agri || (r.specialty && r.specialty.shortName) || ""}</td>
+                                        <td>${qt.economy || r.strengths || ""}</td>
+                                    </tr>
+                                `;
+                            }).join("")}
+                        </tbody>
+                    </table>
+                `
+                : `
+                    <table class="atlas-v4-table">
+                        <thead>
+                            <tr>
+                                <th>Vùng &amp; Cảng cửa ngõ</th>
+                                <th>${topicHeaderMap[topic] || "Chuyên đề đối chiếu"}</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            ${allRegions.map(r => {
+                                const meta = this.getAtlasRegionMeta(r.id);
+                                const ag = r.atlasGuide || {};
+                                const qt = ag.quickTags || {};
+                                let items = [];
+                                let badgeText = "";
+                                if (topic === "nature") {
+                                    badgeText = qt.nature || "";
+                                    items = Array.isArray(ag.nature) && ag.nature.length ? ag.nature : [r.terrainDesc, r.climateDesc].filter(Boolean);
+                                } else if (topic === "mineral") {
+                                    badgeText = qt.mineral || "";
+                                    items = Array.isArray(ag.resources) && ag.resources.length ? ag.resources : [r.strengths].filter(Boolean);
+                                } else if (topic === "agri") {
+                                    badgeText = qt.agri || "";
+                                    items = Array.isArray(ag.resources) && ag.resources.length ? ag.resources : [r.specialty && r.specialty.desc].filter(Boolean);
+                                } else {
+                                    badgeText = qt.economy || "";
+                                    const locPort = Array.isArray(ag.location) && ag.location.length ? [ag.location[0]] : [`Cửa ngõ giao thương: <strong>${meta.portName}</strong>.`];
+                                    const econArr = Array.isArray(ag.economy) && ag.economy.length ? ag.economy : [r.strengths].filter(Boolean);
+                                    items = [...locPort, ...econArr];
+                                }
+                                return `
+                                    <tr onclick="window.GAME.openAtlasModal('${r.id}')" title="Bấm để mở 4 thẻ chi tiết ${r.name}">
+                                        <td class="atlas-v4-region-cell" style="border-left-color:${r.color}">
+                                            <div class="atlas-v4-reg-name"><span class="atlas-tab-dot" style="background:${r.color}"></span>${r.id + 1}. ${this.getAtlasV4ShortTabName(r.id)}</div>
+                                            <div class="atlas-v4-reg-port">⚓ ${meta.portName}</div>
+                                            <div class="atlas-v4-reg-hint">Bấm để xem chi tiết →</div>
+                                        </td>
+                                        <td>
+                                            ${badgeText ? `<div class="atlas-v4-focus-tag">${badgeText}</div>` : ""}
+                                            <ul class="atlas-v4-focus-list">
+                                                ${items.map(line => `<li>${line}</li>`).join("")}
+                                            </ul>
+                                        </td>
+                                    </tr>
+                                `;
+                            }).join("")}
+                        </tbody>
+                    </table>
+                `;
+
             return `
-                <div class="atlas-overview-grid">
-                    ${allRegions.map(r => {
-                        const meta = this.getAtlasRegionMeta(r.id);
-                        const mons = allMonuments.filter(m => m.regionId === r.id);
-                        return `
-                            <div class="atlas-ov-card" onclick="window.GAME.openAtlasModal('${r.id}')" title="Bấm để mở hồ sơ chi tiết ${r.name}">
-                                <div class="atlas-ov-colorbar" style="background:${r.color}"></div>
-                                <div class="atlas-ov-body">
-                                    <div class="atlas-ov-top">
-                                        <span class="atlas-ov-name">${r.id + 1}. ${r.name}</span>
-                                        <span class="atlas-code-pill">${r.code}</span>
-                                    </div>
-                                    <div class="atlas-ov-badges">
-                                        <div class="atlas-ov-line"><strong>⚓ Cảng:</strong> <span>${meta.portName}</span></div>
-                                        <div class="atlas-ov-line"><strong>📦 Đặc sản:</strong> <span>${r.specialty.icon} ${r.specialty.shortName}</span></div>
-                                        <div class="atlas-ov-line"><strong>🏛️ Di tích (${mons.length}):</strong> <span>${mons.map(m => m.name).join(" • ")}</span></div>
-                                    </div>
-                                </div>
-                            </div>
-                        `;
-                    }).join("")}
+                <div class="atlas-v4-topic-bar">
+                    ${topics.map(tp => `
+                        <button type="button" class="atlas-v4-topic-btn ${topic === tp.key ? 'active' : ''}"
+                                onclick="window.GAME && window.GAME.setAtlasCompareTopic('${tp.key}')">
+                            ${tp.label}
+                        </button>
+                    `).join("")}
+                </div>
+                <div class="atlas-v4-table-wrap">
+                    ${tableHtml}
+                </div>
+                <div style="font-size:11.5px; color:#9cc4d4; margin-top:7px; text-align:center">
+                    💡 Bấm vào bất kỳ dòng vùng nào trên bảng để mở nhanh <strong>4 thẻ dữ kiện chi tiết</strong> của vùng đó.
                 </div>
             `;
         }
 
-        // DETAIL TAB FOR REGION 0..5
+        // 6 TAB CHI TIẾT VÙNG — BỐ CỤC 4 THẺ CỐ ĐỊNH + HÀNG NGANG DI TÍCH
         const r = allRegions.find(reg => String(reg.id) === String(activeTab)) || allRegions[0];
         if (!r) return "";
         const meta = this.getAtlasRegionMeta(r.id);
         const mons = allMonuments.filter(m => m.regionId === r.id);
+        const ag = r.atlasGuide || {};
+
+        const cardLocation = Array.isArray(ag.location) && ag.location.length
+            ? ag.location
+            : [`Cảng cửa ngõ: <strong>${meta.portName}</strong>.`];
+        const cardNature = Array.isArray(ag.nature) && ag.nature.length
+            ? ag.nature
+            : [r.terrainDesc, r.climateDesc].filter(Boolean);
+        const cardResources = Array.isArray(ag.resources) && ag.resources.length
+            ? ag.resources
+            : [r.strengths].filter(Boolean);
+        const cardEconomy = Array.isArray(ag.economy) && ag.economy.length
+            ? ag.economy
+            : [r.specialty && r.specialty.desc].filter(Boolean);
 
         return `
-            <div class="atlas-hero-strip" style="border-left-color:${r.color}">
-                <div class="atlas-hero-top">
-                    <div>
-                        <h3 class="atlas-hero-title">${r.id + 1}. ${r.name}</h3>
-                        <div class="atlas-hero-en">${r.enName}</div>
-                    </div>
-                    <span class="atlas-code-pill">${r.code}</span>
-                </div>
-                <div class="atlas-hero-pills">
-                    <span class="atlas-meta-pill">⚓ ${meta.portName}</span>
-                    <span class="atlas-meta-pill is-gold">${r.specialty.icon} Đặc sản: ${r.specialty.shortName}</span>
-                    <span class="atlas-meta-pill">🏛️ ${mons.length} Di tích</span>
+            <div class="atlas-v4-region-bar" style="border-left-color:${r.color}">
+                <h3 class="atlas-v4-region-bar-title">${r.id + 1}. ${r.name}</h3>
+                <div class="atlas-v4-region-bar-pills">
+                    <span class="atlas-v4-pill">⚓ ${meta.portName}</span>
+                    <span class="atlas-v4-pill is-gold">${r.specialty.icon} ${r.specialty.shortName}</span>
                 </div>
             </div>
 
-            <div class="atlas-3pillar-grid">
-                <div class="atlas-pillar-card">
-                    <div class="atlas-pillar-head"><span>⛰️</span><span>Địa Hình &amp; Thổ Nhưỡng</span></div>
-                    <div>${this.highlightAtlasKeywords(r.terrainDesc, "terrain")}</div>
+            <div class="atlas-v4-4grid">
+                <div class="atlas-v4-card">
+                    <div class="atlas-v4-card-head"><span>📍</span><span>Vị trí, Cảng &amp; Giao thông</span></div>
+                    <ul class="atlas-v4-card-list">
+                        ${cardLocation.map(item => `<li>${item}</li>`).join("")}
+                    </ul>
                 </div>
-                <div class="atlas-pillar-card">
-                    <div class="atlas-pillar-head"><span>🌦️</span><span>Khí Hậu &amp; Thủy Văn</span></div>
-                    <div>${this.highlightAtlasKeywords(r.climateDesc, "climate")}</div>
+                <div class="atlas-v4-card">
+                    <div class="atlas-v4-card-head"><span>⛰️</span><span>Tự nhiên &amp; Khí hậu</span></div>
+                    <ul class="atlas-v4-card-list">
+                        ${cardNature.map(item => `<li>${item}</li>`).join("")}
+                    </ul>
                 </div>
-                <div class="atlas-pillar-card">
-                    <div class="atlas-pillar-head"><span>🏭</span><span>Thế Mạnh Kinh Tế</span></div>
-                    <div>${this.highlightAtlasKeywords(r.strengths, "strengths")}</div>
+                <div class="atlas-v4-card">
+                    <div class="atlas-v4-card-head"><span>⛏️</span><span>Tài nguyên &amp; Nông – Lâm – Ngư</span></div>
+                    <ul class="atlas-v4-card-list">
+                        ${cardResources.map(item => `<li>${item}</li>`).join("")}
+                    </ul>
+                </div>
+                <div class="atlas-v4-card">
+                    <div class="atlas-v4-card-head"><span>⚙️</span><span>Thế mạnh Kinh tế &amp; Vai trò</span></div>
+                    <ul class="atlas-v4-card-list">
+                        ${cardEconomy.map(item => `<li>${item}</li>`).join("")}
+                    </ul>
                 </div>
             </div>
 
-            <div class="atlas-spec-banner">
-                <div class="atlas-spec-big-icon">${r.specialty.icon}</div>
-                <div class="atlas-spec-content">
-                    <div class="atlas-spec-title">📦 Đặc Sản Vùng: ${r.specialty.name}</div>
-                    <div class="atlas-spec-desc">${r.specialty.desc}</div>
-                    <div class="atlas-spec-trade-strip">
-                        <span>Giá gốc tại cảng: <span class="hl-gold">2 💰</span></span>
-                        <span>•</span>
-                        <span>Chiến thuật: Mua tại <strong>${meta.portName}</strong> → Chở sang vùng khác bán ăn chênh lệch (<span class="hl-mint">+1 đến +5 💰</span>) hoặc trả Nhiệm Vụ Chung.</span>
-                    </div>
-                </div>
+            <div class="atlas-section-title" style="margin-top:4px; margin-bottom:7px">🏛️ Di Tích Tiêu Biểu Của Vùng (${mons.length})</div>
+            <div class="atlas-v4-mon-row">
+                ${mons.map(m => this.renderAtlasV4MonumentTile(m)).join("")}
             </div>
-
-            <div class="atlas-section-title">🏛️ Di Tích Lịch Sử – Địa Lý Của Vùng (${mons.length})</div>
-            <div class="atlas-mon-list">
-                ${mons.map(m => this.renderAtlasMonumentCard(m)).join("")}
-            </div>
-
-            <details class="rule-accordion">
-                <summary>💡 Mẹo Giao Thương &amp; Ghi Nhớ Nhanh Vùng Này</summary>
-                <div class="rule-accordion-body">
-                    ${meta.tips.map(t => `<div>• ${t}</div>`).join("")}
-                </div>
-            </details>
         `;
-    }
-
-    filterAtlasSearch(val) {
-        this.atlasSearchQuery = String(val || "");
-        const bodyEl = document.getElementById("atlas-dynamic-body");
-        const clearBtn = document.getElementById("atlas-search-clear");
-        if (clearBtn) clearBtn.classList.toggle("hidden", !this.atlasSearchQuery.trim());
-        if (bodyEl) {
-            bodyEl.innerHTML = this.renderAtlasBodyHtml(this.selectedAtlasTab || "all", this.atlasSearchQuery);
-        }
-    }
-
-    clearAtlasSearch() {
-        const inp = document.getElementById("atlas-search-input");
-        if (inp) {
-            inp.value = "";
-            inp.focus();
-        }
-        this.filterAtlasSearch("");
     }
 
     openAtlasModal(regionFilter = "all") {
         const allRegions = (window.GAME_DATA && window.GAME_DATA.regions) || [];
         const activeTab = (regionFilter === undefined || regionFilter === null) ? "all" : String(regionFilter);
         this.selectedAtlasTab = activeTab;
-        this.atlasSearchQuery = "";
+        if (activeTab === "all" && !this.atlasCompareTopic) {
+            this.atlasCompareTopic = "all";
+        }
+        // Khi mở mới từ Quiz / Đơn Mật (regionFilter mặc định = "all"), luôn reset về chế độ xem Tất cả ở Tab 0
+        if (regionFilter === "all") {
+            this.atlasCompareTopic = "all";
+        }
 
         const navTabs = [
-            { id: "all", shortLabel: "Toàn Cảnh", label: "🇻🇳 Toàn Cảnh 6 Vùng", color: null },
+            { id: "all", shortLabel: "Bảng Đối Chiếu", label: "🗺️ Bảng Đối Chiếu", color: null },
             ...allRegions.map(r => {
-                const meta = this.getAtlasRegionMeta(r.id);
-                return { id: String(r.id), shortLabel: meta.shortTab, label: meta.shortTab, color: r.color };
+                const shortName = this.getAtlasV4ShortTabName(r.id);
+                return { id: String(r.id), shortLabel: shortName, label: shortName, color: r.color };
             })
         ];
         const curIdx = Math.max(0, navTabs.findIndex(t => t.id === activeTab));
         const prevTab = curIdx > 0 ? navTabs[curIdx - 1] : null;
         const nextTab = curIdx < navTabs.length - 1 ? navTabs[curIdx + 1] : null;
-        const posLabel = curIdx === 0 ? "Toàn cảnh" : `Vùng ${curIdx}/6`;
+        const posLabel = curIdx === 0 ? "Bảng Đối Chiếu" : `Vùng ${curIdx}/6`;
 
         const html = `
             <div class="modal-sticky-top">
-                <div class="rule-header-bar">
-                    <div>
-                        <div class="modal-header-badge" style="background:#123142; border-color:#e6b84a; color:#fde68a; margin-bottom:2px">
-                            <span>🗺️ CẨM NANG 6 VÙNG KINH TẾ VIỆT NAM — ATLAS HẢI TRÌNH</span>
-                        </div>
-                    </div>
-                    <div class="rule-search-wrap">
-                        <input type="text" id="atlas-search-input" class="rule-search-input"
-                               placeholder="🔍 Tìm nhanh: Hạ Long, Cà phê, Bazan, Gió Lào, ST25..."
-                               oninput="window.GAME && window.GAME.filterAtlasSearch(this.value)" />
-                        <button type="button" id="atlas-search-clear" class="rule-search-clear hidden"
-                                title="Xóa tìm kiếm" onclick="window.GAME && window.GAME.clearAtlasSearch()">✕</button>
+                <div class="rule-header-bar" style="margin-bottom:2px">
+                    <div class="modal-header-badge" style="background:#123142; border-color:#e6b84a; color:#fde68a; margin-bottom:0">
+                        <span>🗺️ CẨM NANG ATLAT 6 VÙNG KINH TẾ VIỆT NAM</span>
                     </div>
                 </div>
-                <div class="rule-cat-tabs">
+                <div class="rule-cat-tabs atlas-v4-tabs">
                     ${navTabs.map(t => `
                         <button class="rule-cat-tab ${activeTab === t.id ? 'active' : ''}"
                                 onclick="window.GAME.openAtlasModal('${t.id}')">
@@ -9128,7 +15128,7 @@ class GoldenJourneyGame {
             </div>
 
             <div id="atlas-dynamic-body">
-                ${this.renderAtlasBodyHtml(activeTab, "")}
+                ${this.renderAtlasBodyHtml(activeTab)}
             </div>
 
             <div class="rule-footer-nav">
@@ -9155,20 +15155,6 @@ class GoldenJourneyGame {
             </div>
         `;
         this.showModal(html);
-
-        const searchInp = document.getElementById("atlas-search-input");
-        if (searchInp) {
-            searchInp.addEventListener("keydown", (e) => {
-                if (e.key === "Escape") {
-                    e.preventDefault();
-                    if (searchInp.value) {
-                        this.clearAtlasSearch();
-                    } else {
-                        this.closeModal();
-                    }
-                }
-            });
-        }
     }
 
     previewMonumentEncyclopedia(monId) {
@@ -9257,7 +15243,7 @@ class GoldenJourneyGame {
                         <ul class="rule-formula-list">
                             <li>📍 <strong>Bấm lần 1:</strong> Khóa đường đi dự kiến (hoặc <strong>giữ kéo chuột</strong> vẽ đường lách né Bãi Đá Ngầm).</li>
                             <li>⛵ <strong>Bấm lần 2 / thả chuột:</strong> Tàu chạy; bấm <span class="rule-kbd">Chuột phải</span> hoặc <span class="rule-kbd">Esc</span> để hủy đường.</li>
-                            <li>⚡ <strong>Tốc độ:</strong> Ngày thường <span class="hl-sky">1 AP = 2 ô</span> (max 6 ô) • Siêu Bão Yagi <span class="hl-rose">1 AP = 1 ô</span>.</li>
+                            <li>⚡ <strong>Tốc độ:</strong> Ngày thường <span class="hl-sky">1 AP = 2 ô</span> (max 6 ô) • Siêu Bão <span class="hl-rose">1 AP = 1 ô</span>.</li>
                             <li>🪨 <strong>Bãi Đá Ngầm:</strong> Đi ngang hoặc dừng lên mất <span class="hl-rose">-1 ❤️ HP</span> mỗi ô.</li>
                         </ul>
                     </div>
@@ -9265,7 +15251,7 @@ class GoldenJourneyGame {
             },
             {
                 tabId: "movement_reef",
-                keywords: "afk 50s 45s 5s may dang tu dong tu chuyen luot 0 ap bien trong dong bang dong ho bot",
+                keywords: "afk 50s 45s 5s 9s 14s may dang tu dong tu chuyen luot 0 ap bien trong dong bang dong ho bot",
                 html: `
                     <div class="rule-visual-card">
                         <div class="rule-card-head">
@@ -9273,8 +15259,8 @@ class GoldenJourneyGame {
                             <h4>Tự Chuyển Lượt &amp; Chống AFK 50s</h4>
                         </div>
                         <ul class="rule-formula-list">
-                            <li>⏭️ <strong>Hết sạch 0 AP:</strong> Tự chuyển lượt sau <span class="hl-gold">5s</span> (PvP).</li>
-                            <li>🌊 <strong>Hết AP đi ở biển trống:</strong> Chờ <span class="hl-sky">5s</span> (đủ bấm Sửa tàu) → đếm ngược <span class="hl-gold">5s</span> tự xong lượt.</li>
+                            <li>⏭️ <strong>Hết sạch 0 AP:</strong> Chờ <span class="hl-sky">5s</span> → đếm ngược <span class="hl-gold">9s</span> (tổng 14s) tự chuyển lượt (PvP).</li>
+                            <li>🌊 <strong>Hết AP đi ở biển trống:</strong> Chờ <span class="hl-sky">5s</span> (đủ bấm Sửa tàu) → đếm ngược <span class="hl-gold">9s</span> (tổng 14s) tự xong lượt.</li>
                             <li>🤖 <strong>AFK 50s (45s + 5s):</strong> Bot lái thay (<span class="hl-mint">0 phạt Xu/HP</span>), hiện bảng <strong>"Máy đang tự động"</strong>.</li>
                             <li>✋ <strong>Lấy lại quyền lái:</strong> Chạm/bấm bất kỳ đâu trên màn hình (đồng hồ 45:00 tự <code>⏸️</code> sau 45s đứng yên).</li>
                         </ul>
@@ -9300,7 +15286,7 @@ class GoldenJourneyGame {
             // TAB 3
             {
                 tabId: "port_market",
-                keywords: "cang thuong quyen thue 1 xu 0 xu tu do dong nam bo p2p barter 0% thue 0 ap dac san xuat khau 5 phut",
+                keywords: "cang thuong quyen thue 1 xu 0 xu tu do dong nam bo p2p barter 0% thue 0 ap dac san xuat khau 5 phut cam co mo dia danh hoa binh tranh quyen max 2 co",
                 html: `
                     <div class="rule-vs-grid">
                         <div class="rule-visual-card">
@@ -9326,6 +15312,11 @@ class GoldenJourneyGame {
                                 <li>🌾 <strong>Hàng hóa:</strong> Lúa, Gỗ, Sắt &amp; Đặc sản (không giao dịch Key &amp; Bảo Hiểm).</li>
                             </ul>
                         </div>
+                    </div>
+                    <div class="rule-visual-card full-span" style="margin-top:8px">
+                        <ul class="rule-formula-list">
+                            <li>🚩 <strong>Cắm Cờ Mỏ Địa Danh (Max 2 cờ • Hòa bình 0💰 vs. Tranh quyền 0💰):</strong> Đào đúng mỏ tự do sẽ tự cắm cờ; vào mỏ đối thủ chọn <span class="hl-mint">🤝 Hòa bình 0💰</span> (chủ mỏ nhận +1💰 hoa hồng hệ thống, tối đa 1💰/vòng &amp; 3💰/cờ) hoặc <span class="hl-gold">⚔️ Tranh quyền 0💰</span> (câu Khó cướp cờ +1💰; Giông Bão quét sạch cờ).</li>
+                        </ul>
                     </div>
                 `
             },
@@ -9401,7 +15392,7 @@ class GoldenJourneyGame {
                         <div class="rule-wphase-node is-storm"><span class="rw-ic">⛈️</span><strong>Giông Bão</strong><small>20–27p</small></div>
                         <div class="rule-wphase-node"><span class="rw-ic">🌅</span><strong>Hoàng Hôn</strong><small>27–29p</small></div>
                         <div class="rule-wphase-node"><span class="rw-ic">🌌</span><strong>Đêm Sao</strong><small>29–34p</small></div>
-                        <div class="rule-wphase-node is-yagi"><span class="rw-ic">🌀</span><strong>Bão Yagi</strong><small>34–45p</small></div>
+                        <div class="rule-wphase-node is-yagi"><span class="rw-ic">🌀</span><strong>Siêu Bão</strong><small>34–45p</small></div>
                     </div>
                 `
             },
@@ -9428,7 +15419,7 @@ class GoldenJourneyGame {
                     <div class="rule-visual-card alert-yagi">
                         <div class="rule-card-head">
                             <span class="rule-card-icon">🌀</span>
-                            <h4>Báo Động Đỏ: Siêu Bão Yagi (34:00–45:00)</h4>
+                            <h4>Báo Động Đỏ: Siêu Bão (34:00–45:00)</h4>
                         </div>
                         <ul class="rule-formula-list">
                             <li>🌊 <strong>Sóng dữ cực chậm:</strong> <span class="hl-rose">1 AP = 1 ô</span> (max 3 ô/lượt); đào mỏ sai bị Sét đánh <span class="hl-rose">-1 ❤️ HP</span>.</li>
@@ -9495,10 +15486,10 @@ class GoldenJourneyGame {
             `,
             weather_events: `
                 <details class="rule-accordion">
-                    <summary>💡 Mẹo tận dụng Hoàng Hôn / Đêm Sao &amp; vượt Bão Yagi</summary>
+                    <summary>💡 Mẹo tận dụng Hoàng Hôn / Đêm Sao &amp; vượt Siêu Bão</summary>
                     <div class="rule-accordion-body">
                         <div>• <strong>Giờ vàng hồi mỏ (27:00–34:00):</strong> Trong pha Hoàng Hôn &amp; Đêm Sao, mọi mỏ tài nguyên được <span class="hl-mint">giảm 1 vòng hồi phục</span>.</div>
-                        <div>• <strong>Sống sót qua Bão Yagi:</strong> Giữ sẵn <strong>🛡️ Bảo Hiểm Hàng Hải</strong> hoặc dừng ở 3 AP khi máu yếu để tránh kích hoạt Câu Hỏi Tâm Bão ở mốc 4 AP!</div>
+                        <div>• <strong>Sống sót qua Siêu Bão:</strong> Giữ sẵn <strong>🛡️ Bảo Hiểm Hàng Hải</strong> hoặc dừng ở 3 AP khi máu yếu để tránh kích hoạt Câu Hỏi Tâm Bão ở mốc 4 AP!</div>
                     </div>
                 </details>
             `
@@ -9521,7 +15512,7 @@ class GoldenJourneyGame {
                     <div class="rule-visual-card" style="text-align:center; padding:24px 16px; margin-bottom:12px">
                         <div style="font-size:24px; margin-bottom:6px">🔍</div>
                         <div style="font-weight:800; color:#fde68a">Không tìm thấy quy tắc khớp với "${searchQuery.replace(/[<>&"]/g, "")}"</div>
-                        <div style="font-size:12px; color:#9cc4d4; margin-top:4px">Thử các từ khóa như: <strong>Yagi, Key, AFK, Thuế, P2P, Đá ngầm, 15, Bảo hiểm</strong></div>
+                        <div style="font-size:12px; color:#9cc4d4; margin-top:4px">Thử các từ khóa như: <strong>Siêu Bão, Key, AFK, Thuế, P2P, Đá ngầm, 15, Bảo hiểm</strong></div>
                     </div>
                 `;
             }
@@ -9609,7 +15600,7 @@ class GoldenJourneyGame {
                     </div>
                     <div class="rule-search-wrap">
                         <input type="text" id="rulebook-search-input" class="rule-search-input"
-                               placeholder="🔍 Tìm nhanh: Yagi, Key, AFK, Thuế..."
+                               placeholder="🔍 Tìm nhanh: Siêu Bão, Key, AFK, Thuế..."
                                oninput="window.GAME && window.GAME.filterRulebookSearch(this.value)" />
                         <button type="button" id="rulebook-search-clear" class="rule-search-clear hidden"
                                 title="Xóa tìm kiếm" onclick="window.GAME && window.GAME.clearRulebookSearch()">✕</button>
@@ -9684,6 +15675,32 @@ class GoldenJourneyGame {
         content.dataset.dragY = "0";
         overlay.classList.remove("hidden");
 
+        // Auto-toggle 2-column #quiz-side-chat ONLY when showing an active Quiz modal
+        const htmlStr = String(innerHTML || "");
+        const isQuizModal = Boolean(
+            (this.hasActiveUnansweredQuiz() && this.activePendingQuiz && !this.activePendingQuiz.minimized) ||
+            (this.openingQuizState && !this.openingQuizState.matchStarted && /opening-quiz|openingQuiz|submitOpeningQuiz/i.test(htmlStr)) ||
+            /class="quiz-box"|class="fdi-manifest-sheet"|spectator-quiz-banner|active-quiz-countdown/i.test(htmlStr)
+        );
+        this.isQuizSideChatOpen = isQuizModal;
+        overlay.classList.toggle("has-quiz-chat", isQuizModal);
+        const quizSideChatEl = document.getElementById("quiz-side-chat");
+        if (quizSideChatEl) {
+            quizSideChatEl.classList.toggle("hidden", !isQuizModal);
+            if (isQuizModal) {
+                const tagEl = document.getElementById("quiz-chat-room-tag");
+                if (tagEl) {
+                    tagEl.textContent = (this.roomState && this.roomState.code)
+                        ? `Phòng ${this.roomState.code}`
+                        : "🧭 Chat cục bộ";
+                }
+                this.roomChatUnreadCount = 0;
+                this.updateChatUnreadBadgeUI();
+                this.renderRoomChatMessages("quiz");
+                this.updateChatSpamCooldownUI();
+            }
+        }
+
         // Make the modal header badge draggable so players can move any modal window out of the way!
         const headerBadge = content.querySelector(".modal-header-badge") || content.querySelector(".spectator-quiz-banner");
         if (headerBadge) {
@@ -9719,6 +15736,10 @@ class GoldenJourneyGame {
         this.showModal(html);
         this.updatePendingQuizTimerUI();
         this.updateUI();
+        this.injectQuizOrFdiVoiceControls(type);
+        if (typeof window !== "undefined" && window.BeCatVoice && window.BeCatVoice.isEnabled()) {
+            this.speakActiveQuizOrFdi(false);
+        }
 
         this.activeQuizTimerInterval = setInterval(() => {
             if (!this.activePendingQuiz || this.activePendingQuiz.answered) {
@@ -9764,8 +15785,20 @@ class GoldenJourneyGame {
 
     minimizePendingQuiz() {
         if (!this.hasActiveUnansweredQuiz()) return;
+        this.stopActiveQuizSpeech();
         this.activePendingQuiz.minimized = true;
-        document.getElementById("modal-overlay").classList.add("hidden");
+        this.isQuizSideChatOpen = false;
+        const overlay = document.getElementById("modal-overlay");
+        if (overlay) {
+            overlay.classList.add("hidden");
+            overlay.classList.remove("has-quiz-chat");
+        }
+        const modalContentEl = document.getElementById("modal-content");
+        if (modalContentEl) modalContentEl.classList.remove("tut-ch4-port-lock");
+        const tutOverlayEl = document.getElementById("tut-dialogue-overlay");
+        if (tutOverlayEl) tutOverlayEl.classList.remove("tut-port-compact");
+        const quizChatEl = document.getElementById("quiz-side-chat");
+        if (quizChatEl) quizChatEl.classList.add("hidden");
         this.updatePendingQuizTimerUI();
         this.showToast("📌 Đã thu gọn Quiz! Đồng hồ vẫn chạy — bấm '❓ Mở Lại Quiz' trên HUD để trả lời trước khi hết giờ.");
     }
@@ -9777,16 +15810,20 @@ class GoldenJourneyGame {
             return;
         }
         window.SFX.playClick();
+        this._returnToFDIManifestAfterAtlas = false;
         this.activePendingQuiz.minimized = false;
         const rb = document.getElementById("reopen-quiz-btn");
         if (rb) rb.classList.add("hidden");
         this.showModal(this.activePendingQuiz.html);
         this.updatePendingQuizTimerUI();
+        this.injectQuizOrFdiVoiceControls(this.activePendingQuiz.type);
     }
 
     clearPendingQuiz() {
+        this.stopActiveQuizSpeech();
         clearInterval(this.activeQuizTimerInterval);
         this.activeQuizTimerInterval = null;
+        this._returnToFDIManifestAfterAtlas = false;
         if (this.activePendingQuiz) {
             this.activePendingQuiz.answered = true;
         }
@@ -9795,8 +15832,175 @@ class GoldenJourneyGame {
         if (rb) rb.classList.add("hidden");
     }
 
+    // ------------------------------------------------------------------------
+    // PHẦN 2B: ĐẤU NỐI GIỌNG ĐỌC BÉ CÁT VÀO QUIZ (CÂU HỎI + ĐÁP ÁN) & VẬN ĐƠN FDI
+    // ------------------------------------------------------------------------
+    injectQuizOrFdiVoiceControls(type = "quiz") {
+        if (typeof document === "undefined" || typeof document.querySelector !== "function") return;
+        const v = (typeof window !== "undefined") ? window.BeCatVoice : null;
+        if (!v || !v.isSupported()) return;
+        const headerBadge = document.querySelector("#modal-content .modal-header-badge");
+        if (!headerBadge) return;
+        const oldBtn = document.getElementById("btn-quiz-tts-toggle");
+        if (oldBtn && oldBtn.parentNode) oldBtn.parentNode.removeChild(oldBtn);
+
+        const isFdi = type === "fdi_manifest";
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.id = "btn-quiz-tts-toggle";
+        btn.className = "quiz-tts-btn";
+        btn.setAttribute("data-tts-kind", isFdi ? "fdi" : "quiz");
+        btn.textContent = isFdi ? "🔊 Đọc vận đơn" : "🔊 Đọc";
+        btn.title = isFdi ? "Nghe Bé Cát đọc phiếu vận đơn FDI" : "Nghe Bé Cát đọc câu hỏi và các đáp án";
+        btn.onclick = (e) => {
+            e.stopPropagation();
+            this.toggleActiveQuizOrFdiSpeech();
+        };
+
+        const timerPill = document.getElementById("active-quiz-countdown");
+        if (timerPill && timerPill.parentNode) {
+            timerPill.parentNode.insertBefore(btn, timerPill);
+        } else {
+            headerBadge.appendChild(btn);
+        }
+    }
+
+    stopActiveQuizSpeech() {
+        if (this._quizFeedbackVoiceTimer) {
+            clearTimeout(this._quizFeedbackVoiceTimer);
+            this._quizFeedbackVoiceTimer = null;
+        }
+        if (typeof window !== "undefined" && window.BeCatVoice && typeof window.BeCatVoice.stop === "function") {
+            window.BeCatVoice.stop();
+        }
+        if (typeof document !== "undefined" && typeof document.querySelectorAll === "function") {
+            try {
+                document.querySelectorAll("#modal-content .quiz-opt-btn.tts-reading-active").forEach(el => {
+                    el.classList.remove("tts-reading-active");
+                });
+            } catch (e) {}
+            const btn = document.getElementById("btn-quiz-tts-toggle");
+            if (btn) {
+                const isFdi = (typeof btn.getAttribute === "function") && btn.getAttribute("data-tts-kind") === "fdi";
+                if (btn.classList) btn.classList.remove("is-speaking");
+                btn.textContent = isFdi ? "🔊 Đọc vận đơn" : "🔊 Đọc";
+            }
+        }
+    }
+
+    toggleActiveQuizOrFdiSpeech() {
+        const v = (typeof window !== "undefined") ? window.BeCatVoice : null;
+        if (!v || !v.isSupported()) return;
+        const btn = (typeof document !== "undefined") ? document.getElementById("btn-quiz-tts-toggle") : null;
+        const currentlySpeaking = Boolean(v.isSpeaking() || (btn && btn.classList.contains("is-speaking")));
+        if (currentlySpeaking) {
+            this.stopActiveQuizSpeech();
+        } else {
+            this.speakActiveQuizOrFdi(true);
+        }
+    }
+
+    speakActiveQuizOrFdi(force = false) {
+        const v = (typeof window !== "undefined") ? window.BeCatVoice : null;
+        if (!v || !v.isSupported()) return false;
+        if (!force && !v.isEnabled()) return false;
+        if (typeof document === "undefined" || typeof document.querySelector !== "function") return false;
+
+        const btn = document.getElementById("btn-quiz-tts-toggle");
+        const isFdi = Boolean((this.activePendingQuiz && this.activePendingQuiz.type === "fdi_manifest") || (btn && typeof btn.getAttribute === "function" && btn.getAttribute("data-tts-kind") === "fdi"));
+        const segments = [];
+        const optElements = [];
+
+        if (isFdi && this.pendingFDIManifestContext && this.pendingFDIManifestContext.manifest) {
+            const m = this.pendingFDIManifestContext.manifest;
+            segments.push(m.title || "Phiếu kiểm định vận đơn tàu quốc tế FDI");
+            optElements.push(null);
+            if (Array.isArray(m.fields)) {
+                m.fields.forEach((f, i) => {
+                    segments.push(`Dòng ${i + 1}: ${f.label || ""} — ${f.value || ""}`);
+                    optElements.push(null);
+                });
+            }
+        } else {
+            const qEl = document.querySelector("#modal-content .quiz-question");
+            if (qEl && qEl.textContent) {
+                segments.push(qEl.textContent.trim());
+                optElements.push(null);
+            }
+            const optNodes = Array.from(document.querySelectorAll("#modal-content .quiz-opt-btn"));
+            optNodes.forEach((optBtn) => {
+                // Tự động bỏ qua các phương án đã bị loại bởi Phao 50/50 ở Chế độ Tân Thủ
+                if (optBtn.disabled || optBtn.classList.contains("rookie-eliminated")) return;
+                const letterEl = optBtn.querySelector(".opt-letter");
+                const letter = letterEl ? letterEl.textContent.trim() : "";
+                const spans = Array.from(optBtn.querySelectorAll("span")).filter(s => s !== letterEl);
+                const bodyText = spans.map(s => s.textContent.trim()).join(" ").trim() || optBtn.textContent.trim();
+                segments.push(letter ? `Phương án ${letter}: ${bodyText}` : bodyText);
+                optElements.push(optBtn);
+            });
+        }
+
+        if (segments.length === 0) return false;
+
+        const setSpeakingBtn = (speaking) => {
+            const b = document.getElementById("btn-quiz-tts-toggle");
+            if (!b) return;
+            b.classList.toggle("is-speaking", speaking);
+            b.textContent = speaking ? (isFdi ? "⏹️ Dừng" : "⏹️ Dừng đọc") : (isFdi ? "🔊 Đọc vận đơn" : "🔊 Đọc");
+        };
+
+        setSpeakingBtn(true);
+        return v.speakQueue(segments, {
+            force,
+            onSegmentStart: (segIdx) => {
+                try {
+                    document.querySelectorAll("#modal-content .quiz-opt-btn.tts-reading-active").forEach(el => {
+                        el.classList.remove("tts-reading-active");
+                    });
+                } catch (e) {}
+                const activeBtn = optElements[segIdx];
+                if (activeBtn && activeBtn.classList) {
+                    activeBtn.classList.add("tts-reading-active");
+                }
+            },
+            onComplete: () => {
+                try {
+                    document.querySelectorAll("#modal-content .quiz-opt-btn.tts-reading-active").forEach(el => {
+                        el.classList.remove("tts-reading-active");
+                    });
+                } catch (e) {}
+                setSpeakingBtn(false);
+            }
+        });
+    }
+
+    speakQuizResultFeedback(isCorrect, correctText = "") {
+        const v = (typeof window !== "undefined") ? window.BeCatVoice : null;
+        if (!v || !v.isEnabled()) return;
+        if (this._quizFeedbackVoiceTimer) {
+            clearTimeout(this._quizFeedbackVoiceTimer);
+            this._quizFeedbackVoiceTimer = null;
+        }
+        const msg = isCorrect
+            ? "Chính xác! Tuyệt vời Thuyền Trưởng!"
+            : (correctText ? `Chưa đúng rồi! Đáp án đúng là: ${correctText}` : "Chưa đúng rồi! Cố gắng ở câu sau nhé!");
+        this._quizFeedbackVoiceTimer = setTimeout(() => {
+            this._quizFeedbackVoiceTimer = null;
+            if (!this.isModalOpen()) return;
+            if (window.BeCatVoice && window.BeCatVoice.isEnabled()) {
+                window.BeCatVoice.speak(msg);
+            }
+        }, 120);
+    }
+
     handleTopRightModalClose() {
         window.SFX.playClick();
+        // Nếu đang mở Cẩm Nang từ Phiếu Kiểm Định FDI -> đóng Cẩm Nang sẽ quay lại ngay Phiếu Kiểm Định đang chạy giờ!
+        if (this._returnToFDIManifestAfterAtlas && this.hasActiveUnansweredQuiz() && this.activePendingQuiz.minimized) {
+            this._returnToFDIManifestAfterAtlas = false;
+            this.reopenPendingQuiz();
+            return;
+        }
         // Nếu đang có Quiz chưa trả lời và cửa sổ Quiz đang mở -> CHỈ THU GỌN, KHÔNG HỦY CÂU HỎI & KHÔNG DỪNG ĐỒNG HỒ!
         if (this.hasActiveUnansweredQuiz() && !this.activePendingQuiz.minimized) {
             this.minimizePendingQuiz();
@@ -9831,9 +16035,23 @@ class GoldenJourneyGame {
     }
 
     closeModal(fromSpectatorSync = false) {
+        if (typeof window !== "undefined" && window.BeCatVoice && typeof window.BeCatVoice.stop === "function") {
+            window.BeCatVoice.stop();
+        }
         clearInterval(this.quizAutoCloseInterval);
         this.currentQuizCloseCallback = null;
-        document.getElementById("modal-overlay").classList.add("hidden");
+        this.isQuizSideChatOpen = false;
+        const overlay = document.getElementById("modal-overlay");
+        if (overlay) {
+            overlay.classList.add("hidden");
+            overlay.classList.remove("has-quiz-chat");
+        }
+        const modalContentEl = document.getElementById("modal-content");
+        if (modalContentEl) modalContentEl.classList.remove("tut-ch4-port-lock");
+        const tutOverlayEl = document.getElementById("tut-dialogue-overlay");
+        if (tutOverlayEl) tutOverlayEl.classList.remove("tut-port-compact");
+        const quizChatEl = document.getElementById("quiz-side-chat");
+        if (quizChatEl) quizChatEl.classList.add("hidden");
         // If active player closes their quiz modal (not while a quiz is minimized!), clear liveQuizState on server
         if (!fromSpectatorSync && this.isMyTurn() && this.liveQuizState && !this.hasActiveUnansweredQuiz()) {
             this.liveQuizState = null;
@@ -9842,6 +16060,59 @@ class GoldenJourneyGame {
         // Check if active player now has 0 AP after closing modal -> Auto-end turn!
         if (!fromSpectatorSync && this.isMyTurn()) {
             this.checkAutoEndTurnIfNoAP();
+        }
+        // Tutorial Chương 3 -> 4, Chương 4 -> 5, Chương 5 -> 6, Chương 6 -> Tổng kết PvP & Tốt nghiệp
+        if (!fromSpectatorSync && this.state && this.state.isTutorial) {
+            if (this.state.tutorialPendingAfterMineClose && this.state.tutorialStep === 3) {
+                this.state.tutorialPendingAfterMineClose = false;
+                if (typeof window !== "undefined" && window.TutorialUI) {
+                    window.TutorialUI.showDialogue(
+                        "Chương 3/6: Hoàn Thành!",
+                        "🚩 KHAI THÁC & CẮM CỜ THÀNH CÔNG!",
+                        [
+                            "Xuất sắc! Bạn đã có <strong>Tài Nguyên</strong> trong kho và cắm xong <strong>🚩 Cờ Chủ Quyền</strong> đầu tiên. Giờ hãy biến nó thành <strong>💰 Xu</strong> và <strong>⭐ Điểm Vinh Quang</strong> ở Chương 4 nhé!"
+                        ],
+                        () => this.runTutorialStep(4)
+                    );
+                }
+            } else if (this.state.tutorialStep === 4 && this.state.tutorialStep4Delivered) {
+                this.state.tutorialStep4Delivered = false;
+                this.runTutorialStep(5);
+            } else if (this.state.tutorialStep === 5 && this.state.tutorialPendingAfterFdiClose) {
+                this.state.tutorialPendingAfterFdiClose = false;
+                if (typeof window !== "undefined" && window.TutorialUI) {
+                    window.TutorialUI.showDialogue(
+                        "Chương 5/6: Hoàn Thành!",
+                        "🎉 KIỂM ĐỊNH FDI CHUẨN XÁC!",
+                        [
+                            "Mắt tinh quá Thuyền Trưởng ơi! Bạn đã nhận đủ vật tư thưởng cùng <strong>1 🔑 Chìa Khóa Cấp 1</strong>. Nào, tiến tới <strong>Chương 6</strong> để chinh phục Di Tích và mở kho 16 ô!"
+                        ],
+                        () => this.runTutorialStep(6)
+                    );
+                }
+            } else if (this.state.tutorialStep === 6 && this.state.tutorialPendingAfterMonumentClose) {
+                this.state.tutorialPendingAfterMonumentClose = false;
+                // Đoạn thoại tổng kết cuối cùng trước màn Tốt Nghiệp: bật đầy đủ toàn bộ nhãn 6 vùng Việt Nam
+                if (this.world && typeof this.world.setTutorialMapVisibility === "function") {
+                    this.world.setTutorialMapVisibility(["mines", "ports", "monuments", "regions", "fdi"]);
+                }
+                if (this.world && typeof this.world.setRegionLabelsVisibility === "function") {
+                    this.world.setRegionLabelsVisibility("all");
+                }
+                if (typeof window !== "undefined" && window.TutorialUI) {
+                    window.TutorialUI.showDialogue(
+                        "Chương 6/6: Bí Kíp Thực Chiến PvP",
+                        "⚔️ 3 BÍ KÍP SINH TỒN TRƯỚC KHI RA BIỂN LỚN",
+                        [
+                            "Chúc mừng Thuyền Trưởng! Kho tàu đã mở vĩnh viễn lên <strong>16 ô</strong>! Khi vào trận PvP thật, nhớ 2 điều đầu tiên: mỗi ô đi sẽ trừ <strong>1 AP</strong> và đâm Đá Ngầm/dính Bão sẽ trừ <strong>HP</strong> nên nhớ tính đường khéo; gặp mỏ đã có cờ đối thủ bạn có thể chọn <strong>🤝 Hòa Bình (0💰)</strong> hoặc <strong>⚔️ Tranh Quyền</strong> (câu Khó) để cướp cờ!",
+                            "Điều thứ 3: khi có <strong>⛈️ Giông Bão</strong> hãy nhấn phím <strong>L</strong> để xem 6 mỏ bị phong tỏa; mọi câu từng sai đều lưu gọn trong <strong>Hồ Sơ → 📖 Nhật Ký Thuyền Trưởng</strong> để ôn lại. Nếu mới chơi cùng bạn bè, cứ bật <strong>🌱 Chế Độ Tân Thủ</strong> lúc Tạo Phòng để có gợi ý từ khóa &amp; phao 50/50 nhé!"
+                        ],
+                        () => this.completeTutorialAndShowGraduation()
+                    );
+                } else {
+                    this.completeTutorialAndShowGraduation();
+                }
+            }
         }
     }
 
@@ -9881,6 +16152,9 @@ class GoldenJourneyGame {
         if (sbPanel && openPanel) {
             sbPanel.classList.remove("hidden");
         }
+        if (this.isTutorialActive()) {
+            this.ensureTutorialSoftLockGuard();
+        }
         this.refreshReachableHexes();
         this.updateUI();
     }
@@ -9911,6 +16185,9 @@ class GoldenJourneyGame {
         if (p && this.sandboxInfiniteMove) {
             p.ap = 5;
             p.moveApSpent = 0;
+        }
+        if (this.isTutorialActive()) {
+            this.ensureTutorialSoftLockGuard();
         }
         this.refreshReachableHexes();
         this.updateUI();
@@ -9969,6 +16246,9 @@ class GoldenJourneyGame {
             p.moveApSpent = 0;
         } else if (stat === "food" || stat === "wood" || stat === "iron") {
             p[stat] = Math.max(0, (p[stat] || 0) + delta);
+        }
+        if (this.isTutorialActive()) {
+            this.ensureTutorialSoftLockGuard();
         }
         this.refreshReachableHexes();
         this.updateUI();
@@ -10111,30 +16391,43 @@ class GoldenJourneyGame {
         }
     }
 
-    logEvent(msg) {
+    logEvent(msg, opts = null) {
         const logBox = document.getElementById("game-log-list");
         if (!logBox) return;
         const item = document.createElement("div");
         const txt = String(msg || "");
         let catClass = "";
-        if (/⛈️|🌀|💥|⚡|☠️|Bão|Sét|Đá Ngầm|Bẫy/i.test(txt)) {
+        if (opts && opts.isMysteryReveal) {
+            catClass = " log-mystery-reveal";
+        } else if (/⛈️|🌀|💥|⚡|☠️|Bão|Sét|Đá Ngầm|Bẫy/i.test(txt)) {
             catClass = " log-storm";
         } else if (/⭐|👑|🏛️|⛵|🚢|🕵️|Di tích|Thịnh Vượng|Thuận Buồm|FDI/i.test(txt)) {
             catClass = " log-monument";
         } else if (/🤝|🛒|📦|💰|⚓|📋|Cảng|Giao dịch|Đặc sản|Nhiệm Vụ/i.test(txt)) {
             catClass = " log-trade";
         }
+        const roundLabel = (opts && opts.roundOverride != null) ? opts.roundOverride : this.roundNumber;
         item.className = `log-entry${catClass}`;
-        item.innerHTML = `<span class="log-turn">[V${this.roundNumber}]</span> ${msg}`;
+        item.innerHTML = `<span class="log-turn">[V${roundLabel}]</span> ${msg}`;
         logBox.prepend(item);
     }
 
-    showToast(msg) {
+    showToast(msg, opts = null) {
         const toast = document.getElementById("toast-banner");
+        if (!toast) return;
         toast.textContent = msg;
-        toast.classList.remove("hidden");
+        if (toast.classList) {
+            toast.classList.toggle("toast-mystery", Boolean(opts && opts.variant === "mystery"));
+            toast.classList.remove("hidden");
+        }
         clearTimeout(this.toastTimer);
-        this.toastTimer = setTimeout(() => toast.classList.add("hidden"), 4000);
+        const duration = (opts && Number(opts.duration)) || 4000;
+        this.toastTimer = setTimeout(() => {
+            if (toast.classList) {
+                toast.classList.add("hidden");
+                toast.classList.remove("toast-mystery");
+            }
+        }, duration);
     }
 
     initDraggableWindows() {
@@ -10244,18 +16537,20 @@ class GoldenJourneyGame {
                 }
             });
         }
-        const mmNameInp = document.getElementById("mm-captain-name-input");
-        if (mmNameInp) {
-            mmNameInp.addEventListener("keydown", (e) => {
+        const quizChatInp = document.getElementById("quiz-chat-input");
+        if (quizChatInp) {
+            quizChatInp.addEventListener("input", () => {
+                this.updateChatCharCounter("quiz", quizChatInp.value);
+            });
+            quizChatInp.addEventListener("keydown", (e) => {
+                e.stopPropagation();
+                if (this.isMyTurn()) this.recordPlayerInteraction();
                 if (e.key === "Enter") {
                     e.preventDefault();
-                    this.saveMainMenuNameEdit();
+                    this.submitQuizSideChat();
                 } else if (e.key === "Escape") {
                     e.preventDefault();
-                    const disp = document.getElementById("mm-name-display-row");
-                    const edit = document.getElementById("mm-name-edit-row");
-                    if (edit) edit.classList.add("hidden");
-                    if (disp) disp.classList.remove("hidden");
+                    quizChatInp.blur();
                 }
             });
         }
@@ -10266,7 +16561,7 @@ class GoldenJourneyGame {
                 if (pop && !pop.classList.contains("hidden") && !pop.contains(e.target) && (!btn || !btn.contains(e.target))) {
                     pop.classList.add("hidden");
                 }
-                ["inmatch", "lobby"].forEach(scope => {
+                ["inmatch", "lobby", "quiz"].forEach(scope => {
                     const qPop = document.getElementById(`${scope}-quick-popover`);
                     const qBtn = document.getElementById(`btn-${scope}-quick-toggle`);
                     if (qPop && !qPop.classList.contains("hidden") && !qPop.contains(e.target) && (!qBtn || !qBtn.contains(e.target))) {

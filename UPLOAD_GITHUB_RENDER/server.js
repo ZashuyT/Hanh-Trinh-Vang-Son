@@ -1,5 +1,6 @@
 const http = require("http");
 const https = require("https");
+const crypto = require("crypto");
 const fs = require("fs");
 const os = require("os");
 const path = require("path");
@@ -577,6 +578,202 @@ setInterval(() => {
     });
 }, 5000);
 
+function sanitizeProfileBanner(raw) {
+    if (typeof raw !== "string") return null;
+    const val = raw.trim();
+    if (!val || val.length > 45000) return null;
+    if (val.startsWith("preset_") || val.startsWith("data:image/")) {
+        return val;
+    }
+    return null;
+}
+
+// ============================================================================
+// MICROSOFT EDGE NEURAL TTS (vi-VN-NamMinhNeural) + DISK CACHE + GOOGLE FALLBACK
+// ============================================================================
+let MsEdgeTTS = null;
+let OUTPUT_FORMAT = null;
+try {
+    ({ MsEdgeTTS, OUTPUT_FORMAT } = require("msedge-tts"));
+} catch (e) {}
+
+const TTS_LRU_MAX = 300;
+const TTS_DISK_MAX_FILES = 500;
+const TTS_DISK_DIR = path.join(ROOT, "assets", "tts_cache");
+const ttsLruCache = new Map();
+
+try {
+    fs.mkdirSync(TTS_DISK_DIR, { recursive: true });
+} catch (e) {}
+
+function getTtsFromCache(key) {
+    if (!ttsLruCache.has(key)) return null;
+    const entry = ttsLruCache.get(key);
+    ttsLruCache.delete(key);
+    ttsLruCache.set(key, entry);
+    return entry;
+}
+
+function setTtsCache(key, entry) {
+    if (ttsLruCache.has(key)) ttsLruCache.delete(key);
+    ttsLruCache.set(key, entry);
+    if (ttsLruCache.size > TTS_LRU_MAX) {
+        const oldestKey = ttsLruCache.keys().next().value;
+        if (oldestKey !== undefined) ttsLruCache.delete(oldestKey);
+    }
+}
+
+function escapeXmlForSsml(str) {
+    return String(str || "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&apos;");
+}
+
+function getTtsDiskPath(tone, text) {
+    const hash = crypto.createHash("md5").update(`namminh_v2:${tone}:${text}`).digest("hex");
+    return path.join(TTS_DISK_DIR, `${hash}.mp3`);
+}
+
+function pruneTtsDiskCacheIfNeeded() {
+    try {
+        const files = fs.readdirSync(TTS_DISK_DIR).filter(f => f.endsWith(".mp3"));
+        if (files.length <= TTS_DISK_MAX_FILES) return;
+        const withMtime = files.map(f => {
+            const full = path.join(TTS_DISK_DIR, f);
+            try { return { full, mtime: fs.statSync(full).mtimeMs }; } catch (e) { return { full, mtime: 0 }; }
+        }).sort((a, b) => a.mtime - b.mtime);
+        const toDelete = withMtime.length - TTS_DISK_MAX_FILES;
+        for (let i = 0; i < toDelete; i++) {
+            try { fs.unlinkSync(withMtime[i].full); } catch (e) {}
+        }
+    } catch (e) {}
+}
+
+async function synthesizeEdgeNamMinh(text, tone) {
+    if (!MsEdgeTTS || !OUTPUT_FORMAT) {
+        throw new Error("msedge-tts module not installed");
+    }
+    const ssmlMap = {
+        becat_cute: { pitch: "+14%", rate: "+6%" },
+        becat: { pitch: "+7%", rate: "+4%" },
+        standard: { pitch: "+0%", rate: "+0%" }
+    };
+    const ssmlOptions = ssmlMap[tone] || ssmlMap.becat_cute;
+    const tts = new MsEdgeTTS();
+    try {
+        await tts.setMetadata("vi-VN-NamMinhNeural", OUTPUT_FORMAT.AUDIO_24KHZ_48KBITRATE_MONO_MP3);
+        const safeText = escapeXmlForSsml(text);
+        const result = tts.toStream(safeText, ssmlOptions);
+        const stream = (result && result.audioStream) ? result.audioStream : result;
+        const buffer = await new Promise((resolve, reject) => {
+            const chunks = [];
+            let settled = false;
+            const timer = setTimeout(() => {
+                if (!settled) {
+                    settled = true;
+                    reject(new Error("msedge-tts timeout"));
+                }
+            }, 10000);
+            stream.on("data", chunk => {
+                if (Buffer.isBuffer(chunk)) chunks.push(chunk);
+                else if (chunk) chunks.push(Buffer.from(chunk));
+            });
+            stream.on("end", () => {
+                if (settled) return;
+                settled = true;
+                clearTimeout(timer);
+                const buf = Buffer.concat(chunks);
+                if (!buf || buf.length < 256) return reject(new Error("msedge-tts empty buffer"));
+                resolve(buf);
+            });
+            stream.on("error", (err) => {
+                if (settled) return;
+                settled = true;
+                clearTimeout(timer);
+                reject(err);
+            });
+        });
+        return { buffer, engine: "edge-neural-namminh" };
+    } finally {
+        try {
+            if (typeof tts.close === "function") tts.close();
+        } catch (e) {}
+    }
+}
+
+function synthesizeGoogleCloudNeural2(text, tone, apiKey) {
+    return new Promise((resolve, reject) => {
+        const payload = JSON.stringify({
+            input: { text },
+            voice: { languageCode: "vi-VN", name: "vi-VN-Neural2-A" },
+            audioConfig: {
+                audioEncoding: "MP3",
+                speakingRate: tone === "becat" ? 1.06 : 1.0,
+                pitch: tone === "becat" ? 2.2 : 0.0
+            }
+        });
+        const req = https.request({
+            hostname: "texttospeech.googleapis.com",
+            path: `/v1/text:synthesize?key=${encodeURIComponent(apiKey)}`,
+            method: "POST",
+            timeout: 8000,
+            headers: {
+                "Content-Type": "application/json; charset=utf-8",
+                "Content-Length": Buffer.byteLength(payload)
+            }
+        }, (resp) => {
+            const chunks = [];
+            resp.on("data", c => chunks.push(c));
+            resp.on("end", () => {
+                if (resp.statusCode !== 200) {
+                    return reject(new Error(`Google Cloud TTS HTTP ${resp.statusCode}`));
+                }
+                try {
+                    const data = JSON.parse(Buffer.concat(chunks).toString("utf8"));
+                    if (!data || !data.audioContent) return reject(new Error("Empty audioContent"));
+                    resolve({ buffer: Buffer.from(data.audioContent, "base64"), engine: "google-cloud-neural2" });
+                } catch (e) {
+                    reject(e);
+                }
+            });
+        });
+        req.on("timeout", () => { req.destroy(); reject(new Error("Google Cloud TTS timeout")); });
+        req.on("error", reject);
+        req.write(payload);
+        req.end();
+    });
+}
+
+function synthesizeGoogleTranslateVi(text) {
+    return new Promise((resolve, reject) => {
+        const url = `https://translate.googleapis.com/translate_tts?ie=UTF-8&tl=vi&client=tw-ob&ttsspeed=1&q=${encodeURIComponent(text)}`;
+        const req = https.get(url, {
+            timeout: 8000,
+            headers: {
+                "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36",
+                "Accept": "audio/mpeg,audio/*;q=0.9,*/*;q=0.8"
+            }
+        }, (resp) => {
+            if (resp.statusCode !== 200) {
+                resp.resume();
+                return reject(new Error(`Google Translate TTS HTTP ${resp.statusCode}`));
+            }
+            const chunks = [];
+            resp.on("data", c => chunks.push(c));
+            resp.on("end", () => {
+                const buf = Buffer.concat(chunks);
+                if (!buf || buf.length < 128) return reject(new Error("Empty MP3 response"));
+                resolve({ buffer: buf, engine: "google-translate-vi" });
+            });
+        });
+        req.on("timeout", () => { req.destroy(); reject(new Error("Google Translate TTS timeout")); });
+        req.on("error", reject);
+    });
+}
+
 http.createServer(async (req, res) => {
     if (req.method === "OPTIONS") {
         return sendJSON(res, 200, { ok: true });
@@ -585,12 +782,105 @@ http.createServer(async (req, res) => {
     const parsedUrl = new URL(req.url, `http://${req.headers.host || 'localhost'}`);
     const urlPath = decodeURIComponent(parsedUrl.pathname);
 
+    // 0. AI VIETNAMESE TTS PROXY (GET /api/tts?text=...&tone=becat_cute|becat|standard)
+    if (urlPath === "/api/tts" && req.method === "GET") {
+        const rawText = String(parsedUrl.searchParams.get("text") || "").trim();
+        if (!rawText) {
+            return sendJSON(res, 400, { ok: false, error: "Thiếu nội dung text cần đọc!" });
+        }
+        const text = rawText.slice(0, 250);
+        const rawTone = String(parsedUrl.searchParams.get("tone") || "becat_cute");
+        const tone = (rawTone === "becat" || rawTone === "standard" || rawTone === "becat_cute") ? rawTone : "becat_cute";
+        const cacheKey = `namminh_v2:${tone}:${text}`;
+
+        // 1) RAM LRU Cache (CHỈ lưu bản edge-neural-namminh thành công)
+        const cached = getTtsFromCache(cacheKey);
+        if (cached && cached.engine === "edge-neural-namminh") {
+            res.writeHead(200, {
+                "Content-Type": "audio/mpeg",
+                "Content-Length": cached.buffer.length,
+                "X-TTS-Engine": cached.engine,
+                "X-TTS-Cache": "RAM-HIT",
+                "Cache-Control": "public, max-age=86400",
+                "Access-Control-Allow-Origin": "*",
+                "Access-Control-Expose-Headers": "X-TTS-Engine, X-TTS-Cache"
+            });
+            return res.end(cached.buffer);
+        }
+
+        // 2) Disk Cache (assets/tts_cache/{md5}.mp3 — khóa namminh_v2)
+        const diskPath = getTtsDiskPath(tone, text);
+        try {
+            if (fs.existsSync(diskPath)) {
+                const diskBuf = fs.readFileSync(diskPath);
+                if (diskBuf && diskBuf.length > 500) {
+                    const diskEntry = { buffer: diskBuf, engine: "edge-neural-namminh" };
+                    setTtsCache(cacheKey, diskEntry);
+                    res.writeHead(200, {
+                        "Content-Type": "audio/mpeg",
+                        "Content-Length": diskBuf.length,
+                        "X-TTS-Engine": "edge-neural-namminh",
+                        "X-TTS-Cache": "DISK-HIT",
+                        "Cache-Control": "public, max-age=86400",
+                        "Access-Control-Allow-Origin": "*",
+                        "Access-Control-Expose-Headers": "X-TTS-Engine, X-TTS-Cache"
+                    });
+                    return res.end(diskBuf);
+                }
+            }
+        } catch (e) {}
+
+        // 3) Synthesize: Priority 1 = Microsoft Edge Neural (vi-VN-NamMinhNeural) -> Fallback = Google TTS VI
+        try {
+            let result = null;
+            if (MsEdgeTTS && OUTPUT_FORMAT) {
+                try {
+                    result = await synthesizeEdgeNamMinh(text, tone);
+                    if (result && result.engine === "edge-neural-namminh" && result.buffer && result.buffer.length > 500) {
+                        setTtsCache(cacheKey, result);
+                        try {
+                            fs.mkdirSync(TTS_DISK_DIR, { recursive: true });
+                            fs.writeFileSync(diskPath, result.buffer);
+                            pruneTtsDiskCacheIfNeeded();
+                        } catch (diskErr) {}
+                    }
+                } catch (edgeErr) {
+                    console.error("[TTS Edge Error]", edgeErr && edgeErr.message ? edgeErr.message : edgeErr);
+                }
+            }
+            if (!result && process.env.GOOGLE_TTS_API_KEY) {
+                try {
+                    result = await synthesizeGoogleCloudNeural2(text, tone, process.env.GOOGLE_TTS_API_KEY);
+                } catch (cloudErr) {}
+            }
+            if (!result) {
+                // Tuyệt đối KHÔNG lưu bản fallback Google TTS vào cache dưới khóa namminh_v2
+                result = await synthesizeGoogleTranslateVi(text.slice(0, 200));
+            }
+            res.writeHead(200, {
+                "Content-Type": "audio/mpeg",
+                "Content-Length": result.buffer.length,
+                "X-TTS-Engine": result.engine,
+                "X-TTS-Cache": "MISS",
+                "Cache-Control": result.engine === "edge-neural-namminh" ? "public, max-age=86400" : "no-store",
+                "Access-Control-Allow-Origin": "*",
+                "Access-Control-Expose-Headers": "X-TTS-Engine, X-TTS-Cache"
+            });
+            return res.end(result.buffer);
+        } catch (err) {
+            console.error("[TTS ERROR]", err && err.message ? err.message : err);
+            return sendJSON(res, 502, { ok: false, error: "Không thể tổng hợp giọng đọc AI Tiếng Việt lúc này." });
+        }
+    }
+
     // 1. CREATE ROOM (Supports roomName, Public/Private & Password, Random Ship Assignment)
     if (urlPath === "/api/room/create" && req.method === "POST") {
         const body = await parseBody(req);
         const code = generateRoomCode();
         const clientId = body.clientId || ("client_" + Date.now() + "_" + Math.random().toString(36).slice(2, 7));
         const hostName = (body.hostName || body.playerName || "Thuyền Trưởng").trim();
+        const hostBanner = sanitizeProfileBanner(body.profileBanner);
+        const isRookieMode = Boolean(body.isRookieMode);
         const roomName = (body.roomName || `Phòng của ${hostName}`).trim();
         const isPrivate = Boolean(body.isPrivate);
         const password = isPrivate ? String(body.password || "").trim() : "";
@@ -609,6 +899,7 @@ http.createServer(async (req, res) => {
             clientId: idx === 0 ? clientId : null,
             occupiedBy: idx === 0 ? `${hostName} (Chủ Phòng)` : null,
             isHost: idx === 0,
+            profileBanner: idx === 0 ? hostBanner : null,
             joinedAt: idx === 0 ? now : null
         }));
 
@@ -616,6 +907,7 @@ http.createServer(async (req, res) => {
             code,
             roomName,
             isPrivate,
+            isRookieMode,
             password,
             hostClientId: clientId,
             hostName,
@@ -643,6 +935,7 @@ http.createServer(async (req, res) => {
         const code = normalizeCode(body.code);
         const clientId = body.clientId || ("client_" + Date.now() + "_" + Math.random().toString(36).slice(2, 7));
         const playerName = (body.playerName || "Thuyền Trưởng").trim();
+        const playerBanner = sanitizeProfileBanner(body.profileBanner);
         const inputPassword = String(body.password || "").trim();
 
         const room = rooms.get(code);
@@ -669,6 +962,9 @@ http.createServer(async (req, res) => {
                 existingSeat.originalName = playerName;
                 existingSeat.occupiedBy = existingSeat.isHost ? `${playerName} (Chủ Phòng)` : `${playerName} (Người chơi)`;
                 if (existingSeat.isHost) room.hostName = playerName;
+            }
+            if (playerBanner !== null) {
+                existingSeat.profileBanner = playerBanner;
             }
             touchClientActivity(room, clientId);
             room.version++;
@@ -736,6 +1032,7 @@ http.createServer(async (req, res) => {
         targetSeat.originalClientId = clientId;
         targetSeat.occupiedBy = `${targetSeat.name} (Người chơi)`;
         targetSeat.isHost = false;
+        targetSeat.profileBanner = playerBanner;
         targetSeat.joinedAt = Date.now();
         touchClientActivity(room, clientId);
         pushSystemChatMessage(room, `⛵ ${targetSeat.name} đã tham gia phòng.`);
@@ -872,6 +1169,7 @@ http.createServer(async (req, res) => {
                     code: r.code,
                     roomName: r.roomName || `Phòng của ${r.hostName}`,
                     isPrivate: Boolean(r.isPrivate),
+                    isRookieMode: Boolean(r.isRookieMode),
                     hostName: hostSeat ? hostSeat.name : r.hostName,
                     activeCount,
                     emptyCount,
@@ -903,6 +1201,7 @@ http.createServer(async (req, res) => {
         if (body.skipOpeningQuiz || activeSeats.length === 1) {
             room.status = "playing";
             room.gameState = body.gameState || null;
+            if (room.gameState) room.gameState.isRookieMode = Boolean(room.isRookieMode);
             room.openingQuiz = null;
             room.openingAnswers = {};
             initAllHumanLastSeen(room);
@@ -915,6 +1214,7 @@ http.createServer(async (req, res) => {
 
         room.status = "turn_order_quiz";
         room.gameState = body.gameState || null;
+        if (room.gameState) room.gameState.isRookieMode = Boolean(room.isRookieMode);
         initAllHumanLastSeen(room);
         pushSystemChatMessage(room, "🚀 Trận đấu bắt đầu!");
         const nowMs = Date.now();

@@ -2400,6 +2400,36 @@ class World3D {
 
         this.htmlLabels.forEach(entry => {
             if (!entry.el) return;
+            if (this.tutorialMapVisibilityActive && this.tutorialAllowedLabelGroups) {
+                if (entry.kind !== "tut_beacon") {
+                    const allow = this.tutorialAllowedLabelGroups;
+                    const kindToGroup = {
+                        ship: "playerName",
+                        port: "ports",
+                        monument: "monuments",
+                        region: "regions",
+                        storm_mine: "regions"
+                    };
+                    const grp = kindToGroup[entry.kind] || "regions";
+                    if (!allow.has(grp)) {
+                        if (!entry.hidden) {
+                            entry.el.style.display = "none";
+                            entry.hidden = true;
+                        }
+                        return;
+                    }
+                }
+            } else if (entry.kind === "region") {
+                const rm = this.regionLabelsVisibilityMode || "all";
+                const hideReg = (rm === "none") || (rm === "north-only" && entry.id !== "reg_0");
+                if (hideReg) {
+                    if (!entry.hidden) {
+                        entry.el.style.display = "none";
+                        entry.hidden = true;
+                    }
+                    return;
+                }
+            }
             if (entry.shipMesh) {
                 if (!entry.shipMesh.visible) {
                     if (!entry.hidden) {
@@ -2665,6 +2695,15 @@ class World3D {
             group.add(buoy);
         }
 
+        const mineIdentity = (spec.resourceType && window.GAME_DATA && window.GAME_DATA.regionalMineIdentities && window.GAME_DATA.regionalMineIdentities[spec.regionId])
+            ? window.GAME_DATA.regionalMineIdentities[spec.regionId][spec.resourceType]
+            : null;
+        const defaultMineNameMap = {
+            food: "🌾 Vựa Lúa / Ngư Trường",
+            wood: "🌲 Lâm Trường Gỗ",
+            iron: "⛏️ Mỏ Khoáng Sản Sắt"
+        };
+
         const tileObj = {
             index,
             q: spec.q,
@@ -2684,6 +2723,10 @@ class World3D {
             isPort: !!spec.isPort,
             portName: spec.portName || null,
             resourceType: spec.resourceType || null,
+            mineDisplayName: spec.resourceType ? (mineIdentity ? mineIdentity.name : (defaultMineNameMap[spec.resourceType] || "⛏️ Mỏ Tài Nguyên")) : null,
+            mineShortFact: spec.resourceType ? (mineIdentity ? mineIdentity.shortFact : "") : "",
+            mineOwnerId: null,
+            mineFlagGroup: null,
             resourceCooldown: 0,
             stormRestricted: false,
             stormRestrictGroup: null,
@@ -2903,7 +2946,19 @@ class World3D {
                 if (child.material.userData.baseOpacity === undefined) {
                     child.material.userData.baseOpacity = child.material.opacity !== undefined ? child.material.opacity : 1.0;
                 }
+                if (child.material.color && typeof child.material.color.getHex === "function" && child.material.userData.baseColorHex === undefined) {
+                    child.material.userData.baseColorHex = child.material.color.getHex();
+                }
+                if (child.material.emissive && typeof child.material.emissive.getHex === "function" && child.material.userData.baseEmissiveHex === undefined) {
+                    child.material.userData.baseEmissiveHex = child.material.emissive.getHex();
+                }
+                if (child.material.userData.baseEmissiveIntensity === undefined) {
+                    child.material.userData.baseEmissiveIntensity = child.material.emissiveIntensity !== undefined ? child.material.emissiveIntensity : 0;
+                }
                 child.userData = child.userData || {};
+                if (child.userData.isReadyGlowRing) {
+                    tileObj.readyGlowRing = child;
+                }
                 child.userData.tile = tileObj;
                 tileObj.propMeshes.push(child);
             }
@@ -3579,12 +3634,97 @@ class World3D {
         }
     }
 
-    focusCameraOnHex(q, r) {
+    setTutorialMapVisibility(allowedGroups = []) {
+        this.tutorialMapVisibilityActive = true;
+        const allow = new Set(["playerName"]);
+        if (Array.isArray(allowedGroups)) {
+            allowedGroups.forEach(g => { if (g) allow.add(String(g)); });
+        }
+        this.tutorialAllowedLabelGroups = allow;
+
+        const kindToGroup = {
+            ship: "playerName",
+            port: "ports",
+            monument: "monuments",
+            region: "regions",
+            storm_mine: "regions"
+        };
+        if (this.htmlLabels) {
+            this.htmlLabels.forEach(entry => {
+                if (!entry || !entry.el) return;
+                const grp = kindToGroup[entry.kind] || "regions";
+                if (!allow.has(grp)) {
+                    entry.el.style.display = "none";
+                    entry.hidden = true;
+                } else {
+                    entry.hidden = false;
+                }
+            });
+        }
+        if (Array.isArray(this.hexTiles)) {
+            this.hexTiles.forEach(tile => {
+                if (!tile) return;
+                if (tile.resourceType && tile.labelSprite) {
+                    tile.labelSprite.visible = allow.has("mines");
+                } else if (tile.hasNPC && tile.labelSprite) {
+                    tile.labelSprite.visible = allow.has("fdi");
+                } else if (tile.isPort) {
+                    if (tile.labelSprite) tile.labelSprite.visible = allow.has("ports");
+                    if (tile.iconSprite) tile.iconSprite.visible = allow.has("ports");
+                } else if (tile.monumentId) {
+                    if (tile.labelSprite) tile.labelSprite.visible = allow.has("monuments");
+                    if (tile.iconSprite) tile.iconSprite.visible = allow.has("monuments");
+                }
+            });
+        }
+    }
+
+    clearTutorialMapVisibility() {
+        this.tutorialMapVisibilityActive = false;
+        this.tutorialAllowedLabelGroups = null;
+        if (this.htmlLabels) {
+            this.htmlLabels.forEach(entry => {
+                if (!entry || !entry.el) return;
+                entry.hidden = false;
+            });
+        }
+        if (Array.isArray(this.hexTiles)) {
+            this.hexTiles.forEach(tile => {
+                if (!tile) return;
+                if (tile.labelSprite) tile.labelSprite.visible = true;
+                if (tile.iconSprite) tile.iconSprite.visible = true;
+            });
+        }
+    }
+
+    setRegionLabelsVisibility(mode = "all") {
+        const valid = (mode === "none" || mode === "north-only" || mode === "all") ? mode : "all";
+        this.regionLabelsVisibilityMode = valid;
+        if (this.htmlLabels) {
+            this.htmlLabels.forEach(entry => {
+                if (!entry || entry.kind !== "region" || !entry.el) return;
+                const hideReg = (valid === "none") || (valid === "north-only" && entry.id !== "reg_0");
+                if (hideReg) {
+                    entry.el.style.display = "none";
+                    entry.hidden = true;
+                } else {
+                    entry.hidden = false;
+                }
+            });
+        }
+    }
+
+    focusCameraOnHex(q, r, zoomDistance = null) {
         const tile = this.hexMap.get(`${q},${r}`);
         if (!tile) return;
         const startTarget = this.controls.target.clone();
         const endTarget = new THREE.Vector3(tile.x, 0, tile.z);
-        const camOffset = this.camera.position.clone().sub(startTarget);
+        const startOffset = this.camera.position.clone().sub(startTarget);
+        let endOffset = startOffset.clone();
+        if (zoomDistance && Number(zoomDistance) > 5 && endOffset.length() > 0.01) {
+            endOffset.setLength(Number(zoomDistance));
+        }
+        const curOffset = new THREE.Vector3();
         const startTime = performance.now();
         const duration = 560;
 
@@ -3592,7 +3732,8 @@ class World3D {
             const t = Math.min(1, (now - startTime) / duration);
             const ease = 1 - Math.pow(1 - t, 3);
             this.controls.target.lerpVectors(startTarget, endTarget, ease);
-            this.camera.position.copy(this.controls.target).add(camOffset);
+            curOffset.lerpVectors(startOffset, endOffset, ease);
+            this.camera.position.copy(this.controls.target).add(curOffset);
             if (t < 1) requestAnimationFrame(animateCam);
         };
         requestAnimationFrame(animateCam);
@@ -3651,11 +3792,318 @@ class World3D {
         return this._stormMineAssets;
     }
 
+    getSharedMineFlagAssets() {
+        if (this._mineFlagAssets) return this._mineFlagAssets;
+        const poleGeo = new THREE.CylinderGeometry(0.032, 0.044, 1.42, 6);
+        const finialGeo = new THREE.ConeGeometry(0.062, 0.13, 5);
+        const clothGeo = new THREE.ConeGeometry(0.24, 0.62, 3);
+        const poleMat = new THREE.MeshLambertMaterial({ color: 0x6b4423, flatShading: true });
+        const finialMat = new THREE.MeshLambertMaterial({ color: 0xd9a441, flatShading: true });
+        this._mineFlagAssets = { poleGeo, finialGeo, clothGeo, poleMat, finialMat };
+        return this._mineFlagAssets;
+    }
+
+    updateMineFlagVisual(tile, ownerPlayer) {
+        if (!tile || !tile.resourceType || !tile.group) return;
+        if (!ownerPlayer) {
+            tile.mineOwnerId = null;
+            if (tile.mineFlagGroup) {
+                tile.mineFlagGroup.visible = false;
+            }
+            return;
+        }
+
+        tile.mineOwnerId = ownerPlayer.id;
+        const teamColor = ownerPlayer.color || "#eab308";
+
+        if (!tile.mineFlagGroup) {
+            const assets = this.getSharedMineFlagAssets();
+            const flagGroup = new THREE.Group();
+            flagGroup.position.set(this.hexRadius * 0.46, tile.height - 0.04, -this.hexRadius * 0.34);
+
+            const pole = new THREE.Mesh(assets.poleGeo, assets.poleMat);
+            pole.position.y = 0.71;
+            pole.castShadow = false;
+            flagGroup.add(pole);
+
+            const finial = new THREE.Mesh(assets.finialGeo, assets.finialMat);
+            finial.position.y = 1.46;
+            finial.castShadow = false;
+            flagGroup.add(finial);
+
+            const flagPivot = new THREE.Group();
+            flagPivot.position.set(0, 1.22, 0);
+
+            const clothMat = new THREE.MeshLambertMaterial({
+                color: teamColor,
+                flatShading: true,
+                side: THREE.DoubleSide
+            });
+            const cloth = new THREE.Mesh(assets.clothGeo, clothMat);
+            cloth.rotation.z = -Math.PI / 2;
+            cloth.scale.set(0.18, 1.0, 1.0);
+            cloth.position.x = 0.31;
+            cloth.castShadow = false;
+            flagPivot.add(cloth);
+
+            flagGroup.add(flagPivot);
+            flagGroup.userData = {
+                flagPivot,
+                clothMat,
+                ownerColor: teamColor,
+                phase: (tile.q * 0.73 + tile.r * 1.17)
+            };
+            tile.group.add(flagGroup);
+            tile.mineFlagGroup = flagGroup;
+        } else {
+            tile.mineFlagGroup.visible = true;
+            const ud = tile.mineFlagGroup.userData;
+            if (ud && ud.clothMat && ud.ownerColor !== teamColor) {
+                if (ud.clothMat.color && typeof ud.clothMat.color.set === "function") {
+                    ud.clothMat.color.set(teamColor);
+                }
+                ud.ownerColor = teamColor;
+            }
+        }
+    }
+
+    cancelTutorialCameraAnim() {
+        this._tutCamAnimId = (this._tutCamAnimId || 0) + 1;
+        if (this._tutCamPhase2Timer) {
+            clearTimeout(this._tutCamPhase2Timer);
+            this._tutCamPhase2Timer = null;
+        }
+    }
+
+    zoomFocusTutorialTarget(targetHex, shipHex = null) {
+        if (!targetHex || !this.controls || !this.camera) return;
+        const tTile = this.hexMap.get(`${targetHex.q},${targetHex.r}`);
+        if (!tTile) return;
+
+        this.cancelTutorialCameraAnim();
+        const animToken = this._tutCamAnimId;
+
+        // Hủy mượt nếu người chơi tự xoay/zoom tay giữa chừng
+        if (!this._tutCamManualHooked && typeof this.controls.addEventListener === "function") {
+            this._tutCamManualHooked = true;
+            this.controls.addEventListener("start", () => {
+                this.cancelTutorialCameraAnim();
+            });
+        }
+
+        const easeInOutCubic = (t) => t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+
+        const animateTo = (endX, endZ, targetDist, durationMs, onDone) => {
+            const startTarget = this.controls.target.clone();
+            const endTarget = new THREE.Vector3(endX, 0, endZ);
+            const startOffset = this.camera.position.clone().sub(startTarget);
+            const endOffset = startOffset.clone();
+            if (targetDist > 5 && endOffset.length() > 0.01) {
+                endOffset.setLength(targetDist);
+            }
+            const curOffset = new THREE.Vector3();
+            const startTime = performance.now();
+
+            const step = (now) => {
+                if (this._tutCamAnimId !== animToken) return;
+                const t = Math.min(1, (now - startTime) / durationMs);
+                const ease = easeInOutCubic(t);
+                this.controls.target.lerpVectors(startTarget, endTarget, ease);
+                curOffset.lerpVectors(startOffset, endOffset, ease);
+                this.camera.position.copy(this.controls.target).add(curOffset);
+                if (t < 1) {
+                    requestAnimationFrame(step);
+                } else if (typeof onDone === "function") {
+                    onDone();
+                }
+            };
+            requestAnimationFrame(step);
+        };
+
+        // Pha 1 (~0.65s): Zoom cận trực diện vào targetHex để thấy rõ ô mục tiêu
+        animateTo(tTile.x, tTile.z, 22, 650, () => {
+            if (this._tutCamAnimId !== animToken || !shipHex) return;
+            const sTile = this.hexMap.get(`${shipHex.q},${shipHex.r}`);
+            if (!sTile) return;
+            // Pha 2 (sau ~0.75s): Lùi nhẹ về trung điểm đủ nhìn rõ cả tàu lẫn ô mục tiêu
+            this._tutCamPhase2Timer = setTimeout(() => {
+                if (this._tutCamAnimId !== animToken) return;
+                const midX = (tTile.x + sTile.x) * 0.5;
+                const midZ = (tTile.z + sTile.z) * 0.5;
+                const sep = Math.hypot(tTile.x - sTile.x, tTile.z - sTile.z);
+                const frameDist = Math.max(28, Math.min(44, 24 + sep * 1.45));
+                animateTo(midX, midZ, frameDist, 620, null);
+            }, 750);
+        });
+    }
+
+    clearTutorialBeacon() {
+        if (this.tutorialBeaconGroup && this.scene) {
+            this.scene.remove(this.tutorialBeaconGroup);
+        }
+        this.tutorialBeaconGroup = null;
+        if (this.htmlLabels && this.htmlLabels.has("tut_beacon_badge")) {
+            const ent = this.htmlLabels.get("tut_beacon_badge");
+            if (ent && ent.el && ent.el.parentNode) ent.el.parentNode.removeChild(ent.el);
+            this.htmlLabels.delete("tut_beacon_badge");
+        }
+    }
+
+    setTutorialBeacon(q, r, badgeText = "👇 BẤM VÀO ĐÂY") {
+        if (!this.scene || typeof THREE === "undefined") return false;
+        const tile = this.getTile ? this.getTile(q, r) : this.hexMap.get(`${q},${r}`);
+        if (!tile) {
+            this.clearTutorialBeacon();
+            return false;
+        }
+        this.clearTutorialBeacon();
+
+        const beacon = new THREE.Group();
+        const surfaceY = (tile.height || 0.22) + 0.08;
+        beacon.position.set(tile.x, surfaceY, tile.z);
+
+        // 1. Vòng sáng kép dưới chân ô lục giác (KHÔNG dùng PointLight, 60 FPS)
+        const baseRingGeo = new THREE.RingGeometry(this.hexRadius * 0.72, this.hexRadius * 0.94, 32);
+        const pulseRingGeo = new THREE.RingGeometry(this.hexRadius * 0.76, this.hexRadius * 0.98, 32);
+        const baseRingMat = new THREE.MeshBasicMaterial({
+            color: 0xfacc15,
+            transparent: true,
+            opacity: 0.92,
+            depthWrite: false,
+            side: THREE.DoubleSide
+        });
+        const pulseRingMat = new THREE.MeshBasicMaterial({
+            color: 0xfef08a,
+            transparent: true,
+            opacity: 0.85,
+            depthWrite: false,
+            side: THREE.DoubleSide
+        });
+        const innerRing = new THREE.Mesh(baseRingGeo, baseRingMat);
+        innerRing.rotation.x = -Math.PI / 2;
+        innerRing.castShadow = false;
+        innerRing.renderOrder = 32;
+
+        const outerRing = new THREE.Mesh(pulseRingGeo, pulseRingMat);
+        outerRing.rotation.x = -Math.PI / 2;
+        outerRing.position.y = 0.02;
+        outerRing.castShadow = false;
+        outerRing.renderOrder = 33;
+
+        // 2. Trụ ánh sáng bán trong suốt vươn cao khỏi ô mục tiêu
+        const pillarGeo = new THREE.CylinderGeometry(0.46, 0.64, 4.4, 16, 1, true);
+        const pillarMat = new THREE.MeshBasicMaterial({
+            color: 0xfde047,
+            transparent: true,
+            opacity: 0.24,
+            depthWrite: false,
+            side: THREE.DoubleSide
+        });
+        const pillarMesh = new THREE.Mesh(pillarGeo, pillarMat);
+        pillarMesh.position.y = 2.2;
+        pillarMesh.castShadow = false;
+        pillarMesh.renderOrder = 31;
+
+        // 3. Mũi tên 3D bản to, sắc nét (gấp ~2 lần bản cũ, chỉ thẳng xuống tâm ô)
+        const arrowGroup = new THREE.Group();
+        const baseArrowY = 4.45;
+        arrowGroup.position.y = baseArrowY;
+
+        const arrowHeadMat = new THREE.MeshLambertMaterial({
+            color: 0xf59e0b,
+            emissive: 0xfde047,
+            emissiveIntensity: 0.58,
+            flatShading: true
+        });
+        const arrowShaftMat = new THREE.MeshLambertMaterial({
+            color: 0xfde047,
+            emissive: 0xfacc15,
+            emissiveIntensity: 0.45,
+            flatShading: true
+        });
+        const headCone = new THREE.Mesh(new THREE.ConeGeometry(0.76, 1.28, 4), arrowHeadMat);
+        headCone.rotation.x = Math.PI;
+        headCone.position.y = -0.35;
+        headCone.castShadow = false;
+
+        const shaftCyl = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.28, 1.15, 8), arrowShaftMat);
+        shaftCyl.position.y = 0.78;
+        shaftCyl.castShadow = false;
+
+        arrowGroup.add(headCone, shaftCyl);
+        beacon.add(innerRing, outerRing, pillarMesh, arrowGroup);
+        beacon.userData = { innerRing, outerRing, pulseRingMat, pillarMesh, arrowGroup, baseArrowY, q, r };
+
+        this.scene.add(beacon);
+        this.tutorialBeaconGroup = beacon;
+
+        // 4. Nhãn chữ nổi ngắn bám đỉnh mũi tên
+        if (badgeText && typeof this.registerHtmlLabel === "function") {
+            this.registerHtmlLabel(
+                "tut_beacon_badge",
+                "tut_beacon",
+                "tut-beacon-badge",
+                `<span>${badgeText}</span>`,
+                new THREE.Vector3(tile.x, surfaceY + 6.35, tile.z)
+            );
+        }
+        return true;
+    }
+
     updateResourceVisuals() {
+        const nowMs = (typeof performance !== "undefined" ? performance.now() : Date.now());
+        const canTintColor = (typeof THREE !== "undefined" && typeof THREE.Color === "function");
+        const tempColor = canTintColor ? new THREE.Color() : null;
+        const hsl = { h: 0, s: 0, l: 0 };
+
         this.hexTiles.forEach(tile => {
             if (tile.resourceType && tile.propModel) {
                 const depleted = tile.resourceCooldown > 0;
-                tile.propModel.position.y = (tile.height - 0.1) - (depleted ? 0.12 : 0);
+                const wasDepleted = Boolean(tile._wasResourceDepleted);
+                if (wasDepleted && !depleted) {
+                    // Hiệu ứng nảy scale mượt nhẹ (~0.35s) khi mỏ hồi đầy trở lại
+                    tile.resourceRecoverBounceStart = nowMs;
+                } else if (depleted) {
+                    tile.resourceRecoverBounceStart = 0;
+                }
+                tile._wasResourceDepleted = depleted;
+
+                tile.propModel.position.y = (tile.height - 0.1) - (depleted ? 0.10 : 0);
+
+                // Ẩn vòng phát sáng sát đất khi đang hồi, bật lại khi Sẵn Sàng
+                const readyRing = tile.readyGlowRing || (tile.propModel.userData && tile.propModel.userData.readyGlowRing);
+                if (readyRing) {
+                    readyRing.visible = !depleted;
+                }
+
+                // Làm tối & giảm độ bão hòa màu khi đang hồi; khôi phục màu tươi sáng khi Sẵn Sàng
+                if (tile.propMeshes && tile.propMeshes.length > 0) {
+                    for (let i = 0; i < tile.propMeshes.length; i++) {
+                        const pm = tile.propMeshes[i];
+                        if (pm.userData && pm.userData.isReadyGlowRing) continue;
+                        const mat = pm.material;
+                        if (!mat || !mat.userData) continue;
+                        if (mat.color && typeof mat.color.setHex === "function" && mat.userData.baseColorHex !== undefined) {
+                            if (depleted && tempColor && typeof tempColor.getHSL === "function") {
+                                tempColor.setHex(mat.userData.baseColorHex);
+                                tempColor.getHSL(hsl);
+                                tempColor.setHSL(hsl.h, hsl.s * 0.36, hsl.l * 0.46);
+                                mat.color.copy(tempColor);
+                            } else {
+                                mat.color.setHex(mat.userData.baseColorHex);
+                            }
+                        }
+                        if (mat.emissive && typeof mat.emissive.setHex === "function" && mat.userData.baseEmissiveHex !== undefined) {
+                            if (depleted) {
+                                mat.emissive.setHex(0x000000);
+                                mat.emissiveIntensity = 0;
+                            } else {
+                                mat.emissive.setHex(mat.userData.baseEmissiveHex);
+                                mat.emissiveIntensity = mat.userData.baseEmissiveIntensity || 0;
+                            }
+                        }
+                    }
+                }
 
                 const stormLabelId = `storm_mine_${tile.q}_${tile.r}`;
                 // Mục 4B: Lightweight 3D Red-Purple Warning Ring + Spinning Dark Storm Cloud + Always-Visible 2D HTML Badge
@@ -4138,6 +4586,16 @@ class World3D {
             }
 
             if (tile) {
+                const tg = this.tutorialGuards;
+                if (tg && (!tg.showPathPreview || tg.allowMoveMode === "none")) {
+                    if (this.hoveredHex && this.hoveredHex.highlightRing) {
+                        this.hoveredHex.highlightRing.material.opacity = 0.0;
+                    }
+                    this.hoveredHex = null;
+                    this.renderer.domElement.style.cursor = "default";
+                    if (!this.isPathLocked) this.clearPathPreview();
+                    return;
+                }
                 if (this.hoveredHex !== tile) {
                     if (this.hoveredHex && this.hoveredHex.highlightRing) {
                         this.hoveredHex.highlightRing.material.opacity = 0.0;
@@ -4145,7 +4603,8 @@ class World3D {
                     this.hoveredHex = tile;
 
                     const key = `${tile.q},${tile.r}`;
-                    const isReachable = this.reachablePaths && this.reachablePaths.has(key);
+                    const allowedByTut = !tg || !tg.allowedHex || (tile.q === tg.allowedHex.q && tile.r === tg.allowedHex.r);
+                    const isReachable = allowedByTut && this.reachablePaths && this.reachablePaths.has(key);
                     this.renderer.domElement.style.cursor = isReachable ? "pointer" : (tile.navigable ? "default" : "not-allowed");
 
                     if (isReachable) {
@@ -4705,6 +5164,7 @@ class World3D {
             }
 
             const lerpRate = Math.min(1, delta * 9.0);
+            const nowMs = (typeof performance !== "undefined" ? performance.now() : Date.now());
             // Shared low-CPU wave pulse variables for all Reef Shoal foam rings & warning buoy blink
             const reefFoamPulse = Math.sin(elapsed * 2.0);
             const reefFoamScale1 = 1.0 + reefFoamPulse * 0.06;
@@ -4734,14 +5194,34 @@ class World3D {
                 const isHoveredPOI = Boolean(this.hoveredHex === tile && (tile.monumentId || tile.isPort || tile.resourceType || tile.hasNPC));
                 if (tile.propModel) {
                     const bs = (tile.propModel.userData && tile.propModel.userData.baseScale) || { x: 1.0, y: 1.0, z: 1.0 };
-                    let mult = (tile.resourceType && tile.resourceCooldown > 0) ? 0.55 : 1.0;
-                    if (isOccupied) mult *= 0.72;
-                    else if (isHoveredPOI) mult *= 1.10;
+                    const isDepletedRes = Boolean(tile.resourceType && tile.resourceCooldown > 0);
+                    // Khi đang hồi: thu gọn ngang 0.62x và ép thấp chiều cao 0.45x để phân biệt tức thì với mỏ Sẵn Sàng
+                    let multX = isDepletedRes ? 0.62 : 1.0;
+                    let multY = isDepletedRes ? 0.45 : 1.0;
+                    let multZ = isDepletedRes ? 0.62 : 1.0;
 
-                    const tx = bs.x * mult;
-                    const ty = bs.y * mult;
-                    const tz = bs.z * mult;
-                    if (Math.abs(tile.propModel.scale.x - tx) > 0.006 || Math.abs(tile.propModel.scale.y - ty) > 0.006) {
+                    if (!isDepletedRes && tile.resourceRecoverBounceStart) {
+                        const bounceProgress = (nowMs - tile.resourceRecoverBounceStart) / 350;
+                        if (bounceProgress >= 0 && bounceProgress < 1) {
+                            const pop = 1.0 + Math.sin(bounceProgress * Math.PI) * 0.16;
+                            multX *= pop;
+                            multY *= pop * 1.04;
+                            multZ *= pop;
+                        } else if (bounceProgress >= 1) {
+                            tile.resourceRecoverBounceStart = 0;
+                        }
+                    }
+
+                    if (isOccupied) {
+                        multX *= 0.72; multY *= 0.72; multZ *= 0.72;
+                    } else if (isHoveredPOI) {
+                        multX *= 1.10; multY *= 1.10; multZ *= 1.10;
+                    }
+
+                    const tx = bs.x * multX;
+                    const ty = bs.y * multY;
+                    const tz = bs.z * multZ;
+                    if (Math.abs(tile.propModel.scale.x - tx) > 0.005 || Math.abs(tile.propModel.scale.y - ty) > 0.005 || Math.abs(tile.propModel.scale.z - tz) > 0.005) {
                         tile.propModel.scale.set(
                             tile.propModel.scale.x + (tx - tile.propModel.scale.x) * lerpRate,
                             tile.propModel.scale.y + (ty - tile.propModel.scale.y) * lerpRate,
@@ -4751,7 +5231,7 @@ class World3D {
 
                     if (tile.poiEmissiveRim && tile.poiEmissiveRim.material) {
                         const baseEm = (tile.poiEmissiveRim.userData && tile.poiEmissiveRim.userData.baseEmissiveIntensity) || 0.85;
-                        const targetEm = isHoveredPOI ? 1.65 : (isOccupied ? 0.45 : baseEm);
+                        const targetEm = isHoveredPOI ? 1.65 : (isOccupied ? 0.45 : (isDepletedRes ? 0.14 : baseEm));
                         if (Math.abs((tile.poiEmissiveRim.material.emissiveIntensity || baseEm) - targetEm) > 0.02) {
                             tile.poiEmissiveRim.material.emissiveIntensity =
                                 (tile.poiEmissiveRim.material.emissiveIntensity || baseEm) +
@@ -4804,6 +5284,11 @@ class World3D {
                         }
                         if (ud.spinY) {
                             ud.spinY.rotation.y = elapsed * 1.4;
+                        }
+                        if (tile.mineFlagGroup && tile.mineFlagGroup.visible && tile.mineFlagGroup.userData && tile.mineFlagGroup.userData.flagPivot) {
+                            const fUd = tile.mineFlagGroup.userData;
+                            fUd.flagPivot.rotation.y = Math.sin(elapsed * 3.4 + fUd.phase) * 0.24;
+                            fUd.flagPivot.rotation.z = Math.cos(elapsed * 2.5 + fUd.phase) * 0.06;
                         }
                     } else if (tile.isReef && tile.propModel.userData && tile.propModel.userData.isReefShoal) {
                         const rud = tile.propModel.userData;
@@ -4892,8 +5377,11 @@ class World3D {
                     // Zoom-Level LOD:
                     // - Zoomed out: Show compact icon (🏛️, ⚓) on Monuments/Ports, hide Resource labels (reveal full label on hover!)
                     // - Zoomed in: Show full label on Monuments/Ports & icon on Resources
+                    const tutVisActive = Boolean(this.tutorialMapVisibilityActive && this.tutorialAllowedLabelGroups);
+                    const tutAllow = this.tutorialAllowedLabelGroups;
                     if (tile.monumentId || tile.isPort) {
-                        const showFullLabel = !isZoomedOut || isHoveredPOI;
+                        const grpAllowed = !tutVisActive || tutAllow.has(tile.isPort ? "ports" : "monuments");
+                        const showFullLabel = grpAllowed && (!isZoomedOut || isHoveredPOI);
                         if (tile.labelSprite && tile.labelSprite.material) {
                             tile.labelSprite.visible = showFullLabel;
                             if (showFullLabel) {
@@ -4905,8 +5393,8 @@ class World3D {
                             }
                         }
                         if (tile.iconSprite && tile.iconSprite.material) {
-                            tile.iconSprite.visible = !showFullLabel;
-                            if (!showFullLabel) {
+                            tile.iconSprite.visible = grpAllowed && !showFullLabel;
+                            if (grpAllowed && !showFullLabel) {
                                 const targetIconOp = isOccupied ? 0.25 : 0.95;
                                 if (Math.abs(tile.iconSprite.material.opacity - targetIconOp) > 0.01) {
                                     tile.iconSprite.material.opacity += (targetIconOp - tile.iconSprite.material.opacity) * lerpRate;
@@ -4916,7 +5404,7 @@ class World3D {
                         }
                     } else if (tile.resourceType) {
                         if (tile.labelSprite && tile.labelSprite.material) {
-                            const showResIcon = !isZoomedOut || isHoveredPOI;
+                            const showResIcon = (!tutVisActive || tutAllow.has("mines")) && (!isZoomedOut || isHoveredPOI);
                             tile.labelSprite.visible = showResIcon;
                             if (showResIcon) {
                                 const targetOp = isOccupied ? 0.18 : 0.92;
@@ -4927,10 +5415,15 @@ class World3D {
                             }
                         }
                     } else if (tile.labelSprite && tile.labelSprite.material) {
-                        const targetLabelOp = isOccupied ? 0.15 : 0.95;
-                        if (Math.abs(tile.labelSprite.material.opacity - targetLabelOp) > 0.01) {
-                            tile.labelSprite.material.opacity += (targetLabelOp - tile.labelSprite.material.opacity) * lerpRate;
-                            anyLabelStillFading = true;
+                        if (tutVisActive && tile.hasNPC && !tutAllow.has("fdi")) {
+                            tile.labelSprite.visible = false;
+                        } else {
+                            tile.labelSprite.visible = true;
+                            const targetLabelOp = isOccupied ? 0.15 : 0.95;
+                            if (Math.abs(tile.labelSprite.material.opacity - targetLabelOp) > 0.01) {
+                                tile.labelSprite.material.opacity += (targetLabelOp - tile.labelSprite.material.opacity) * lerpRate;
+                                anyLabelStillFading = true;
+                            }
                         }
                     }
                 }
@@ -4953,6 +5446,25 @@ class World3D {
                 if (pa.targetCenterDot) {
                     const sc = 1.0 + Math.sin(elapsed * 4.6) * 0.14;
                     pa.targetCenterDot.scale.set(sc, 1, sc);
+                }
+            }
+
+            // 10b-2. Tutorial 3D Beacon (Double rings + Light pillar + Big 3D Arrow, zero PointLight, 60 FPS)
+            if (this.tutorialBeaconGroup && this.tutorialBeaconGroup.visible) {
+                const tb = this.tutorialBeaconGroup.userData;
+                if (tb) {
+                    if (tb.arrowGroup) {
+                        tb.arrowGroup.position.y = (tb.baseArrowY || 4.45) + Math.sin(elapsed * 4.4) * 0.36;
+                        tb.arrowGroup.rotation.y = elapsed * 1.15;
+                    }
+                    if (tb.outerRing) {
+                        const wave = (elapsed * 0.85) % 1;
+                        const sc = 1.0 + wave * 0.52;
+                        tb.outerRing.scale.set(sc, sc, 1);
+                        if (tb.pulseRingMat) {
+                            tb.pulseRingMat.opacity = (1.0 - wave) * 0.88;
+                        }
+                    }
                 }
             }
 
