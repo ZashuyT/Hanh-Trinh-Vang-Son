@@ -183,6 +183,7 @@
     let lines = [];
     let lineIdx = 0;
     let onDoneCb = null;
+    let nextPrefetchText = "";
     let focusTargetCb = null;
     let exitHandlerCb = null;
     let prevStepHandlerCb = null;
@@ -536,6 +537,7 @@
         } else {
             const cb = onDoneCb;
             onDoneCb = null;
+            nextPrefetchText = "";
             if (typeof cb === "function") cb();
         }
     }
@@ -566,8 +568,20 @@
         const exitBtn = document.getElementById("tut-exit-btn");
         const focusBtn = document.getElementById("tut-focus-btn");
         const voiceBtn = document.getElementById("tut-voice-btn");
+        const collapseBtn = document.getElementById("tut-collapse-btn");
         const chBtn = document.getElementById("tut-chapters-btn");
         const chMenu = document.getElementById("tut-chapters-menu");
+
+        if (collapseBtn) {
+            collapseBtn.addEventListener("click", (e) => {
+                e.stopPropagation();
+                window.SFX && window.SFX.playClick && window.SFX.playClick();
+                const overlay = document.getElementById("tut-dialogue-overlay");
+                if (!overlay) return;
+                const collapsed = overlay.classList.toggle("is-collapsed");
+                collapseBtn.textContent = collapsed ? "▼ Mở" : "▲ Thu gọn";
+            });
+        }
 
         if (voiceBtn) {
             syncTutorialVoiceBtn();
@@ -683,7 +697,7 @@
             updatePrevButtonVisibility();
         },
 
-        showDialogue(stepLabel = "", purposeTitle = "", linesArray = [], onDone = null) {
+        showDialogue(stepLabel = "", purposeTitle = "", linesArray = [], onDone = null, upcomingActionText = "") {
             ensureWired();
             const overlay = (typeof document !== "undefined") ? document.getElementById("tut-dialogue-overlay") : null;
             if (!overlay) return;
@@ -693,6 +707,7 @@
             lineIdx = 0;
             lastFastForwardAt = 0;
             onDoneCb = typeof onDone === "function" ? onDone : null;
+            nextPrefetchText = String(upcomingActionText || "");
             praiseNextCb = null;
             focusTargetCb = null;
 
@@ -700,6 +715,7 @@
             const purposeEl = document.getElementById("tut-purpose-label");
             const focusBtn = document.getElementById("tut-focus-btn");
             const reviewBtn = document.getElementById("tut-review-btn");
+            const collapseBtn = document.getElementById("tut-collapse-btn");
             const nextBtn = document.getElementById("tut-next-btn");
             const keyHint = overlay.querySelector(".tut-key-hint");
             const exitBtn = document.getElementById("tut-exit-btn");
@@ -708,20 +724,25 @@
             if (purposeEl) purposeEl.textContent = purposeTitle || "";
             if (focusBtn) focusBtn.classList.add("hidden");
             if (reviewBtn) reviewBtn.classList.add("hidden");
+            if (collapseBtn) {
+                collapseBtn.classList.add("hidden");
+                collapseBtn.textContent = "▲ Thu gọn";
+            }
             if (nextBtn) nextBtn.classList.remove("hidden");
             if (keyHint) keyHint.textContent = "Bấm khung / Space để tiếp • Backspace để quay lại";
             if (exitBtn) exitBtn.textContent = "⏭️ Thoát Hướng Dẫn";
 
-            overlay.classList.remove("hidden", "mode-action", "mode-praise");
+            overlay.classList.remove("hidden", "mode-action", "mode-praise", "is-collapsed");
             overlay.classList.add("mode-dialogue");
 
+            stopTutorialVoice();
             syncTutorialVoiceBtn();
             updatePrevButtonVisibility();
             startTypingHtml(lines[0] || "");
             speakTutorialLine(lines[0] || "");
         },
 
-        showActionTask(stepLabel = "", taskHtml = "", focusTargetFn = null) {
+        showActionTask(stepLabel = "", taskHtml = "", focusTargetFn = null, opts = {}) {
             ensureWired();
             const overlay = (typeof document !== "undefined") ? document.getElementById("tut-dialogue-overlay") : null;
             if (!overlay) return;
@@ -737,6 +758,7 @@
             const purposeEl = document.getElementById("tut-purpose-label");
             const focusBtn = document.getElementById("tut-focus-btn");
             const reviewBtn = document.getElementById("tut-review-btn");
+            const collapseBtn = document.getElementById("tut-collapse-btn");
             const prevBtn = document.getElementById("tut-prev-btn");
             const exitBtn = document.getElementById("tut-exit-btn");
 
@@ -744,15 +766,18 @@
             if (purposeEl) purposeEl.textContent = "";
             if (focusBtn) focusBtn.classList.toggle("hidden", !focusTargetCb);
             if (reviewBtn) reviewBtn.classList.toggle("hidden", typeof reviewActionHandlerCb !== "function" && typeof prevStepHandlerCb !== "function");
+            if (collapseBtn) collapseBtn.classList.remove("hidden");
             if (prevBtn) prevBtn.classList.add("hidden");
             if (exitBtn) exitBtn.textContent = "⏭️ Thoát";
 
             overlay.classList.remove("hidden", "mode-dialogue", "mode-praise");
             overlay.classList.add("mode-action");
 
+            const silent = Boolean(opts && opts.silent);
+            if (!silent) stopTutorialVoice();
             syncTutorialVoiceBtn();
             startTypingHtml(taskHtml || "");
-            speakTutorialLine(taskHtml || "");
+            if (!silent) speakTutorialLine(taskHtml || "");
         },
 
         showPraise(stepLabel = "✅ Hoàn Thành!", praiseHtml = "", onTypingDone = null, onManualNext = null, onVoiceDone = null) {
@@ -788,6 +813,7 @@
             overlay.classList.remove("hidden", "mode-dialogue", "mode-action");
             overlay.classList.add("mode-action", "mode-praise");
 
+            stopTutorialVoice();
             syncTutorialVoiceBtn();
             startTypingHtml(praiseHtml || "", () => {
                 if (mode !== "praise") return;
@@ -939,28 +965,22 @@
 
     const DEFAULT_RATE = 1.0;
     const CLIENT_CACHE_MAX = 150;
+    const SILENT_WAV_URI = "data:audio/wav;base64,UklGRigAAABXQVZFZm10IBIAAAABAAEARKwAAIhYAQACABAAAABkYXRhAgAAAAEA";
 
-    let voicesCache = [];
     let playToken = 0;
     let isSpeaking = false;
+    let sharedAudioEl = null;
+    let audioUnlocked = false;
     let activeAudio = null;
     let activeAbortController = null;
-    let activeUtterance = null;
-    const clientAudioCache = new Map(); // key: `${tone}:${text}` -> { blobUrl, engine }
+    const clientAudioCache = new Map(); // key: `namminh_v5:${tone}:${text}` -> { blobUrl, engine }
 
     function isAudioSupported() {
         return typeof window !== "undefined" && typeof window.Audio !== "undefined" && typeof fetch === "function";
     }
 
-    function isSpeechSynthSupported() {
-        return typeof window !== "undefined" &&
-            typeof window.speechSynthesis !== "undefined" &&
-            window.speechSynthesis !== null &&
-            typeof window.SpeechSynthesisUtterance !== "undefined";
-    }
-
     function isSupported() {
-        return isAudioSupported() || isSpeechSynthSupported();
+        return isAudioSupported();
     }
 
     function safeGet(key) {
@@ -993,50 +1013,59 @@
         if (typeof document === "undefined") return;
         const el = document.getElementById("voice-engine-status");
         if (!el) return;
-        if (lastEngine === "edge-neural-namminh") {
+        if (lastEngine === "local-tutorial-mp3") {
+            el.innerHTML = `<span style="color:#86efac">✅ Đang dùng: <strong>MP3 Offline NamMinh (0ms)</strong></span>`;
+        } else if (lastEngine === "edge-neural-namminh") {
             el.innerHTML = `<span style="color:#86efac">✅ Đang dùng: <strong>AI Tiếng Việt NamMinh Neural</strong></span>`;
-        } else if (lastEngine === "google-cloud-neural2") {
-            el.innerHTML = `<span style="color:#86efac">✅ Đang dùng: <strong>Google Cloud Neural2 Tiếng Việt</strong></span>`;
-        } else if (lastEngine === "google-translate-vi") {
-            el.innerHTML = `<span style="color:#fde68a">⚠️ Đang chạy dự phòng <strong>Google TTS Tiếng Việt</strong></span>`;
-        } else if (lastEngine === "browser-vi") {
-            el.innerHTML = `<span style="color:#fde68a">⚠️ Đang chạy dự phòng giọng <strong>vi-VN trình duyệt</strong></span>`;
         } else {
             el.innerHTML = `<span style="color:#cbd5e1">🎙️ Bấm <strong>Nghe thử</strong> để kiểm tra giọng AI Tiếng Việt NamMinh Neural</span>`;
         }
     }
 
-    function refreshVoices() {
-        if (!isSpeechSynthSupported()) return [];
+    function getSharedAudio() {
+        if (!isAudioSupported()) return null;
+        if (!sharedAudioEl) {
+            sharedAudioEl = new window.Audio();
+            sharedAudioEl.preload = "auto";
+        }
+        return sharedAudioEl;
+    }
+
+    function unlockSharedAudioOnce() {
+        if (audioUnlocked || !isAudioSupported()) return;
+        const el = getSharedAudio();
+        if (!el) return;
+        audioUnlocked = true;
+        if (isSpeaking) return;
         try {
-            const list = window.speechSynthesis.getVoices() || [];
-            if (list.length > 0) voicesCache = list;
+            el.src = SILENT_WAV_URI;
+            const p = el.play();
+            if (p && typeof p.then === "function") {
+                p.then(() => {
+                    if (!isSpeaking) {
+                        try { el.pause(); } catch (e) {}
+                    }
+                }).catch(() => {});
+            }
         } catch (e) {}
-        return voicesCache;
+    }
+
+    if (typeof document !== "undefined" && typeof document.addEventListener === "function") {
+        const onFirstGesture = () => {
+            unlockSharedAudioOnce();
+            try {
+                document.removeEventListener("pointerdown", onFirstGesture, true);
+                document.removeEventListener("keydown", onFirstGesture, true);
+            } catch (e) {}
+        };
+        document.addEventListener("pointerdown", onFirstGesture, true);
+        document.addEventListener("keydown", onFirstGesture, true);
     }
 
     if (typeof window !== "undefined") {
-        if (isSpeechSynthSupported()) {
-            refreshVoices();
-            try {
-                if (typeof window.speechSynthesis.addEventListener === "function") {
-                    window.speechSynthesis.addEventListener("voiceschanged", refreshVoices);
-                } else {
-                    window.speechSynthesis.onvoiceschanged = refreshVoices;
-                }
-            } catch (e) {}
-        }
         try {
             window.addEventListener("beforeunload", () => stop());
         } catch (e) {}
-    }
-
-    // CHỈ trả về giọng tiếng Việt thực thụ (tuyệt đối không lấy giọng tiếng Anh en-US / David / Zira)
-    function getStrictVietnameseVoices() {
-        return refreshVoices().filter(v => {
-            if (!v || !v.lang) return false;
-            return String(v.lang).toLowerCase().startsWith("vi");
-        });
     }
 
     function normalizeSpeechText(rawHtmlOrText) {
@@ -1065,6 +1094,9 @@
         };
 
         const directRules = [
+            // Đọc rõ cụm phím mũi tên (Bước 1B) trước khi xóa ký hiệu
+            [/\(\s*↑\s*↓\s*←\s*→\s*\)/g, " lên, xuống, trái, phải "],
+            [/↑\s*↓\s*←\s*→/g, " lên, xuống, trái, phải "],
             [/(\d+)\s*⭐/g, "$1 điểm vinh quang"],
             [/⭐/g, " điểm vinh quang "],
             [/💰/g, " xu vàng "],
@@ -1180,51 +1212,28 @@
         return text;
     }
 
-    // Tách đoạn mượt tối đa 165 ký tự, tuyệt đối không cắt giữa từ
-    function splitIntoTtsChunks(normalizedText, maxLen = 165) {
+    // Giữ nguyên cả câu trong 1 request duy nhất (tối đa 420 ký tự), KHÔNG băm nhỏ theo dấu ! / .
+    function splitIntoTtsChunks(normalizedText, maxLen = 420) {
         if (!normalizedText) return [];
+        if (normalizedText.length <= maxLen) return [normalizedText];
         const rawSentences = normalizedText
             .split(/(?<=[.!?\n])\s+/)
             .map(s => s.trim())
             .filter(Boolean);
 
         const chunks = [];
-        const pushWordsSafe = (str) => {
-            const words = str.split(/\s+/).filter(Boolean);
-            let cur = "";
-            for (const w of words) {
-                if (!cur) cur = w;
-                else if ((cur.length + 1 + w.length) <= maxLen) cur += " " + w;
-                else {
-                    chunks.push(cur.trim());
-                    cur = w;
-                }
-            }
-            if (cur.trim()) chunks.push(cur.trim());
-        };
-
+        let buf = "";
         for (const sent of rawSentences) {
-            if (sent.length <= maxLen) {
-                chunks.push(sent);
-                continue;
+            if (!buf) {
+                buf = sent;
+            } else if ((buf.length + 1 + sent.length) <= maxLen) {
+                buf += " " + sent;
+            } else {
+                chunks.push(buf.trim());
+                buf = sent;
             }
-            const parts = sent.split(/(?<=[,;:])\s+/);
-            let buf = "";
-            for (const part of parts) {
-                if (part.length > maxLen) {
-                    if (buf.trim()) { chunks.push(buf.trim()); buf = ""; }
-                    pushWordsSafe(part);
-                } else if (!buf) {
-                    buf = part;
-                } else if ((buf.length + 1 + part.length) <= maxLen) {
-                    buf += " " + part;
-                } else {
-                    chunks.push(buf.trim());
-                    buf = part;
-                }
-            }
-            if (buf.trim()) chunks.push(buf.trim());
         }
+        if (buf.trim()) chunks.push(buf.trim());
         return chunks;
     }
 
@@ -1251,22 +1260,48 @@
         }
     }
 
-    async function fetchTtsChunk(text, tone, signal) {
-        const cacheKey = `namminh_v2:${tone}:${text}`;
+    async function fetchTtsChunk(text, tone, signal, expectedToken = null) {
+        const cacheKey = `namminh_v6:${tone}:${text}`;
         const cached = getClientCachedAudio(cacheKey);
         if (cached) return cached;
 
-        const url = `/api/tts?text=${encodeURIComponent(text)}&tone=${encodeURIComponent(tone)}&v=namminh_v2`;
-        const resp = await fetch(url, { signal });
-        if (!resp.ok) throw new Error(`TTS HTTP ${resp.status}`);
-        const engine = resp.headers.get("X-TTS-Engine") || "google-translate-vi";
-        updateEngineStatusUI(engine);
-        const blob = await resp.blob();
-        if (!blob || blob.size < 64) throw new Error("Empty audio blob");
-        const blobUrl = URL.createObjectURL(blob);
-        const entry = { blobUrl, engine };
-        setClientCachedAudio(cacheKey, entry);
-        return entry;
+        const url = `/api/tts?text=${encodeURIComponent(text)}&tone=${encodeURIComponent(tone)}&v=namminh_v6`;
+        const doOnce = async () => {
+            const resp = await fetch(url, { signal });
+            if (resp.status === 204) return { empty: true };
+            if (!resp.ok) {
+                const err = new Error(`TTS HTTP ${resp.status}`);
+                err.status = resp.status;
+                throw err;
+            }
+            const engine = resp.headers.get("X-TTS-Engine") || "edge-neural-namminh";
+            updateEngineStatusUI(engine);
+            const blob = await resp.blob();
+            if (!blob || blob.size < 64) throw new Error("Empty audio blob");
+            const blobUrl = URL.createObjectURL(blob);
+            const entry = { blobUrl, engine };
+            setClientCachedAudio(cacheKey, entry);
+            return entry;
+        };
+
+        // Tự động thử lại tối đa 2 lần (chờ 300ms) nếu nhận 503 hoặc lỗi mạng tạm thời trong khi vẫn cùng playToken
+        let lastErr = null;
+        for (let attempt = 0; attempt < 3; attempt++) {
+            if (signal && signal.aborted) throw new Error("Aborted");
+            if (expectedToken !== null && expectedToken !== playToken) return null;
+            try {
+                return await doOnce();
+            } catch (err) {
+                lastErr = err;
+                if (signal && signal.aborted) throw err;
+                if (expectedToken !== null && expectedToken !== playToken) return null;
+                const retryable = !err.status || err.status >= 500;
+                if (!retryable || attempt === 2) break;
+                console.warn(`[BeCatVoice] Retry ${attempt + 1}/2 in 300ms:`, err && err.message ? err.message : err);
+                await new Promise(r => setTimeout(r, 300));
+            }
+        }
+        throw lastErr || new Error("TTS failed");
     }
 
     function stop() {
@@ -1276,52 +1311,26 @@
             try { activeAbortController.abort(); } catch (e) {}
             activeAbortController = null;
         }
-        if (activeAudio) {
+        // Gỡ sạch toàn bộ listener TRƯỚC khi gọi pause() để sự kiện cũ không bao giờ đè câu mới
+        const el = activeAudio || sharedAudioEl;
+        if (el) {
             try {
-                activeAudio.onended = null;
-                activeAudio.onerror = null;
-                activeAudio.pause();
-                activeAudio.src = "";
+                el.onplay = null;
+                el.onended = null;
+                el.onerror = null;
+                el.pause();
             } catch (e) {}
-            activeAudio = null;
         }
-        activeUtterance = null;
-        if (isSpeechSynthSupported()) {
-            try { window.speechSynthesis.cancel(); } catch (e) {}
-        }
+        activeAudio = null;
         if (typeof document !== "undefined") {
             const portrait = document.getElementById("tut-cat-portrait");
             if (portrait && portrait.classList) portrait.classList.remove("is-speaking");
         }
     }
 
-    function playFallbackVietnameseSynth(text, myToken, useRate, onDone) {
-        // Cấm tuyệt đối rơi về giọng tiếng Anh (en-US / David / Zira); ưu tiên giọng nam NamMinh nếu có
-        const viVoices = getStrictVietnameseVoices();
-        if (!isSpeechSynthSupported() || viVoices.length === 0) {
-            onDone();
-            return;
-        }
-        const preferredVi = viVoices.find(v => /namminh/i.test(String(v.name || ""))) || viVoices[0];
-        updateEngineStatusUI("browser-vi");
-        const utt = new window.SpeechSynthesisUtterance(text);
-        utt.lang = preferredVi.lang || "vi-VN";
-        utt.voice = preferredVi;
-        utt.rate = Math.max(0.85, Math.min(1.25, useRate));
-        utt.pitch = voiceTone === "becat_cute" ? 1.18 : (voiceTone === "becat" ? 1.08 : 1.0);
-        utt.onend = () => { if (myToken === playToken) onDone(); };
-        utt.onerror = () => { if (myToken === playToken) onDone(); };
-        activeUtterance = utt;
-        try {
-            window.speechSynthesis.speak(utt);
-        } catch (e) {
-            onDone();
-        }
-    }
-
     function speakQueue(segments, options = {}) {
         const force = Boolean(options && options.force);
-        if (!isSupported()) return false;
+        if (!isAudioSupported()) return false;
         if (!force && !autoEnabled) return false;
 
         stop();
@@ -1332,7 +1341,7 @@
         arr.forEach((rawSeg, segIdx) => {
             const norm = normalizeSpeechText(rawSeg);
             if (!norm) return;
-            const chunks = splitIntoTtsChunks(norm, 165);
+            const chunks = splitIntoTtsChunks(norm, 420);
             chunks.forEach((txt, cIdx) => {
                 queue.push({ text: txt, segIdx, isFirstOfSeg: cIdx === 0 });
             });
@@ -1348,15 +1357,6 @@
         const abortCtrl = (typeof AbortController !== "undefined") ? new AbortController() : null;
         activeAbortController = abortCtrl;
         const signal = abortCtrl ? abortCtrl.signal : undefined;
-
-        const prefetchPromises = new Map();
-        const getChunkPromise = (idx) => {
-            if (idx < 0 || idx >= queue.length) return null;
-            if (!prefetchPromises.has(idx)) {
-                prefetchPromises.set(idx, fetchTtsChunk(queue[idx].text, useTone, signal).catch(() => null));
-            }
-            return prefetchPromises.get(idx);
-        };
 
         let cursor = 0;
         isSpeaking = true;
@@ -1380,64 +1380,48 @@
             const idx = cursor++;
             const item = queue[idx];
 
-            // Tải trước đoạn kế tiếp (Prefetch) ngay khi bắt đầu đoạn hiện tại
-            if (idx + 1 < queue.length && isAudioSupported()) {
-                getChunkPromise(idx + 1);
-            }
-
             if (item.isFirstOfSeg && options && typeof options.onSegmentStart === "function") {
                 try { options.onSegmentStart(item.segIdx); } catch (e) {}
             }
 
-            if (isAudioSupported()) {
-                const audioData = await getChunkPromise(idx);
-                if (myToken !== playToken) return;
+            // Chỉ gọi /api/tts cho đúng đoạn đang cần đọc (tắt prefetch song song để không làm nghẽn 1 luồng Edge)
+            const audioData = await fetchTtsChunk(item.text, useTone, signal, myToken).catch(() => null);
+            if (myToken !== playToken) return;
 
-                if (audioData && audioData.blobUrl) {
-                    updateEngineStatusUI(audioData.engine);
-                    const audio = new window.Audio(audioData.blobUrl);
-                    activeAudio = audio;
-                    if (audioData.engine === "edge-neural-namminh" || audioData.engine === "google-cloud-neural2") {
-                        // Giữ nguyên độ tự nhiên gốc của giọng AI Neural
-                        audio.preservesPitch = true;
-                        audio.webkitPreservesPitch = true;
-                        audio.mozPreservesPitch = true;
-                        audio.playbackRate = Math.max(0.85, Math.min(1.25, useRate));
-                    } else if (useTone === "becat_cute" || useTone === "becat") {
-                        audio.preservesPitch = false;
-                        audio.webkitPreservesPitch = false;
-                        audio.mozPreservesPitch = false;
-                        audio.playbackRate = Math.min(1.18, Math.max(0.9, useRate * 1.06));
-                    } else {
-                        audio.preservesPitch = true;
-                        audio.webkitPreservesPitch = true;
-                        audio.mozPreservesPitch = true;
-                        audio.playbackRate = Math.max(0.85, Math.min(1.25, useRate));
-                    }
-
-                    audio.onended = () => {
-                        if (myToken !== playToken) return;
-                        playNext();
-                    };
-                    audio.onerror = () => {
-                        if (myToken !== playToken) return;
-                        playNext();
-                    };
-
-                    try {
-                        await audio.play();
-                        return;
-                    } catch (playErr) {
-                        if (myToken !== playToken) return;
-                        // Trình duyệt chặn autoplay -> kết thúc êm để không treo Tutorial
-                        finishAll();
-                        return;
-                    }
-                }
+            if (!audioData || audioData.empty || !audioData.blobUrl) {
+                playNext();
+                return;
             }
 
-            // Chỉ dùng dự phòng speechSynthesis nếu mất mạng VÀ máy có giọng vi thực thụ
-            playFallbackVietnameseSynth(item.text, myToken, useRate, () => playNext());
+            updateEngineStatusUI(audioData.engine);
+            const audio = getSharedAudio() || new window.Audio();
+            audio.onplay = null;
+            audio.onended = null;
+            audio.onerror = null;
+            audio.src = audioData.blobUrl;
+            activeAudio = audio;
+            audio.preservesPitch = true;
+            audio.webkitPreservesPitch = true;
+            audio.mozPreservesPitch = true;
+            audio.playbackRate = Math.max(0.85, Math.min(1.25, useRate));
+
+            audio.onended = () => {
+                if (myToken !== playToken) return;
+                playNext();
+            };
+            audio.onerror = () => {
+                if (myToken !== playToken) return;
+                console.warn("[BeCatVoice] Audio playback error on chunk", idx);
+                playNext();
+            };
+
+            try {
+                await audio.play();
+            } catch (playErr) {
+                if (myToken !== playToken) return;
+                console.warn("[BeCatVoice] audio.play() blocked or failed:", playErr && playErr.message ? playErr.message : playErr);
+                finishAll();
+            }
         };
 
         playNext();
@@ -2691,8 +2675,8 @@ class GoldenJourneyGame {
                 <div class="voice-setting-row">
                     <div class="voice-toggle-head">
                         <div>
-                            <div class="voice-toggle-title">🔊 Tự đọc câu hỏi, đáp án &amp; hướng dẫn</div>
-                            <div class="voice-toggle-sub">Dùng giọng Nam AI Microsoft Neural (vi-VN-NamMinhNeural) lưu đệm MP3 tức thì • Tự dịch rõ ĐBSCL, ĐBSH, TD &amp; MN Bắc Bộ, GRDP, FDI...</div>
+                            <div class="voice-toggle-title">🔊 Tự đọc lời thoại &amp; hướng dẫn Bé Cát (Tutorial)</div>
+                            <div class="voice-toggle-sub">Chỉ dùng cho Hướng Dẫn 6 Chương (kho MP3 offline 100%, phát tức thì — không đọc trong bảng Quiz để bạn tự do suy nghĩ).</div>
                         </div>
                         <button type="button" id="voice-auto-switch" class="voice-switch-btn ${enabled ? "is-on" : ""}" ${!supported ? "disabled" : ""} onclick="window.GAME && window.GAME.toggleVoiceAutoFromModal()">
                             ${enabled ? "✅ ĐANG BẬT" : "🔇 ĐANG TẮT"}
@@ -2750,7 +2734,7 @@ class GoldenJourneyGame {
             btn.classList.toggle("is-on", next);
             btn.textContent = next ? "✅ ĐANG BẬT" : "🔇 ĐANG TẮT";
         }
-        this.showToast(next ? "🐱 Đã BẬT Tự đọc giọng Google Tiếng Việt Bé Cát!" : "🔇 Đã TẮT Tự đọc giọng Bé Cát.");
+        this.showToast(next ? "🐱 Đã BẬT giọng đọc hướng dẫn Bé Cát (Tutorial)!" : "🔇 Đã TẮT giọng đọc Bé Cát.");
     }
 
     updateVoiceRateFromModal(val) {
@@ -2928,6 +2912,10 @@ class GoldenJourneyGame {
         const overlay = document.getElementById("waiting-screen-overlay");
         if (overlay) {
             overlay.classList.remove("hidden");
+        if (typeof document !== "undefined" && document.body && document.body.classList) {
+            const isTut = Boolean(this.state && this.state.isTutorial);
+            document.body.classList.toggle("tut-modal-active", isTut);
+        }
             overlay.classList.remove("in-match-overlay");
         }
         document.getElementById("top-hud-bar").classList.add("hidden-hud");
@@ -2953,6 +2941,10 @@ class GoldenJourneyGame {
         const overlay = document.getElementById("waiting-screen-overlay");
         if (overlay) {
             overlay.classList.remove("hidden");
+        if (typeof document !== "undefined" && document.body && document.body.classList) {
+            const isTut = Boolean(this.state && this.state.isTutorial);
+            document.body.classList.toggle("tut-modal-active", isTut);
+        }
             overlay.classList.add("in-match-overlay");
         }
         this.renderWaitingScreen();
@@ -3337,8 +3329,6 @@ class GoldenJourneyGame {
         const resolvedCorrectText = String(
             correctText || (normOptions && normCorrect !== null && normOptions[normCorrect] ? normOptions[normCorrect] : "")
         );
-        // Đọc ngắn gọn phản hồi kết quả Quiz / FDI nếu Tự đọc đang bật (bị cắt ngay nếu người chơi đóng modal sớm)
-        this.speakQuizResultFeedback(isCorrect, resolvedCorrectText);
         const existingIdx = prof.missedBank.findIndex(item => item && item.id === id);
 
         if (!this.state) this.resetSessionKnowledgeTracking();
@@ -3955,6 +3945,7 @@ class GoldenJourneyGame {
     }
 
     clearTutorialPraiseTimer() {
+        this.tutorialStepToken = (this.tutorialStepToken || 0) + 1;
         if (this.tutorialFeelTimer) {
             clearTimeout(this.tutorialFeelTimer);
             this.tutorialFeelTimer = null;
@@ -3972,11 +3963,12 @@ class GoldenJourneyGame {
     completeTutorialTaskWithPraise(praiseHtml, nextStepFn, readWaitMs = 2600) {
         if (!this.state || !this.state.isTutorial) return;
         this.clearTutorialPraiseTimer();
+        const myStepToken = this.tutorialStepToken;
         window.SFX && window.SFX.playCoin && window.SFX.playCoin();
 
         let advanced = false;
         const runNext = () => {
-            if (advanced) return;
+            if (advanced || myStepToken !== this.tutorialStepToken) return;
             advanced = true;
             this.clearTutorialPraiseTimer();
             if (typeof window !== "undefined" && window.BeCatVoice && typeof window.BeCatVoice.stop === "function") {
@@ -3991,9 +3983,10 @@ class GoldenJourneyGame {
         let voiceDone = !voiceOn;
 
         const maybeScheduleNext = () => {
-            if (advanced || !this.state || !this.state.isTutorial) return;
+            if (advanced || myStepToken !== this.tutorialStepToken || !this.state || !this.state.isTutorial) return;
             if (typingDone && voiceDone) {
-                this.clearTutorialPraiseTimer();
+                if (this.tutorialPraiseTimer) clearTimeout(this.tutorialPraiseTimer);
+                if (this.tutorialPraiseCapTimer) clearTimeout(this.tutorialPraiseCapTimer);
                 const pauseMs = voiceOn ? 800 : Math.max(0, Number(readWaitMs) || 2600);
                 this.tutorialPraiseTimer = setTimeout(runNext, pauseMs);
             }
@@ -4004,6 +3997,7 @@ class GoldenJourneyGame {
                 "✅ Tuyệt vời!",
                 praiseHtml,
                 () => {
+                    if (myStepToken !== this.tutorialStepToken) return;
                     typingDone = true;
                     maybeScheduleNext();
                     // Giới hạn chờ tối đa 6500ms sau khi gõ xong để không bao giờ treo nếu trình duyệt chặn audio
@@ -4013,6 +4007,7 @@ class GoldenJourneyGame {
                 },
                 runNext,
                 () => {
+                    if (myStepToken !== this.tutorialStepToken) return;
                     voiceDone = true;
                     maybeScheduleNext();
                 }
@@ -4340,7 +4335,8 @@ class GoldenJourneyGame {
                 "tut-reveal-ship",
                 "tut-reveal-rank",
                 "tut-reveal-topbar",
-                "tut-reveal-extras"
+                "tut-reveal-extras",
+                "tut-modal-active"
             );
         }
         if (this.world && typeof this.world.clearTutorialMapVisibility === "function") {
@@ -4613,7 +4609,7 @@ class GoldenJourneyGame {
                 "Chương 3/6: Khai Thác Mỏ & Cắm Cờ",
                 "⛏️ TÀI NGUYÊN LÀ GÌ & TẠI SAO PHẢI CẮM CỜ?",
                 [
-                    "Trong game có 3 loại <strong>Tài Nguyên chính</strong> là <strong>🌾 Lúa, 🪵 Gỗ và ⛏️ Sắt</strong> (ngoài ra mỗi vùng còn có Đặc sản riêng). Bạn cần Tài Nguyên để làm 2 việc quan trọng nhất: <strong>trả Đơn Hàng Mật</strong> kiếm Xu/⭐ và <strong>chinh phục Di Tích</strong>!",
+                    "Trong game có 3 loại <strong>Tài Nguyên chính</strong> là <strong>🌾 Lúa, 🌲 Gỗ và ⛏️ Sắt</strong> (ngoài ra mỗi vùng còn có Đặc sản riêng). Bạn cần Tài Nguyên để làm 2 việc quan trọng nhất: <strong>trả Đơn Hàng Mật</strong> kiếm Xu/⭐ và <strong>chinh phục Di Tích</strong>!",
                     "Để khai thác, hãy lái tàu vào <strong>ô Mỏ đang có mũi tên vàng</strong> rồi bấm nút <strong>⛏️ Khai Thác</strong>. Trả lời đúng 1 câu Địa lý 12 bạn sẽ nhận hàng vào kho và tự động cắm <strong>🚩 Cờ Chủ Quyền</strong> giữ mỏ (tối đa 2 cờ/người, thu +1💰 hoa hồng)!"
                 ],
                 () => {
@@ -4983,6 +4979,7 @@ class GoldenJourneyGame {
             this.world.focusCameraOnHex(p.q, p.r, 30);
         }
         ui.clearSpotlight();
+        const step1AActionText = "<strong>Thực hành:</strong> Đặt con trỏ lên bản đồ 3D và <strong>lăn con lăn chuột lên/xuống</strong> để thử Zoom! <button type='button' class='tut-skip-substep-btn' onclick='window.GAME && window.GAME.completeTutorialCh1A(true)'>Bỏ qua bước này →</button>";
         ui.showDialogue(
             "Chương 1/6: Làm Chủ Bản Đồ & Lái Tàu",
             "🔍 BƯỚC 1A — PHÓNG TO & THU NHỎ (ZOOM)",
@@ -4994,7 +4991,7 @@ class GoldenJourneyGame {
                 if (!this.state || !this.state.isTutorial || this.state.tutorialSubStep !== "1A") return;
                 ui.showActionTask(
                     "Chương 1/6 • Bước 1A: Zoom Bản Đồ",
-                    "<strong>Thực hành:</strong> Đặt con trỏ lên bản đồ 3D và <strong>lăn con lăn chuột lên/xuống</strong> để thử Zoom! <button type='button' class='tut-skip-substep-btn' onclick='window.GAME && window.GAME.completeTutorialCh1A(true)'>Bỏ qua bước này →</button>",
+                    step1AActionText,
                     () => p && this.world && this.world.focusCameraOnHex(p.q, p.r, 30)
                 );
                 let wheelAccum = 0;
@@ -5007,7 +5004,8 @@ class GoldenJourneyGame {
                 };
                 const canvasEl = (this.world && this.world.renderer && this.world.renderer.domElement) || window;
                 this.registerTutorialInputListener(canvasEl, "wheel", onWheel, { passive: true });
-            }
+            },
+            step1AActionText
         );
     }
 
@@ -5192,6 +5190,7 @@ class GoldenJourneyGame {
             }
         }
 
+        const step1CActionText = "<strong>Việc cần làm:</strong> Bấm <strong>Chuột Trái 2 lần</strong> vào ô biển có mũi tên <strong>👇 BẤM 2 LẦN</strong> để lái tàu tới! <em>(Chuột Phải để hủy đường)</em>";
         ui.showDialogue(
             "Chương 1/6: Làm Chủ Bản Đồ & Lái Tàu",
             "⛵ BƯỚC 1C — LÁI TÀU CÁCH 1 (BẤM CHUỘT TRÁI 2 LẦN)",
@@ -5210,12 +5209,13 @@ class GoldenJourneyGame {
                 });
                 ui.showActionTask(
                     "Chương 1/6 • Bước 1C: Bấm 2 Lần Lái Tàu",
-                    "<strong>Việc cần làm:</strong> Bấm <strong>Chuột Trái 2 lần</strong> vào ô biển có mũi tên <strong>👇 BẤM 2 LẦN</strong> để lái tàu tới! <em>(Chuột Phải để hủy đường)</em>",
+                    step1CActionText,
                     () => destHex && this.world && (typeof this.world.zoomFocusTutorialTarget === "function"
                         ? this.world.zoomFocusTutorialTarget(destHex, this.getActivePlayer())
                         : this.world.focusCameraOnHex(destHex.q, destHex.r, 30))
                 );
-            }
+            },
+            step1CActionText
         );
     }
 
@@ -5266,6 +5266,7 @@ class GoldenJourneyGame {
                     this.world.focusCameraOnHex(destHex.q, destHex.r, 30);
                 }
             }
+            const step1DActionText = "<strong>Việc cần làm:</strong> Giữ <strong>Chuột Trái từ tàu kéo</strong> tới ô <strong>👇 KÉO TỚI ĐÂY → BẤM CHẠY</strong> rồi thả ra, sau đó <strong>bấm Chuột Trái lần 2 vào ô đích</strong> để tàu chạy!";
             ui.showDialogue(
                 "Chương 1/6: Làm Chủ Bản Đồ & Lái Tàu",
                 "🖱️ BƯỚC 1D — LÁI TÀU CÁCH 2 (GIỮ KÉO → BẤM XÁC NHẬN)",
@@ -5284,12 +5285,13 @@ class GoldenJourneyGame {
                     });
                     ui.showActionTask(
                         "Chương 1/6 • Bước 1D: Kéo Chuột & Xác Nhận",
-                        "<strong>Việc cần làm:</strong> Giữ <strong>Chuột Trái từ tàu kéo</strong> tới ô <strong>👇 KÉO TỚI ĐÂY → BẤM CHẠY</strong> rồi thả ra, sau đó <strong>bấm Chuột Trái lần 2 vào ô đích</strong> để tàu chạy!",
+                        step1DActionText,
                         () => destHex && this.world && (typeof this.world.zoomFocusTutorialTarget === "function"
                             ? this.world.zoomFocusTutorialTarget(destHex, this.getActivePlayer())
                             : this.world.focusCameraOnHex(destHex.q, destHex.r, 30))
                     );
-                }
+                },
+                step1DActionText
             );
         };
 
@@ -6790,13 +6792,18 @@ class GoldenJourneyGame {
     }
 
     renderQuizVisualMemoryCard(quiz, chosenIdx, actorLabel = null) {
-        const isCorrect = (chosenIdx === quiz.correct);
-        const chosenLetter = String.fromCharCode(65 + chosenIdx);
-        const chosenText = quiz.options[chosenIdx] || "";
+        const isTimedOut = (chosenIdx === -1 || chosenIdx === null || chosenIdx === undefined);
+        const isCorrect = !isTimedOut && (chosenIdx === quiz.correct);
+        const chosenLetter = isTimedOut ? "" : String.fromCharCode(65 + chosenIdx);
+        const chosenText = isTimedOut ? "" : (quiz.options[chosenIdx] || "");
         const whoText = actorLabel ? `<strong>${actorLabel}</strong> đã chọn` : `<strong>Bạn</strong> đã chọn`;
+        const timeoutBannerHtml = isTimedOut
+            ? `<div class="quiz-timeout-banner">⏰ HẾT GIỜ TRẢ LỜI (60s)! Đã tự động kết thúc câu hỏi và lưu vào Nhật Ký Thuyền Trưởng để ôn lại.</div>`
+            : "";
 
         return `
             <div class="quiz-memory-card">
+                ${timeoutBannerHtml}
                 <div class="memory-question-recap">
                     ❓ <strong>Câu hỏi:</strong> ${quiz.q}
                 </div>
@@ -6804,7 +6811,9 @@ class GoldenJourneyGame {
                     <div class="verdict-user-choice">
                         ${isCorrect
                             ? `🎯 ${whoText} chính xác: <strong>Phương án ${chosenLetter}. ${chosenText}</strong>`
-                            : `⚠️ ${whoText}: <strong>${chosenLetter}. ${chosenText}</strong> <em>(Chưa chính xác)</em>`
+                            : (isTimedOut
+                                ? `⏰ <strong>Hết thời gian trả lời!</strong> <em>(Chưa kịp chọn phương án)</em>`
+                                : `⚠️ ${whoText}: <strong>${chosenLetter}. ${chosenText}</strong> <em>(Chưa chính xác)</em>`)
                         }
                     </div>
                     <div class="verdict-correct-box">
@@ -11967,7 +11976,6 @@ class GoldenJourneyGame {
         }
         this.showModal(html);
         this.updatePendingQuizTimerUI();
-        this.injectQuizOrFdiVoiceControls("fdi_manifest");
     }
 
     openAtlasFromFDIManifest() {
@@ -14816,6 +14824,10 @@ class GoldenJourneyGame {
 
         metaEl.style.display = metaEl.childNodes.length > 0 ? "" : "none";
         overlay.classList.remove("hidden");
+        if (typeof document !== "undefined" && document.body && document.body.classList) {
+            const isTut = Boolean(this.state && this.state.isTutorial);
+            document.body.classList.toggle("tut-modal-active", isTut);
+        }
     }
 
     closeAtlasLightbox() {
@@ -15674,6 +15686,10 @@ class GoldenJourneyGame {
         content.dataset.dragX = "0";
         content.dataset.dragY = "0";
         overlay.classList.remove("hidden");
+        if (typeof document !== "undefined" && document.body && document.body.classList) {
+            const isTut = Boolean(this.state && this.state.isTutorial);
+            document.body.classList.toggle("tut-modal-active", isTut);
+        }
 
         // Auto-toggle 2-column #quiz-side-chat ONLY when showing an active Quiz modal
         const htmlStr = String(innerHTML || "");
@@ -15728,17 +15744,31 @@ class GoldenJourneyGame {
             expiresAt: now + durationSec * 1000,
             answered: false,
             minimized: false,
+            warned15s: false,
+            tutorialPaused: false,
+            pausedRemSec: null,
             onTimeout
         };
         const reopenBtn = document.getElementById("reopen-quiz-btn");
         if (reopenBtn) reopenBtn.classList.add("hidden");
 
         this.showModal(html);
+        // Trong Tutorial (Chương 3 & Chương 6): cập nhật ngay dòng chỉ dẫn trên thanh Bé Cát (im lặng để không cắt giọng đọc đề Quiz)
+        if (this.state && this.state.isTutorial && (type === "resource" || type === "monument") &&
+            typeof window !== "undefined" && window.TutorialUI) {
+            const chTag = this.state.tutorialStep === 6 ? "Chương 6/6 • Chinh Phục Di Tích" : "Chương 3/6 • Khai Thác Mỏ";
+            window.TutorialUI.showActionTask(
+                chTag,
+                "Đang mở câu hỏi Địa lý 12! Hãy đọc đề, bấm <strong>📖 Tra Cẩm Nang</strong> nếu cần rồi chọn đáp án A, B, C hoặc D nhé!",
+                null,
+                { silent: true }
+            );
+        }
         this.updatePendingQuizTimerUI();
         this.updateUI();
-        this.injectQuizOrFdiVoiceControls(type);
-        if (typeof window !== "undefined" && window.BeCatVoice && window.BeCatVoice.isEnabled()) {
-            this.speakActiveQuizOrFdi(false);
+        // Tắt giọng đọc Tutorial trước đó (nếu còn đang phát) và giữ im lặng hoàn toàn khi mở Quiz
+        if (typeof window !== "undefined" && window.BeCatVoice && typeof window.BeCatVoice.stop === "function") {
+            window.BeCatVoice.stop();
         }
 
         this.activeQuizTimerInterval = setInterval(() => {
@@ -15746,14 +15776,48 @@ class GoldenJourneyGame {
                 clearInterval(this.activeQuizTimerInterval);
                 return;
             }
+            if (this.activePendingQuiz.tutorialPaused) {
+                clearInterval(this.activeQuizTimerInterval);
+                return;
+            }
+            const isTut = Boolean(this.state && this.state.isTutorial);
             const remainingMs = this.activePendingQuiz.expiresAt - Date.now();
-            if (remainingMs <= 0) {
+            const remSec = Math.max(0, Math.ceil(remainingMs / 1000));
+
+            // 1. TRONG TUTORIAL: chạm mốc <= 15s -> CẢNH BÁO & TẠM DỪNG HOÀN TOÀN ĐỒNG HỒ (không tự hết giờ!)
+            if (isTut && remSec <= 15) {
+                this.activePendingQuiz.tutorialPaused = true;
+                this.activePendingQuiz.pausedRemSec = 15;
+                this.activePendingQuiz.warned15s = true;
+                clearInterval(this.activeQuizTimerInterval);
+                this.activeQuizTimerInterval = null;
+                this.updatePendingQuizTimerUI();
+                if (typeof window !== "undefined" && window.TutorialUI) {
+                    const pauseMsg = "⚠️ Sắp hết thời gian trả lời rồi! Trong trận đấu thật, hết 60 giây là bạn sẽ bị tính hết giờ ngay. Nhưng vì đây là hướng dẫn nên mình sẽ <strong>tạm dừng đồng hồ</strong> để bạn thoải mái tra Cẩm Nang và suy nghĩ chọn đáp án nhé!";
+                    const chTag = this.state.tutorialStep === 6 ? "Chương 6/6 • Tạm Dừng Đồng Hồ" : "Chương 3/6 • Tạm Dừng Đồng Hồ";
+                    window.TutorialUI.showActionTask(chTag, pauseMsg, null, { silent: false });
+                }
+                return;
+            }
+
+            // 2. TRẬN ĐẤU THẬT (PvP & Sandbox): chạm 00:00 -> KHÓA ĐÁP ÁN & HẾT GIỜ LUÔN!
+            if (!isTut && remainingMs <= 0) {
                 const cb = this.activePendingQuiz.onTimeout;
                 this.activePendingQuiz.answered = true;
                 clearInterval(this.activeQuizTimerInterval);
+                this.activeQuizTimerInterval = null;
                 this.activePendingQuiz = null;
+                if (typeof window !== "undefined" && window.BeCatVoice && typeof window.BeCatVoice.stop === "function") {
+                    window.BeCatVoice.stop();
+                }
+                if (typeof document !== "undefined" && typeof document.querySelectorAll === "function") {
+                    try {
+                        document.querySelectorAll("#modal-content .quiz-opt-btn").forEach(btn => { btn.disabled = true; });
+                    } catch (e) {}
+                }
                 const rb = document.getElementById("reopen-quiz-btn");
                 if (rb) rb.classList.add("hidden");
+                this.showToast("⏰ HẾT GIỜ TRẢ LỜI (60s)!");
                 this.updateUI();
                 if (typeof cb === "function") cb();
                 return;
@@ -15764,18 +15828,51 @@ class GoldenJourneyGame {
 
     updatePendingQuizTimerUI() {
         if (!this.activePendingQuiz || this.activePendingQuiz.answered) return;
-        const remSec = Math.max(0, Math.ceil((this.activePendingQuiz.expiresAt - Date.now()) / 1000));
-        const isUrgent = remSec <= 10;
+        const isTut = Boolean(this.state && this.state.isTutorial);
+        const isPaused = Boolean(this.activePendingQuiz.tutorialPaused);
+        const remSec = isPaused
+            ? (this.activePendingQuiz.pausedRemSec || 15)
+            : Math.max(0, Math.ceil((this.activePendingQuiz.expiresAt - Date.now()) / 1000));
+        const isUrgent = isPaused || remSec <= 15;
         const formatted = this.formatMMSS(remSec);
 
         const pillEl = document.getElementById("active-quiz-countdown");
         if (pillEl) {
-            pillEl.textContent = `⏱️ ${formatted}`;
-            if (pillEl.classList) pillEl.classList.toggle("urgent", isUrgent);
+            pillEl.textContent = isPaused ? `⏸️ ${formatted} • Tạm dừng` : `⏱️ ${formatted}`;
+            if (pillEl.classList) {
+                pillEl.classList.toggle("urgent", isUrgent);
+                pillEl.classList.toggle("quiz-timer-urgent", isUrgent);
+            }
         }
+
+        // Hiện dải cảnh báo sắp hết giờ ngay đầu khung câu hỏi (.quiz-box)
+        if (isUrgent && typeof document !== "undefined" && typeof document.querySelector === "function") {
+            const quizBox = document.querySelector("#modal-content .quiz-box");
+            if (quizBox) {
+                let banner = document.getElementById("quiz-urgent-banner");
+                if (!banner) {
+                    banner = document.createElement("div");
+                    banner.id = "quiz-urgent-banner";
+                    quizBox.insertBefore(banner, quizBox.firstChild);
+                }
+                banner.className = `quiz-urgent-banner ${isPaused ? "is-tutorial-paused" : ""}`;
+                banner.innerHTML = isPaused
+                    ? `⚠️ <span>Sắp hết thời gian trả lời! <strong>(Đã tạm dừng vì đang ở Hướng Dẫn)</strong></span>`
+                    : `⚠️ <span>SẮP HẾT GIỜ! Chỉ còn <strong>${remSec} giây</strong> để chọn đáp án!</span>`;
+            }
+            // Trận thật (PvP / Sandbox): phát bíp cảnh báo nhẹ 1 lần duy nhất tại mốc 15s (KHÔNG gọi TTS)
+            if (!isTut && !this.activePendingQuiz.warned15s) {
+                this.activePendingQuiz.warned15s = true;
+                if (window.SFX) {
+                    if (typeof window.SFX.playWarning === "function") window.SFX.playWarning();
+                    else if (typeof window.SFX.playClick === "function") window.SFX.playClick();
+                }
+            }
+        }
+
         const reopenBtn = document.getElementById("reopen-quiz-btn");
         if (reopenBtn && this.activePendingQuiz.minimized) {
-            reopenBtn.textContent = `❓ Mở Lại Quiz (${remSec}s)`;
+            reopenBtn.textContent = isPaused ? `❓ Mở Lại Quiz (Tạm dừng)` : `❓ Mở Lại Quiz (${remSec}s)`;
             if (reopenBtn.classList) {
                 reopenBtn.classList.remove("hidden");
                 reopenBtn.classList.toggle("urgent", isUrgent);
@@ -15785,7 +15882,9 @@ class GoldenJourneyGame {
 
     minimizePendingQuiz() {
         if (!this.hasActiveUnansweredQuiz()) return;
-        this.stopActiveQuizSpeech();
+        if (typeof window !== "undefined" && window.BeCatVoice && typeof window.BeCatVoice.stop === "function") {
+            window.BeCatVoice.stop();
+        }
         this.activePendingQuiz.minimized = true;
         this.isQuizSideChatOpen = false;
         const overlay = document.getElementById("modal-overlay");
@@ -15797,6 +15896,9 @@ class GoldenJourneyGame {
         if (modalContentEl) modalContentEl.classList.remove("tut-ch4-port-lock");
         const tutOverlayEl = document.getElementById("tut-dialogue-overlay");
         if (tutOverlayEl) tutOverlayEl.classList.remove("tut-port-compact");
+        if (typeof document !== "undefined" && document.body && document.body.classList) {
+            document.body.classList.remove("tut-modal-active");
+        }
         const quizChatEl = document.getElementById("quiz-side-chat");
         if (quizChatEl) quizChatEl.classList.add("hidden");
         this.updatePendingQuizTimerUI();
@@ -15816,11 +15918,12 @@ class GoldenJourneyGame {
         if (rb) rb.classList.add("hidden");
         this.showModal(this.activePendingQuiz.html);
         this.updatePendingQuizTimerUI();
-        this.injectQuizOrFdiVoiceControls(this.activePendingQuiz.type);
     }
 
     clearPendingQuiz() {
-        this.stopActiveQuizSpeech();
+        if (typeof window !== "undefined" && window.BeCatVoice && typeof window.BeCatVoice.stop === "function") {
+            window.BeCatVoice.stop();
+        }
         clearInterval(this.activeQuizTimerInterval);
         this.activeQuizTimerInterval = null;
         this._returnToFDIManifestAfterAtlas = false;
@@ -15830,167 +15933,6 @@ class GoldenJourneyGame {
         this.activePendingQuiz = null;
         const rb = document.getElementById("reopen-quiz-btn");
         if (rb) rb.classList.add("hidden");
-    }
-
-    // ------------------------------------------------------------------------
-    // PHẦN 2B: ĐẤU NỐI GIỌNG ĐỌC BÉ CÁT VÀO QUIZ (CÂU HỎI + ĐÁP ÁN) & VẬN ĐƠN FDI
-    // ------------------------------------------------------------------------
-    injectQuizOrFdiVoiceControls(type = "quiz") {
-        if (typeof document === "undefined" || typeof document.querySelector !== "function") return;
-        const v = (typeof window !== "undefined") ? window.BeCatVoice : null;
-        if (!v || !v.isSupported()) return;
-        const headerBadge = document.querySelector("#modal-content .modal-header-badge");
-        if (!headerBadge) return;
-        const oldBtn = document.getElementById("btn-quiz-tts-toggle");
-        if (oldBtn && oldBtn.parentNode) oldBtn.parentNode.removeChild(oldBtn);
-
-        const isFdi = type === "fdi_manifest";
-        const btn = document.createElement("button");
-        btn.type = "button";
-        btn.id = "btn-quiz-tts-toggle";
-        btn.className = "quiz-tts-btn";
-        btn.setAttribute("data-tts-kind", isFdi ? "fdi" : "quiz");
-        btn.textContent = isFdi ? "🔊 Đọc vận đơn" : "🔊 Đọc";
-        btn.title = isFdi ? "Nghe Bé Cát đọc phiếu vận đơn FDI" : "Nghe Bé Cát đọc câu hỏi và các đáp án";
-        btn.onclick = (e) => {
-            e.stopPropagation();
-            this.toggleActiveQuizOrFdiSpeech();
-        };
-
-        const timerPill = document.getElementById("active-quiz-countdown");
-        if (timerPill && timerPill.parentNode) {
-            timerPill.parentNode.insertBefore(btn, timerPill);
-        } else {
-            headerBadge.appendChild(btn);
-        }
-    }
-
-    stopActiveQuizSpeech() {
-        if (this._quizFeedbackVoiceTimer) {
-            clearTimeout(this._quizFeedbackVoiceTimer);
-            this._quizFeedbackVoiceTimer = null;
-        }
-        if (typeof window !== "undefined" && window.BeCatVoice && typeof window.BeCatVoice.stop === "function") {
-            window.BeCatVoice.stop();
-        }
-        if (typeof document !== "undefined" && typeof document.querySelectorAll === "function") {
-            try {
-                document.querySelectorAll("#modal-content .quiz-opt-btn.tts-reading-active").forEach(el => {
-                    el.classList.remove("tts-reading-active");
-                });
-            } catch (e) {}
-            const btn = document.getElementById("btn-quiz-tts-toggle");
-            if (btn) {
-                const isFdi = (typeof btn.getAttribute === "function") && btn.getAttribute("data-tts-kind") === "fdi";
-                if (btn.classList) btn.classList.remove("is-speaking");
-                btn.textContent = isFdi ? "🔊 Đọc vận đơn" : "🔊 Đọc";
-            }
-        }
-    }
-
-    toggleActiveQuizOrFdiSpeech() {
-        const v = (typeof window !== "undefined") ? window.BeCatVoice : null;
-        if (!v || !v.isSupported()) return;
-        const btn = (typeof document !== "undefined") ? document.getElementById("btn-quiz-tts-toggle") : null;
-        const currentlySpeaking = Boolean(v.isSpeaking() || (btn && btn.classList.contains("is-speaking")));
-        if (currentlySpeaking) {
-            this.stopActiveQuizSpeech();
-        } else {
-            this.speakActiveQuizOrFdi(true);
-        }
-    }
-
-    speakActiveQuizOrFdi(force = false) {
-        const v = (typeof window !== "undefined") ? window.BeCatVoice : null;
-        if (!v || !v.isSupported()) return false;
-        if (!force && !v.isEnabled()) return false;
-        if (typeof document === "undefined" || typeof document.querySelector !== "function") return false;
-
-        const btn = document.getElementById("btn-quiz-tts-toggle");
-        const isFdi = Boolean((this.activePendingQuiz && this.activePendingQuiz.type === "fdi_manifest") || (btn && typeof btn.getAttribute === "function" && btn.getAttribute("data-tts-kind") === "fdi"));
-        const segments = [];
-        const optElements = [];
-
-        if (isFdi && this.pendingFDIManifestContext && this.pendingFDIManifestContext.manifest) {
-            const m = this.pendingFDIManifestContext.manifest;
-            segments.push(m.title || "Phiếu kiểm định vận đơn tàu quốc tế FDI");
-            optElements.push(null);
-            if (Array.isArray(m.fields)) {
-                m.fields.forEach((f, i) => {
-                    segments.push(`Dòng ${i + 1}: ${f.label || ""} — ${f.value || ""}`);
-                    optElements.push(null);
-                });
-            }
-        } else {
-            const qEl = document.querySelector("#modal-content .quiz-question");
-            if (qEl && qEl.textContent) {
-                segments.push(qEl.textContent.trim());
-                optElements.push(null);
-            }
-            const optNodes = Array.from(document.querySelectorAll("#modal-content .quiz-opt-btn"));
-            optNodes.forEach((optBtn) => {
-                // Tự động bỏ qua các phương án đã bị loại bởi Phao 50/50 ở Chế độ Tân Thủ
-                if (optBtn.disabled || optBtn.classList.contains("rookie-eliminated")) return;
-                const letterEl = optBtn.querySelector(".opt-letter");
-                const letter = letterEl ? letterEl.textContent.trim() : "";
-                const spans = Array.from(optBtn.querySelectorAll("span")).filter(s => s !== letterEl);
-                const bodyText = spans.map(s => s.textContent.trim()).join(" ").trim() || optBtn.textContent.trim();
-                segments.push(letter ? `Phương án ${letter}: ${bodyText}` : bodyText);
-                optElements.push(optBtn);
-            });
-        }
-
-        if (segments.length === 0) return false;
-
-        const setSpeakingBtn = (speaking) => {
-            const b = document.getElementById("btn-quiz-tts-toggle");
-            if (!b) return;
-            b.classList.toggle("is-speaking", speaking);
-            b.textContent = speaking ? (isFdi ? "⏹️ Dừng" : "⏹️ Dừng đọc") : (isFdi ? "🔊 Đọc vận đơn" : "🔊 Đọc");
-        };
-
-        setSpeakingBtn(true);
-        return v.speakQueue(segments, {
-            force,
-            onSegmentStart: (segIdx) => {
-                try {
-                    document.querySelectorAll("#modal-content .quiz-opt-btn.tts-reading-active").forEach(el => {
-                        el.classList.remove("tts-reading-active");
-                    });
-                } catch (e) {}
-                const activeBtn = optElements[segIdx];
-                if (activeBtn && activeBtn.classList) {
-                    activeBtn.classList.add("tts-reading-active");
-                }
-            },
-            onComplete: () => {
-                try {
-                    document.querySelectorAll("#modal-content .quiz-opt-btn.tts-reading-active").forEach(el => {
-                        el.classList.remove("tts-reading-active");
-                    });
-                } catch (e) {}
-                setSpeakingBtn(false);
-            }
-        });
-    }
-
-    speakQuizResultFeedback(isCorrect, correctText = "") {
-        const v = (typeof window !== "undefined") ? window.BeCatVoice : null;
-        if (!v || !v.isEnabled()) return;
-        if (this._quizFeedbackVoiceTimer) {
-            clearTimeout(this._quizFeedbackVoiceTimer);
-            this._quizFeedbackVoiceTimer = null;
-        }
-        const msg = isCorrect
-            ? "Chính xác! Tuyệt vời Thuyền Trưởng!"
-            : (correctText ? `Chưa đúng rồi! Đáp án đúng là: ${correctText}` : "Chưa đúng rồi! Cố gắng ở câu sau nhé!");
-        this._quizFeedbackVoiceTimer = setTimeout(() => {
-            this._quizFeedbackVoiceTimer = null;
-            if (!this.isModalOpen()) return;
-            if (window.BeCatVoice && window.BeCatVoice.isEnabled()) {
-                window.BeCatVoice.speak(msg);
-            }
-        }, 120);
     }
 
     handleTopRightModalClose() {
@@ -16050,6 +15992,9 @@ class GoldenJourneyGame {
         if (modalContentEl) modalContentEl.classList.remove("tut-ch4-port-lock");
         const tutOverlayEl = document.getElementById("tut-dialogue-overlay");
         if (tutOverlayEl) tutOverlayEl.classList.remove("tut-port-compact");
+        if (typeof document !== "undefined" && document.body && document.body.classList) {
+            document.body.classList.remove("tut-modal-active");
+        }
         const quizChatEl = document.getElementById("quiz-side-chat");
         if (quizChatEl) quizChatEl.classList.add("hidden");
         // If active player closes their quiz modal (not while a quiz is minimized!), clear liveQuizState on server

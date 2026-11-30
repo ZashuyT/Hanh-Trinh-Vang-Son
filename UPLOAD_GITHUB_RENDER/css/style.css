@@ -8045,12 +8045,197 @@ body, html {
 }
 
 .tut-dialogue-overlay.mode-action .tut-dialogue-card {
-    max-width: 660px;
-    padding: 10px 14px;
-    gap: 11px;
-    border-radius: 14px;
+    max-width: 720px;
+    padding: 7px 12px;
+    gap: 9px;
+    border-radius: 13px;
     cursor: default;
-    background: rgba(13, 30, 44, 0.94);
+    background: rgba(13, 30, 44, 0.95);
+}
+
+.tut-dialogue-overlay.mode-action .tut-body-col {
+    gap: 3px;
+}
+
+.tut-dialogue-overlay.mode-action .tut-top-row {
+    min-height: 28px;
+    gap: 6px;
+}
+
+.tut-dialogue-overlay.mode-action .tut-top-actions button {
+    padding: 3px 8px;
+    font-size: 11.5px;
+    line-height: 1.25;
+}
+
+.tut-dialogue-overlay.mode-action .tut-dialogue-text {
+    font-size: 12.5px;
+    line-height: 1.38;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+}
+
+.tut-collapse-btn {
+    padding: 3px 8px;
+    border-radius: 999px;
+    border: 1px solid rgba(242, 201, 107, 0.45);
+    background: rgba(15, 37, 54, 0.85);
+    color: #fde68a;
+    font-size: 11px;
+    font-weight: 800;
+    cursor: pointer;
+    white-space: nowrap;
+}
+
+.tut-collapse-btn:hover {
+    background: rgba(217, 164, 65, 0.28);
+    border-color: #fde047;
+    color: #ffffff;
+}
+
+/* Chế độ gập gọn thành 1 viên thuốc nhỏ */
+.tut-dialogue-overlay.mode-action.is-collapsed .tut-dialogue-card {
+    width: auto;
+    max-width: none;
+    padding: 5px 12px;
+    border-radius: 999px;
+    align-items: center;
+}
+
+.tut-dialogue-overlay.mode-action.is-collapsed .tut-cat-portrait {
+    width: 30px;
+    height: 30px;
+    border-radius: 50%;
+}
+
+.tut-dialogue-overlay.mode-action.is-collapsed .tut-dialogue-text,
+.tut-dialogue-overlay.mode-action.is-collapsed .tut-purpose-label,
+.tut-dialogue-overlay.mode-action.is-collapsed .tut-speaker-badge,
+.tut-dialogue-overlay.mode-action.is-collapsed #tut-chapters-btn,
+.tut-dialogue-overlay.mode-action.is-collapsed #tut-review-btn,
+.tut-dialogue-overlay.mode-action.is-collapsed #tut-focus-btn,
+.tut-dialogue-overlay.mode-action.is-collapsed #tut-exit-btn {
+    display: none !important;
+}
+
+/* Khi có Modal lớn (Quiz, Thương Cảng, FDI, Cẩm Nang) mở trong Tutorial:
+   Thanh Bé Cát thành 1 dải Ribbon siêu gọn sát mép trên, đẩy Modal xuống 66px -> 0% che khuất! */
+body.tut-modal-active .tut-dialogue-overlay.mode-action {
+    position: fixed;
+    top: 8px !important;
+    bottom: auto !important;
+    left: 50% !important;
+    right: auto !important;
+    transform: translateX(-50%) !important;
+    width: calc(100% - 24px);
+    max-width: 960px;
+    padding: 0;
+    z-index: 90 !important;
+}
+
+body.tut-modal-active .tut-dialogue-overlay.mode-action .tut-dialogue-card {
+    max-width: 960px;
+    padding: 6px 14px;
+    gap: 10px;
+    align-items: center;
+    border-radius: 12px;
+}
+
+body.tut-modal-active .tut-dialogue-overlay.mode-action .tut-cat-portrait {
+    width: 32px;
+    height: 32px;
+    border-radius: 8px;
+    padding: 1px;
+}
+
+body.tut-modal-active .tut-dialogue-overlay.mode-action .tut-body-col {
+    flex-direction: row;
+    align-items: center;
+    gap: 10px;
+}
+
+body.tut-modal-active .tut-dialogue-overlay.mode-action .tut-top-row {
+    flex-shrink: 0;
+    width: auto;
+    min-height: 24px;
+    order: 2;
+}
+
+body.tut-modal-active .tut-dialogue-overlay.mode-action .tut-speaker-badge {
+    display: none;
+}
+
+body.tut-modal-active .tut-dialogue-overlay.mode-action .tut-title-group {
+    display: none;
+}
+
+body.tut-modal-active .tut-dialogue-overlay.mode-action .tut-dialogue-text {
+    order: 1;
+    flex: 1;
+    min-width: 0;
+    font-size: 12px;
+    line-height: 1.3;
+    -webkit-line-clamp: 1;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+}
+
+body.tut-modal-active .modal-overlay {
+    padding-top: 66px !important;
+    align-items: flex-start !important;
+}
+
+body.tut-modal-active .modal-card,
+body.tut-modal-active #quiz-side-chat {
+    max-height: calc(100vh - 80px) !important;
+    overflow-y: auto;
+}
+
+/* Đồng hồ Quiz 60s: trạng thái cảnh báo đỏ cam nhấp nháy & dải cảnh báo trong khung câu hỏi */
+.quiz-countdown-pill.quiz-timer-urgent {
+    background: rgba(220, 38, 38, 0.35) !important;
+    border-color: #ef4444 !important;
+    color: #fecaca !important;
+    box-shadow: 0 0 14px rgba(239, 68, 68, 0.72);
+    animation: quizUrgentPulse 0.85s ease-in-out infinite;
+}
+
+@keyframes quizUrgentPulse {
+    0%, 100% { transform: scale(1); box-shadow: 0 0 8px rgba(239, 68, 68, 0.55); }
+    50% { transform: scale(1.05); box-shadow: 0 0 18px rgba(239, 68, 68, 0.92); }
+}
+
+.quiz-urgent-banner {
+    margin: 0 0 10px 0;
+    padding: 8px 12px;
+    border-radius: 9px;
+    border: 1.5px solid #ef4444;
+    background: rgba(153, 27, 27, 0.38);
+    color: #fecaca;
+    font-size: 12.5px;
+    font-weight: 800;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.quiz-urgent-banner.is-tutorial-paused {
+    border-color: #f59e0b;
+    background: rgba(146, 64, 14, 0.36);
+    color: #fde68a;
+}
+
+.quiz-timeout-banner {
+    margin: 0 0 10px 0;
+    padding: 9px 12px;
+    border-radius: 9px;
+    border: 1.5px solid #ef4444;
+    background: rgba(185, 28, 28, 0.45);
+    color: #fee2e2;
+    font-size: 13px;
+    font-weight: 900;
 }
 
 .tut-cat-portrait {
@@ -8848,45 +9033,7 @@ body.tutorial-staged-hud #btn-open-room {
     font-weight: 600;
 }
 
-/* Phần 2B: Nút loa đọc Quiz / FDI, hiệu ứng đồng bộ đáp án & nút loa mini Tutorial */
-.quiz-tts-btn {
-    padding: 4px 10px;
-    border-radius: 999px;
-    border: 1px solid rgba(250, 204, 21, 0.55);
-    background: rgba(15, 37, 54, 0.85);
-    color: #fde68a;
-    font-size: 11.5px;
-    font-weight: 800;
-    cursor: pointer;
-    white-space: nowrap;
-    transition: background 0.14s ease, border-color 0.14s ease, box-shadow 0.14s ease;
-}
-
-.quiz-tts-btn:hover {
-    background: rgba(250, 204, 21, 0.22);
-    border-color: #fde047;
-    color: #ffffff;
-}
-
-.quiz-tts-btn.is-speaking {
-    background: rgba(22, 163, 74, 0.32);
-    border-color: #4ade80;
-    color: #dcfce7;
-    box-shadow: 0 0 10px rgba(74, 222, 128, 0.45);
-    animation: ttsWavePulse 1.15s ease-in-out infinite;
-}
-
-@keyframes ttsWavePulse {
-    0%, 100% { box-shadow: 0 0 6px rgba(74, 222, 128, 0.35); }
-    50% { box-shadow: 0 0 15px rgba(74, 222, 128, 0.78); }
-}
-
-.quiz-opt-btn.tts-reading-active {
-    border-color: #fde047 !important;
-    box-shadow: 0 0 0 2px rgba(250, 204, 21, 0.45), 0 0 14px rgba(250, 204, 21, 0.32) !important;
-    background: rgba(250, 204, 21, 0.12) !important;
-}
-
+/* Nút loa mini & hiệu ứng nói của Hoa Tiêu Bé Cát trong Tutorial */
 .tut-voice-btn {
     padding: 4px 9px;
     border-radius: 999px;
