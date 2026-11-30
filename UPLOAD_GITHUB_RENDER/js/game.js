@@ -17731,6 +17731,10 @@ window.addEventListener("DOMContentLoaded", () => {
         safeSetMode(normalized);
         closeModal();
         applyMode(normalized, true);
+        // Tự kích hoạt Fullscreen + khóa xoay ngang ngay trong sự kiện chạm chọn 📱 Điện thoại (Android Chrome; bọc try/catch an toàn cho iOS)
+        if (normalized === "mobile" && !isFullscreenActive()) {
+            requestFullscreenAndLandscape();
+        }
         if (window.GAME && typeof window.GAME.showToast === "function") {
             window.GAME.showToast(
                 normalized === "mobile"
@@ -17738,6 +17742,11 @@ window.addEventListener("DOMContentLoaded", () => {
                     : "💻 Đã chuyển sang chế độ Máy tính (PC / Laptop)!"
             );
         }
+    }
+
+    function ensureMobileFullscreen() {
+        if (currentMode !== "mobile" || isFullscreenActive()) return;
+        requestFullscreenAndLandscape();
     }
 
     async function toggleFullscreen() {
@@ -17834,6 +17843,7 @@ window.addEventListener("DOMContentLoaded", () => {
         closeModal,
         selectMode,
         toggleFullscreen,
+        ensureMobileFullscreen,
         requestFullscreenAndLandscape,
         dismissPortraitOverlay,
         refresh: () => {

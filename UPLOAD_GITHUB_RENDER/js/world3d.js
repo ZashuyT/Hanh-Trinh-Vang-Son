@@ -4615,9 +4615,21 @@ class World3D {
 
     handleViewportResize() {
         if (!this.container || !this.camera || !this.renderer) return;
-        const w = this.container.clientWidth || window.innerWidth;
-        const h = this.container.clientHeight || window.innerHeight;
+        const vv = (typeof window !== "undefined" && window.visualViewport) ? window.visualViewport : null;
+        const isMob = this.isMobileDeviceMode();
+        const w = Math.ceil((isMob && vv && vv.width) ? vv.width : (window.innerWidth || this.container.clientWidth || 1280));
+        const h = Math.ceil((isMob && vv && vv.height) ? vv.height : (window.innerHeight || this.container.clientHeight || 720));
         if (w <= 0 || h <= 0) return;
+
+        if (this.container.style) {
+            if (isMob) {
+                this.container.style.width = `${w}px`;
+                this.container.style.height = `${h}px`;
+            } else {
+                this.container.style.width = "";
+                this.container.style.height = "";
+            }
+        }
         this.camera.aspect = w / h;
         this.camera.updateProjectionMatrix();
         if (this.lobbyCamera) {
@@ -4625,20 +4637,26 @@ class World3D {
             this.lobbyCamera.updateProjectionMatrix();
         }
         this.renderer.setPixelRatio(this.getOptimalPixelRatio());
-        this.renderer.setSize(w, h);
+        this.renderer.setSize(w, h, true);
+    }
+
+    scheduleDelayedViewportResize() {
+        this.handleViewportResize();
+        setTimeout(() => this.handleViewportResize(), 150);
+        setTimeout(() => this.handleViewportResize(), 300);
     }
 
     initEvents() {
-        window.addEventListener("resize", () => this.handleViewportResize());
-        window.addEventListener("orientationchange", () => {
-            setTimeout(() => this.handleViewportResize(), 120);
-        });
-        document.addEventListener("fullscreenchange", () => {
-            setTimeout(() => this.handleViewportResize(), 80);
-        });
-        document.addEventListener("webkitfullscreenchange", () => {
-            setTimeout(() => this.handleViewportResize(), 80);
-        });
+        window.addEventListener("resize", () => this.scheduleDelayedViewportResize());
+        window.addEventListener("orientationchange", () => this.scheduleDelayedViewportResize());
+        if (typeof window !== "undefined" && window.visualViewport && typeof window.visualViewport.addEventListener === "function") {
+            window.visualViewport.addEventListener("resize", () => {
+                this.handleViewportResize();
+                setTimeout(() => this.handleViewportResize(), 180);
+            });
+        }
+        document.addEventListener("fullscreenchange", () => this.scheduleDelayedViewportResize());
+        document.addEventListener("webkitfullscreenchange", () => this.scheduleDelayedViewportResize());
 
         // Chống màn hình trắng / đóng băng khi Safari/Chrome thu hồi bộ nhớ GPU (WebGL context lost)
         if (this.renderer && this.renderer.domElement) {
