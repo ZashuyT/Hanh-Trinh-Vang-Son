@@ -2,7 +2,7 @@
 <html lang="vi">
 <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
     <title>THE GOLDEN JOURNEY — Hành Trình Vàng Son</title>
     <link rel="icon" type="image/png" href="assets/logo.png" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -9097,6 +9097,981 @@ body.tutorial-staged-hud #btn-open-room {
     z-index: 25;
 }
 
+/* =========================================================================
+   MOBILE WEB — BƯỚC 1: DEVICE SELECTION MODAL, SWITCHER, GUARDS & LANDSCAPE
+   ========================================================================= */
+
+/* Nút viên thuốc đổi thiết bị & nút Toàn màn hình gọn ở Sảnh chính */
+.mm-util-device {
+    border-color: rgba(242, 201, 107, 0.58) !important;
+    background: linear-gradient(135deg, rgba(16, 40, 62, 0.92), rgba(11, 28, 44, 0.92)) !important;
+    color: #fde68a !important;
+    font-weight: 800;
+}
+.mm-util-device:hover {
+    border-color: #fde047 !important;
+    background: linear-gradient(135deg, rgba(28, 63, 94, 0.96), rgba(16, 40, 62, 0.96)) !important;
+}
+.mm-util-fullscreen {
+    min-width: 36px;
+    padding-left: 9px !important;
+    padding-right: 9px !important;
+    font-size: 15px !important;
+    line-height: 1;
+    border-color: rgba(242, 201, 107, 0.55) !important;
+    color: #fde68a !important;
+}
+
+/* Modal chọn thiết bị lần đầu (Tông xanh hải quân — vàng đồng) */
+.device-mode-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 9800;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: max(16px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) max(16px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
+    background: rgba(5, 14, 24, 0.78);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+}
+.device-mode-overlay.hidden {
+    display: none !important;
+}
+.device-mode-card {
+    position: relative;
+    width: min(560px, 94vw);
+    max-height: 92dvh;
+    overflow-y: auto;
+    padding: 24px 24px 22px;
+    border-radius: 18px;
+    background: linear-gradient(160deg, #132c42 0%, #0b1c2c 100%);
+    border: 2px solid rgba(242, 201, 107, 0.68);
+    box-shadow: 0 22px 54px rgba(0, 0, 0, 0.65), inset 0 1px 0 rgba(255, 245, 210, 0.16);
+    text-align: center;
+    color: #f8fafc;
+}
+.device-mode-close {
+    position: absolute;
+    top: 12px;
+    right: 12px;
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    border: 1px solid rgba(242, 201, 107, 0.45);
+    background: rgba(15, 37, 54, 0.85);
+    color: #fde68a;
+    font-size: 14px;
+    font-weight: 800;
+    cursor: pointer;
+}
+.device-mode-close:hover {
+    background: rgba(242, 201, 107, 0.22);
+}
+.device-mode-badge {
+    display: inline-block;
+    padding: 4px 12px;
+    border-radius: 999px;
+    background: rgba(242, 201, 107, 0.14);
+    border: 1px solid rgba(242, 201, 107, 0.5);
+    color: #f2c96b;
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: 0.9px;
+    margin-bottom: 10px;
+}
+.device-mode-title {
+    margin: 0 0 6px;
+    font-size: clamp(18px, 3.2vw, 23px);
+    font-weight: 800;
+    color: #fef3c7;
+}
+.device-mode-sub {
+    margin: 0 0 18px;
+    font-size: 13px;
+    line-height: 1.45;
+    color: #cbd5e1;
+}
+.device-mode-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 14px;
+}
+@media (max-width: 520px) {
+    .device-mode-grid {
+        grid-template-columns: 1fr;
+    }
+}
+.device-opt-card {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    padding: 20px 14px 18px;
+    border-radius: 14px;
+    border: 2px solid rgba(148, 163, 184, 0.35);
+    background: linear-gradient(180deg, rgba(22, 50, 74, 0.92) 0%, rgba(13, 31, 48, 0.95) 100%);
+    color: #f8fafc;
+    cursor: pointer;
+    text-align: center;
+    transition: transform 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease, background 0.15s ease;
+}
+.device-opt-card:hover {
+    transform: translateY(-2px);
+    border-color: rgba(242, 201, 107, 0.85);
+    box-shadow: 0 10px 24px rgba(0, 0, 0, 0.4), 0 0 16px rgba(242, 201, 107, 0.25);
+}
+.device-opt-card.is-suggested,
+.device-opt-card.is-active {
+    border-color: #f2c96b;
+    box-shadow: 0 0 0 2px rgba(242, 201, 107, 0.28), 0 12px 26px rgba(0, 0, 0, 0.42);
+    background: linear-gradient(180deg, rgba(32, 69, 98, 0.96) 0%, rgba(16, 39, 60, 0.98) 100%);
+}
+.device-opt-suggest {
+    position: absolute;
+    top: 8px;
+    right: 8px;
+    padding: 2px 8px;
+    border-radius: 999px;
+    background: linear-gradient(135deg, #f2c96b, #d9a441);
+    color: #0b1c2c;
+    font-size: 10.5px;
+    font-weight: 800;
+}
+.device-opt-icon {
+    font-size: 36px;
+    line-height: 1;
+}
+.device-opt-name {
+    font-size: 15.5px;
+    font-weight: 800;
+    color: #fef3c7;
+}
+.device-opt-desc {
+    font-size: 12.5px;
+    line-height: 1.4;
+    color: #cbd5e1;
+}
+
+/* Lớp phủ khuyên xoay ngang (chỉ xuất hiện ở chế độ device-mobile khi cầm dọc) */
+.mobile-landscape-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 9700;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: max(18px, env(safe-area-inset-top)) max(18px, env(safe-area-inset-right)) max(18px, env(safe-area-inset-bottom)) max(18px, env(safe-area-inset-left));
+    background: rgba(6, 16, 28, 0.84);
+    backdrop-filter: blur(7px);
+    -webkit-backdrop-filter: blur(7px);
+}
+.mobile-landscape-overlay.hidden {
+    display: none !important;
+}
+.mobile-landscape-card {
+    width: min(360px, 90vw);
+    padding: 24px 20px 18px;
+    border-radius: 18px;
+    background: linear-gradient(160deg, #132c42 0%, #0b1c2c 100%);
+    border: 1.5px solid rgba(242, 201, 107, 0.65);
+    box-shadow: 0 18px 46px rgba(0, 0, 0, 0.65);
+    text-align: center;
+    color: #f8fafc;
+}
+.mobile-rotate-anim {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    font-size: 40px;
+    margin-bottom: 12px;
+}
+.mobile-rotate-phone {
+    display: inline-block;
+    animation: mobilePhoneRotateHint 2.1s ease-in-out infinite;
+}
+.mobile-rotate-arrow {
+    font-size: 28px;
+    color: #f2c96b;
+}
+@keyframes mobilePhoneRotateHint {
+    0%, 20% { transform: rotate(0deg); }
+    50%, 75% { transform: rotate(-90deg); }
+    100% { transform: rotate(0deg); }
+}
+.mobile-landscape-title {
+    margin: 0 0 8px;
+    font-size: 16.5px;
+    line-height: 1.38;
+    font-weight: 800;
+    color: #fef3c7;
+}
+.mobile-landscape-sub {
+    margin: 0 0 16px;
+    font-size: 12.5px;
+    line-height: 1.45;
+    color: #cbd5e1;
+}
+.mobile-landscape-primary {
+    width: 100%;
+    padding: 12px 16px;
+    border-radius: 12px;
+    border: 1.5px solid #fde047;
+    background: linear-gradient(135deg, #f2c96b 0%, #d9a441 100%);
+    color: #0b1c2c;
+    font-size: 14px;
+    font-weight: 800;
+    cursor: pointer;
+    box-shadow: 0 6px 18px rgba(217, 164, 65, 0.35);
+}
+.mobile-landscape-secondary {
+    margin-top: 10px;
+    padding: 7px 14px;
+    border-radius: 999px;
+    border: 1px solid rgba(148, 163, 184, 0.38);
+    background: transparent;
+    color: #cbd5e1;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+}
+.mobile-landscape-secondary:hover {
+    color: #ffffff;
+    border-color: rgba(242, 201, 107, 0.55);
+}
+
+/* =========================================================================
+   MOBILE WEB GUARDS — CHỈ KÍCH HOẠT KHI Ở CHẾ ĐỘ device-mobile (KHÔNG ĐỤNG PC)
+   ========================================================================= */
+html.device-mobile,
+body.device-mobile {
+    height: 100vh;
+    height: 100dvh;
+    overscroll-behavior: none;
+    -webkit-text-size-adjust: 100%;
+    -webkit-tap-highlight-color: transparent;
+}
+body.device-mobile #canvas-container,
+body.device-mobile #canvas-container canvas {
+    touch-action: none;
+}
+body.device-mobile #main-menu-screen {
+    height: 100vh;
+    height: 100dvh;
+    padding-top: max(10px, env(safe-area-inset-top));
+    padding-right: max(12px, env(safe-area-inset-right));
+    padding-bottom: max(10px, env(safe-area-inset-bottom));
+    padding-left: max(12px, env(safe-area-inset-left));
+}
+body.device-mobile #top-hud-bar {
+    padding-top: max(4px, env(safe-area-inset-top));
+    padding-left: max(8px, env(safe-area-inset-left));
+    padding-right: max(8px, env(safe-area-inset-right));
+}
+body.device-mobile #bottom-action-bar,
+body.device-mobile #tut-dialogue-overlay {
+    padding-bottom: max(8px, env(safe-area-inset-bottom));
+}
+body.device-mobile button,
+body.device-mobile [role="button"],
+body.device-mobile a {
+    touch-action: manipulation;
+}
+/* Giữ cuộn mượt bên trong các modal dài (Luật chơi, Cẩm nang, Chat, Cài đặt) */
+body.device-mobile .modal-overlay,
+body.device-mobile .modal-box,
+body.device-mobile #modal-content,
+body.device-mobile .waiting-screen-container,
+body.device-mobile .rulebook-content,
+body.device-mobile .atlas-content,
+body.device-mobile .chat-messages,
+body.device-mobile #quiz-side-chat,
+body.device-mobile .voice-settings-box,
+body.device-mobile .device-mode-card {
+    touch-action: pan-y;
+    -webkit-overflow-scrolling: touch;
+    overscroll-behavior: contain;
+}
+
+/* =========================================================================
+   MOBILE WEB — BƯỚC 2: THANH XÁC NHẬN GHIM ĐÍCH, CỤM 3 NÚT PHẢI & THẺ CHẠM XEM
+   (CHỈ HIỂN THỊ KHI body.device-mobile — TUYỆT ĐỐI KHÔNG XUẤT HIỆN TRÊN PC)
+   ========================================================================= */
+.mobile-quick-tools,
+.mobile-move-confirm-bar,
+.mobile-tap-info-card {
+    display: none;
+}
+
+/* Cụm 3 nút tròn gọn 42x42px ở cạnh phải màn hình (🎯, 🌪️, 🧭) */
+body.device-mobile .mobile-quick-tools {
+    position: fixed;
+    right: max(10px, env(safe-area-inset-right));
+    top: 50%;
+    transform: translateY(-50%);
+    z-index: 160;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+body.device-mobile .mobile-quick-tools.hidden {
+    display: none !important;
+}
+body.device-mobile .mob-tool-btn {
+    width: 42px;
+    height: 42px;
+    border-radius: 50%;
+    border: 1.5px solid rgba(242, 201, 107, 0.72);
+    background: linear-gradient(155deg, rgba(16, 40, 62, 0.92), rgba(9, 24, 38, 0.94));
+    color: #fef3c7;
+    font-size: 19px;
+    line-height: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45);
+    cursor: pointer;
+    padding: 0;
+    transition: transform 0.14s ease, box-shadow 0.14s ease, border-color 0.14s ease, background 0.14s ease;
+}
+body.device-mobile .mob-tool-btn:active {
+    transform: scale(0.92);
+}
+body.device-mobile .mob-tool-btn.is-active {
+    border-color: #fde047;
+    background: linear-gradient(145deg, rgba(217, 119, 6, 0.92), rgba(180, 83, 9, 0.96));
+    box-shadow: 0 0 0 3px rgba(250, 204, 21, 0.35), 0 0 18px rgba(250, 204, 21, 0.7);
+}
+
+/* Thanh xác nhận nổi ở cạnh dưới giữa khi đã cắm Ghim đích */
+body.device-mobile .mobile-move-confirm-bar {
+    position: fixed;
+    left: 50%;
+    bottom: max(12px, calc(env(safe-area-inset-bottom) + 8px));
+    transform: translateX(-50%);
+    z-index: 175;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+    max-width: min(94vw, 420px);
+    pointer-events: auto;
+}
+body.device-mobile .mobile-move-confirm-bar.hidden {
+    display: none !important;
+}
+body.device-mobile .mobile-move-warning {
+    padding: 5px 12px;
+    border-radius: 999px;
+    background: rgba(127, 29, 29, 0.94);
+    border: 1px solid rgba(252, 165, 165, 0.85);
+    color: #fee2e2;
+    font-size: 12.5px;
+    font-weight: 700;
+    text-align: center;
+    box-shadow: 0 6px 16px rgba(0, 0, 0, 0.45);
+    white-space: nowrap;
+}
+body.device-mobile .mobile-move-warning.hidden {
+    display: none !important;
+}
+body.device-mobile .mobile-move-actions {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 6px 8px;
+    border-radius: 999px;
+    background: rgba(10, 25, 40, 0.92);
+    border: 1.5px solid rgba(242, 201, 107, 0.68);
+    box-shadow: 0 12px 30px rgba(0, 0, 0, 0.58);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+}
+body.device-mobile .mob-confirm-go-btn {
+    min-height: 44px;
+    min-width: 146px;
+    padding: 0 18px;
+    border-radius: 999px;
+    border: 1.5px solid #fde047;
+    background: linear-gradient(135deg, #22c55e 0%, #15803d 100%);
+    color: #ffffff;
+    font-size: 15px;
+    font-weight: 800;
+    letter-spacing: 0.2px;
+    cursor: pointer;
+    box-shadow: 0 6px 16px rgba(21, 128, 61, 0.45);
+    white-space: nowrap;
+}
+body.device-mobile .mob-confirm-go-btn.is-danger-reef {
+    background: linear-gradient(135deg, #f59e0b 0%, #b45309 100%);
+    border-color: #fde68a;
+}
+body.device-mobile .mob-confirm-go-btn:disabled {
+    opacity: 0.48;
+    filter: grayscale(0.5);
+    cursor: not-allowed;
+    box-shadow: none;
+}
+body.device-mobile .mob-confirm-cancel-btn {
+    min-height: 44px;
+    padding: 0 15px;
+    border-radius: 999px;
+    border: 1.5px solid rgba(248, 113, 113, 0.65);
+    background: rgba(127, 29, 29, 0.85);
+    color: #fee2e2;
+    font-size: 14.5px;
+    font-weight: 800;
+    cursor: pointer;
+    white-space: nowrap;
+}
+
+/* Thẻ chú thích mini khi chạm vào Cảng, Di tích, Đá ngầm hoặc Tàu đối thủ (thay Hover PC) */
+body.device-mobile .mobile-tap-info-card {
+    position: fixed;
+    left: 50%;
+    top: max(56px, calc(env(safe-area-inset-top) + 52px));
+    transform: translateX(-50%);
+    z-index: 170;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    max-width: min(90vw, 430px);
+    padding: 8px 12px 8px 14px;
+    border-radius: 14px;
+    background: linear-gradient(155deg, rgba(16, 40, 62, 0.95), rgba(10, 24, 38, 0.96));
+    border: 1.5px solid rgba(242, 201, 107, 0.72);
+    box-shadow: 0 10px 26px rgba(0, 0, 0, 0.55);
+    color: #f8fafc;
+}
+body.device-mobile .mobile-tap-info-card.hidden {
+    display: none !important;
+}
+body.device-mobile .mobile-tap-info-body {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+}
+body.device-mobile .mobile-tap-info-title {
+    font-size: 14px;
+    font-weight: 800;
+    color: #fef3c7;
+    line-height: 1.3;
+}
+body.device-mobile .mobile-tap-info-sub {
+    font-size: 13.5px;
+    font-weight: 600;
+    color: #cbd5e1;
+    line-height: 1.32;
+}
+body.device-mobile .mobile-tap-info-close {
+    flex-shrink: 0;
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    border: 1px solid rgba(242, 201, 107, 0.45);
+    background: rgba(15, 37, 54, 0.85);
+    color: #fde68a;
+    font-size: 13px;
+    font-weight: 800;
+    cursor: pointer;
+}
+
+/* =========================================================================
+   MOBILE WEB — BƯỚC 3: HUD MÀN HÌNH NGANG GỌN, CHỮ TO (14–16PX) & MODAL 2 CỘT
+   (CHỈ KÍCH HOẠT KHI body.device-mobile — TUYỆT ĐỐI KHÔNG ẢNH HƯỞNG PC)
+   ========================================================================= */
+.mobile-top-bar,
+.mobile-left-tabs,
+.mobile-left-drawer {
+    display: none;
+}
+
+/* Ẩn các thanh HUD cồng kềnh của PC khi đang ở chế độ Điện thoại */
+body.device-mobile #top-hud-bar,
+body.device-mobile #left-hud-panel,
+body.device-mobile #right-hud-panel,
+body.device-mobile #bottom-live-ticker-wrap {
+    display: none !important;
+}
+
+/* 1. THANH TRÊN SIÊU MỎNG (CAO TỐI ĐA 40–44PX) */
+body.device-mobile .mobile-top-bar {
+    position: fixed;
+    top: max(4px, env(safe-area-inset-top));
+    left: max(8px, env(safe-area-inset-left));
+    right: max(8px, env(safe-area-inset-right));
+    height: 42px;
+    z-index: 165;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 0 8px;
+    border-radius: 12px;
+    background: rgba(10, 22, 40, 0.82);
+    border: 1px solid rgba(242, 201, 107, 0.48);
+    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.42);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    color: #f8fafc;
+}
+body.device-mobile .mobile-top-bar.hidden {
+    display: none !important;
+}
+body.device-mobile .mob-top-left {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    flex-shrink: 0;
+}
+body.device-mobile .mob-turn-pill {
+    padding: 3px 8px;
+    border-radius: 999px;
+    background: rgba(22, 163, 74, 0.3);
+    border: 1px solid rgba(74, 222, 128, 0.65);
+    color: #dcfce7;
+    font-size: 13.5px;
+    font-weight: 800;
+    white-space: nowrap;
+    max-width: 112px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+body.device-mobile .mob-turn-pill.is-other {
+    background: rgba(51, 65, 85, 0.65);
+    border-color: rgba(148, 163, 184, 0.5);
+    color: #e2e8f0;
+}
+body.device-mobile .mob-clock-pill {
+    font-size: 13.5px;
+    font-weight: 800;
+    color: #bae6fd;
+    white-space: nowrap;
+}
+body.device-mobile .mob-stat-pill {
+    padding: 2px 7px;
+    border-radius: 8px;
+    background: rgba(15, 37, 54, 0.88);
+    border: 1px solid rgba(242, 201, 107, 0.38);
+    font-size: 14px;
+    font-weight: 800;
+    white-space: nowrap;
+}
+body.device-mobile .mob-stat-pill.ap { color: #fde047; }
+body.device-mobile .mob-stat-pill.coins { color: #fcd34d; }
+body.device-mobile .mob-stat-pill.vp { color: #86efac; }
+
+body.device-mobile .mob-top-ticker {
+    flex: 1 1 120px;
+    min-width: 60px;
+    height: 30px;
+    padding: 0 10px;
+    border-radius: 999px;
+    border: 1px solid rgba(148, 163, 184, 0.32);
+    background: rgba(15, 35, 56, 0.72);
+    color: #e2e8f0;
+    font-size: 13.5px;
+    font-weight: 700;
+    text-align: left;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    cursor: pointer;
+}
+body.device-mobile .mob-top-right {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-shrink: 0;
+}
+body.device-mobile .mob-top-icon-btn {
+    position: relative;
+    width: 34px;
+    height: 34px;
+    border-radius: 9px;
+    border: 1px solid rgba(242, 201, 107, 0.45);
+    background: rgba(16, 40, 62, 0.88);
+    color: #fef3c7;
+    font-size: 16px;
+    line-height: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0;
+    cursor: pointer;
+}
+body.device-mobile .mob-top-icon-btn.hidden {
+    display: none !important;
+}
+body.device-mobile .mob-unread-dot {
+    position: absolute;
+    top: 3px;
+    right: 3px;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: #ef4444;
+    border: 1.5px solid #0a1628;
+}
+body.device-mobile .mob-unread-dot.hidden {
+    display: none !important;
+}
+
+/* 2. CẠNH TRÁI: 3 NÚT THẺ NGĂN KÉO TRƯỢT & NGĂN KÉO BÁN TRONG SUỐT (35%–40% MÀN HÌNH) */
+body.device-mobile .mobile-left-tabs {
+    position: fixed;
+    left: max(6px, env(safe-area-inset-left));
+    top: max(56px, calc(env(safe-area-inset-top) + 52px));
+    z-index: 162;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+body.device-mobile .mobile-left-tabs.hidden {
+    display: none !important;
+}
+body.device-mobile .mob-left-tab-btn {
+    min-height: 38px;
+    padding: 6px 10px;
+    border-radius: 0 11px 11px 0;
+    border: 1.5px solid rgba(242, 201, 107, 0.58);
+    border-left: 3px solid #f2c96b;
+    background: rgba(10, 22, 40, 0.84);
+    color: #fef3c7;
+    font-size: 13.5px;
+    font-weight: 800;
+    text-align: left;
+    white-space: nowrap;
+    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.4);
+    cursor: pointer;
+    backdrop-filter: blur(6px);
+}
+body.device-mobile .mob-left-tab-btn.is-open {
+    background: linear-gradient(135deg, rgba(217, 164, 65, 0.92), rgba(180, 120, 30, 0.95));
+    color: #0b1c2c;
+    border-color: #fde047;
+}
+body.device-mobile .mobile-left-drawer {
+    position: fixed;
+    left: max(8px, env(safe-area-inset-left));
+    top: max(54px, calc(env(safe-area-inset-top) + 50px));
+    bottom: max(10px, env(safe-area-inset-bottom));
+    width: clamp(255px, 38vw, 350px);
+    z-index: 168;
+    display: flex;
+    flex-direction: column;
+    border-radius: 14px;
+    background: rgba(10, 22, 40, 0.92);
+    border: 1.5px solid rgba(242, 201, 107, 0.68);
+    box-shadow: 0 14px 36px rgba(0, 0, 0, 0.62);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    color: #f8fafc;
+    overflow: hidden;
+}
+body.device-mobile .mobile-left-drawer.hidden {
+    display: none !important;
+}
+body.device-mobile .mob-drawer-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 10px 12px;
+    background: rgba(18, 43, 64, 0.92);
+    border-bottom: 1px solid rgba(242, 201, 107, 0.35);
+}
+body.device-mobile .mob-drawer-title {
+    font-size: 15px;
+    font-weight: 800;
+    color: #fde68a;
+}
+body.device-mobile .mob-drawer-close {
+    width: 30px;
+    height: 30px;
+    border-radius: 50%;
+    border: 1px solid rgba(242, 201, 107, 0.45);
+    background: rgba(10, 22, 40, 0.85);
+    color: #fde68a;
+    font-size: 14px;
+    font-weight: 800;
+    cursor: pointer;
+}
+body.device-mobile .mob-drawer-body {
+    flex: 1 1 auto;
+    overflow-y: auto;
+    padding: 10px 12px 14px;
+    font-size: 14px;
+    line-height: 1.45;
+    touch-action: pan-y;
+    -webkit-overflow-scrolling: touch;
+    overscroll-behavior: contain;
+}
+body.device-mobile .mob-drawer-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+    margin-bottom: 10px;
+}
+body.device-mobile .mob-drawer-chip {
+    padding: 8px 10px;
+    border-radius: 10px;
+    background: rgba(20, 46, 70, 0.85);
+    border: 1px solid rgba(148, 163, 184, 0.3);
+    font-size: 14.5px;
+    font-weight: 800;
+    color: #f8fafc;
+}
+body.device-mobile .mob-drawer-card {
+    padding: 9px 10px;
+    border-radius: 10px;
+    background: rgba(18, 42, 64, 0.82);
+    border: 1px solid rgba(242, 201, 107, 0.32);
+    margin-bottom: 8px;
+    font-size: 14px;
+}
+body.device-mobile .mob-drawer-card.is-mine {
+    border-color: #fde047;
+    background: rgba(30, 64, 92, 0.92);
+}
+
+/* 3. CẠNH PHẢI: NỬA TRÊN (3 NÚT TIỆN ÍCH 42x42) + NỬA DƯỚI (CỤM NGÓN CÁI: GIAO THƯƠNG & XONG LƯỢT) */
+body.device-mobile .mobile-quick-tools {
+    top: max(54px, calc(env(safe-area-inset-top) + 50px));
+    bottom: max(10px, env(safe-area-inset-bottom));
+    transform: none;
+    justify-content: space-between;
+    align-items: flex-end;
+    pointer-events: none;
+}
+body.device-mobile .mob-right-upper {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 9px;
+    pointer-events: auto;
+}
+body.device-mobile .mob-right-lower {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 10px;
+    pointer-events: auto;
+}
+body.device-mobile .mob-thumb-btn {
+    min-height: 44px;
+    padding: 0 14px;
+    border-radius: 12px;
+    font-size: 14.5px;
+    font-weight: 800;
+    white-space: nowrap;
+    cursor: pointer;
+    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.48);
+}
+body.device-mobile .mob-thumb-btn.hidden {
+    display: none !important;
+}
+body.device-mobile .mob-thumb-context {
+    border: 1.5px solid #fde047;
+    background: linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%);
+    color: #ffffff;
+}
+body.device-mobile .mob-thumb-trade {
+    border: 1.5px solid rgba(242, 201, 107, 0.78);
+    background: linear-gradient(145deg, rgba(18, 46, 72, 0.94), rgba(11, 28, 46, 0.96));
+    color: #fef3c7;
+}
+body.device-mobile .mob-thumb-endturn {
+    border: 1.5px solid #fde047;
+    background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%);
+    color: #0b1c2c;
+}
+body.device-mobile .mob-thumb-endturn:disabled {
+    opacity: 0.45;
+    filter: grayscale(0.5);
+    cursor: not-allowed;
+}
+
+/* 4. TUTORIAL TRÊN MOBILE: THANH NGANG MẢNH SÁT MÉP DƯỚI & TỰ THU GỌN KHI MỞ QUIZ */
+body.device-mobile #tut-dialogue-overlay {
+    left: max(8px, env(safe-area-inset-left));
+    right: max(8px, env(safe-area-inset-right));
+    bottom: max(6px, env(safe-area-inset-bottom));
+    transform: none;
+    width: auto;
+    max-width: none;
+}
+body.device-mobile #tut-dialogue-overlay .tut-dialogue-card {
+    padding: 8px 10px;
+    gap: 8px;
+}
+body.device-mobile #tut-dialogue-overlay .tut-cat-portrait {
+    width: 44px;
+    height: 44px;
+}
+body.device-mobile #tut-dialogue-overlay .tut-dialogue-text {
+    font-size: 14px;
+    line-height: 1.38;
+}
+body.device-mobile.tut-modal-active #tut-dialogue-overlay .tut-dialogue-text,
+body.device-mobile.tut-modal-active #tut-dialogue-overlay .tut-bottom-row,
+body.device-mobile.tut-modal-active #tut-dialogue-overlay .tut-purpose-label {
+    display: none !important;
+}
+
+/* 5. MODAL CHIA 2 CỘT NGANG (CHỮ 15–16PX) & KHUNG CHAT TRƯỢT PHẢI */
+body.device-mobile .modal-overlay {
+    padding: max(8px, env(safe-area-inset-top)) max(10px, env(safe-area-inset-right)) max(8px, env(safe-area-inset-bottom)) max(10px, env(safe-area-inset-left));
+}
+body.device-mobile #modal-content.modal-card {
+    width: min(94vw, 780px);
+    max-width: 94vw;
+    max-height: 92dvh;
+    padding: 12px 14px;
+    font-size: 15px;
+    overflow-y: auto;
+}
+body.device-mobile #modal-content .modal-title {
+    font-size: 16.5px;
+    margin: 4px 0 6px;
+}
+body.device-mobile #modal-content .modal-desc {
+    font-size: 14px;
+    margin-bottom: 8px;
+}
+
+/* Modal Quiz 60s chia 2 cột ngang: Trái 45% (Câu hỏi + Gợi ý) | Phải 55% (4 Đáp án A/B/C/D) */
+body.device-mobile #modal-content .quiz-box {
+    display: grid;
+    grid-template-columns: 45% 55%;
+    gap: 12px;
+    align-items: start;
+    padding: 10px;
+}
+body.device-mobile #modal-content .quiz-box > .quiz-urgent-banner {
+    grid-column: 1 / -1;
+}
+body.device-mobile #modal-content .quiz-box > .quiz-question,
+body.device-mobile #modal-content .quiz-box > .rookie-hint-box,
+body.device-mobile #modal-content .quiz-box > .rookie-lifeline-badge {
+    grid-column: 1;
+}
+body.device-mobile #modal-content .quiz-box > .quiz-question {
+    font-size: 15.5px;
+    line-height: 1.45;
+    margin: 0;
+}
+body.device-mobile #modal-content .quiz-box > .quiz-options {
+    grid-column: 2;
+    grid-row: 1 / span 4;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin-top: 0;
+}
+body.device-mobile #modal-content .quiz-opt-btn {
+    min-height: 44px;
+    padding: 8px 12px;
+    font-size: 15px;
+    line-height: 1.32;
+}
+
+/* Modal Giao thương (P2P & Cảng) chia 2 cột ngang + thanh nút ghim đáy */
+body.device-mobile #modal-content .port-v3-grid,
+body.device-mobile #modal-content .market-grid,
+body.device-mobile #modal-content .market-listings-grid,
+body.device-mobile #modal-content .barter-columns,
+body.device-mobile #modal-content .port-res-list {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+}
+body.device-mobile #modal-content .modal-actions {
+    position: sticky;
+    bottom: -12px;
+    z-index: 5;
+    padding: 8px 0 4px;
+    background: linear-gradient(180deg, rgba(12, 29, 44, 0) 0%, rgba(12, 29, 44, 0.96) 28%);
+}
+
+/* Modal Cẩm nang & Luật chơi: chữ 14.5–15px thoáng dễ đọc */
+body.device-mobile #modal-content .rulebook-body,
+body.device-mobile #modal-content .atlas-body,
+body.device-mobile #modal-content p,
+body.device-mobile #modal-content li {
+    font-size: 14.5px;
+    line-height: 1.5;
+}
+
+/* Khung Chat trượt từ mép phải (rộng 40%) & bám trên bàn phím ảo */
+body.device-mobile #inmatch-chat-panel.inmatch-chat-panel {
+    position: fixed;
+    top: max(52px, calc(env(safe-area-inset-top) + 48px));
+    right: max(6px, env(safe-area-inset-right));
+    bottom: max(8px, env(safe-area-inset-bottom));
+    left: auto;
+    width: clamp(260px, 40vw, 390px);
+    max-width: 92vw;
+    height: auto;
+    max-height: none;
+    z-index: 190;
+    border-radius: 14px;
+    display: flex;
+    flex-direction: column;
+}
+body.device-mobile #inmatch-chat-panel.inmatch-chat-panel.hidden {
+    display: none !important;
+}
+body.device-mobile #inmatch-chat-panel .chat-messages-list {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+    touch-action: pan-y;
+    -webkit-overflow-scrolling: touch;
+    font-size: 14px;
+}
+body.device-mobile #inmatch-chat-panel .chat-text-input {
+    font-size: 15px;
+    min-height: 40px;
+}
+body.device-mobile #inmatch-chat-panel .chat-send-btn {
+    min-height: 40px;
+    padding: 0 14px;
+    font-size: 14.5px;
+}
+
+/* Mobile Web Step 5: Thanh trạng thái thiết bị trong Modal Luật Chơi */
+.rule-device-banner {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin: 6px 0 4px;
+    padding: 6px 10px;
+    border-radius: 10px;
+    background: rgba(15, 37, 54, 0.88);
+    border: 1px solid rgba(242, 201, 107, 0.45);
+    font-size: 12.5px;
+    color: #e2e8f0;
+}
+.rule-device-switch-btn {
+    padding: 4px 10px;
+    border-radius: 999px;
+    border: 1px solid rgba(242, 201, 107, 0.65);
+    background: rgba(242, 201, 107, 0.16);
+    color: #fde68a;
+    font-size: 12px;
+    font-weight: 800;
+    cursor: pointer;
+}
+.rule-device-switch-btn:hover {
+    background: rgba(242, 201, 107, 0.28);
+}
+
 </style>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
@@ -9124,6 +10099,12 @@ body.tutorial-staged-hud #btn-open-room {
 
             <div class="mm-right-cluster">
                 <div class="mm-utility-bar">
+                    <button type="button" id="btn-mm-device-mode" class="mm-util-btn mm-util-device" onclick="window.DeviceModeManager && window.DeviceModeManager.openModal(true)" title="Đổi chế độ hiển thị Máy tính / Điện thoại">
+                        💻 Máy tính (Đổi)
+                    </button>
+                    <button type="button" id="btn-mm-fullscreen" class="mm-util-btn mm-util-fullscreen hidden" onclick="window.DeviceModeManager && window.DeviceModeManager.toggleFullscreen()" title="Bật / Tắt Toàn màn hình">
+                        ⛶
+                    </button>
                     <button type="button" class="mm-util-btn mm-util-tutorial" onclick="window.GAME && window.GAME.startTutorialMode()" title="Thực hành 2 phút cùng Hoa Tiêu Bé Cát">
                         🎓 Hướng Dẫn
                     </button>
@@ -9146,6 +10127,9 @@ body.tutorial-staged-hud #btn-open-room {
                             </button>
                             <button type="button" id="btn-mm-voice" class="mm-setting-item" onclick="window.GAME && window.GAME.openVoiceSettingsModal()">
                                 🐱 Tự Đọc Bé Cát: Bật
+                            </button>
+                            <button type="button" id="btn-mm-setting-device" class="mm-setting-item" onclick="window.DeviceModeManager && window.DeviceModeManager.openModal(true)">
+                                💻 Thiết bị: Máy tính (Đổi)
                             </button>
                         </div>
                     </div>
@@ -9277,6 +10261,9 @@ body.tutorial-staged-hud #btn-open-room {
                     </button>
                     <button id="btn-hud-voice-settings" class="hud-icon-btn settings-menu-item" title="Cài đặt Tự đọc (Giọng Bé Cát)" onclick="window.GAME && window.GAME.openVoiceSettingsModal()">
                         🐱 Tự Đọc: Bật
+                    </button>
+                    <button id="btn-hud-device-mode" class="hud-icon-btn settings-menu-item" title="Đổi chế độ Máy tính / Điện thoại" onclick="window.DeviceModeManager && window.DeviceModeManager.openModal(true)">
+                        💻 Thiết bị: Máy tính
                     </button>
                 </div>
             </div>
@@ -9733,6 +10720,140 @@ body.tutorial-staged-hud #btn-open-room {
                     </div>
                 </div>
             </div>
+        </div>
+    </div>
+
+    <!-- =========================================================================
+         MOBILE WEB STEP 2 & 3: LANDSCAPE HUD (TOP BAR, LEFT DRAWERS, RIGHT THUMB CLUSTER, CONFIRM BAR)
+         ========================================================================= -->
+    <header id="mobile-top-bar" class="mobile-top-bar hidden" aria-label="Thanh thông số di động">
+        <div class="mob-top-left">
+            <span id="mob-top-turn" class="mob-turn-pill">🎯 Lượt bạn</span>
+            <span id="mob-top-clock" class="mob-clock-pill">⏱️ 00:00</span>
+            <span id="mob-top-ap" class="mob-stat-pill ap">⚡ 5</span>
+            <span id="mob-top-coins" class="mob-stat-pill coins">💰 5</span>
+            <span id="mob-top-vp" class="mob-stat-pill vp">🏆 0/15</span>
+        </div>
+
+        <button type="button" id="mob-top-ticker" class="mob-top-ticker" title="Chạm để xem bản tin thời tiết đầy đủ" onclick="window.GAME && window.GAME.showMobileFullTickerInfo()">
+            ☀️ Nắng Biển Đông
+        </button>
+
+        <div class="mob-top-right">
+            <button type="button" class="mob-top-icon-btn" title="Cẩm nang 6 Vùng" onclick="window.GAME && window.GAME.openAtlasModal()">📖</button>
+            <button type="button" id="btn-mob-top-chat" class="mob-top-icon-btn" title="Chat Phòng" onclick="window.GAME && window.GAME.toggleInMatchChatBox(event)">
+                💬<span id="mob-chat-unread-dot" class="mob-unread-dot hidden"></span>
+            </button>
+            <button type="button" class="mob-top-icon-btn" title="Cài đặt" onclick="window.GAME && window.GAME.openMobileQuickSettings()">⚙️</button>
+            <button type="button" id="btn-mob-top-fullscreen" class="mob-top-icon-btn hidden" title="Toàn màn hình" onclick="window.DeviceModeManager && window.DeviceModeManager.toggleFullscreen()">⛶</button>
+        </div>
+    </header>
+
+    <!-- CẠNH TRÁI: 3 NÚT THẺ NGĂN KÉO TRƯỢT (KHO, VẬN ĐƠN, BẢNG ĐIỂM) -->
+    <nav id="mobile-left-tabs" class="mobile-left-tabs hidden" aria-label="Ngăn kéo thông tin">
+        <button type="button" id="mob-tab-cargo" class="mob-left-tab-btn" onclick="window.GAME && window.GAME.toggleMobileLeftDrawer('cargo')">
+            📦 Kho <span id="mob-tab-cargo-count">(0/12)</span>
+        </button>
+        <button type="button" id="mob-tab-quests" class="mob-left-tab-btn" onclick="window.GAME && window.GAME.toggleMobileLeftDrawer('quests')">
+            📜 Vận đơn
+        </button>
+        <button type="button" id="mob-tab-ranks" class="mob-left-tab-btn" onclick="window.GAME && window.GAME.toggleMobileLeftDrawer('ranks')">
+            👥 Bảng điểm
+        </button>
+    </nav>
+
+    <aside id="mobile-left-drawer" class="mobile-left-drawer hidden" aria-label="Nội dung ngăn kéo">
+        <div class="mob-drawer-head">
+            <strong id="mob-drawer-title" class="mob-drawer-title">📦 Kho Hàng</strong>
+            <button type="button" class="mob-drawer-close" aria-label="Đóng" onclick="window.GAME && window.GAME.closeMobileLeftDrawer()">✕</button>
+        </div>
+        <div id="mob-drawer-body" class="mob-drawer-body"></div>
+    </aside>
+
+    <div id="mobile-tap-info-card" class="mobile-tap-info-card hidden" role="status" aria-live="polite">
+        <div class="mobile-tap-info-body">
+            <div id="mobile-tap-info-title" class="mobile-tap-info-title"></div>
+            <div id="mobile-tap-info-sub" class="mobile-tap-info-sub"></div>
+        </div>
+        <button type="button" class="mobile-tap-info-close" aria-label="Đóng" onclick="window.GAME && window.GAME.hideMobileInfoCard()">✕</button>
+    </div>
+
+    <!-- CẠNH PHẢI: NỬA TRÊN (3 NÚT TIỆN ÍCH 42x42) + NỬA DƯỚI (VÙNG NGÓN CÁI: TƯƠNG TÁC, GIAO THƯƠNG, XONG LƯỢT) -->
+    <div id="mobile-quick-tools" class="mobile-quick-tools hidden" aria-label="Cụm điều khiển bên phải">
+        <div class="mob-right-upper">
+            <button type="button" id="btn-mob-center-ship" class="mob-tool-btn" title="Về vị trí tàu của bạn" onclick="window.GAME && window.GAME.mobileCenterOnShip()">🎯</button>
+            <button type="button" id="btn-mob-storm-toggle" class="mob-tool-btn" title="Bật / Tắt 6 Vùng & Mỏ bão phong tỏa" onclick="window.GAME && window.GAME.mobileToggleStormOverlay()">🌪️</button>
+            <button type="button" id="btn-mob-compass-reset" class="mob-tool-btn" title="Đặt lại góc nhìn chuẩn Bắc–Nam" onclick="window.GAME && window.GAME.mobileResetCompass()">🧭</button>
+        </div>
+        <div class="mob-right-lower">
+            <button type="button" id="btn-mob-context-action" class="mob-thumb-btn mob-thumb-context hidden" onclick="window.GAME && window.GAME.triggerContextualActionOnCurrentHex()">
+                ⚓ Hành động
+            </button>
+            <button type="button" id="btn-mob-trade" class="mob-thumb-btn mob-thumb-trade" onclick="window.GAME && window.GAME.openMaritimeMarketModal()">
+                🤝 Giao thương
+            </button>
+            <button type="button" id="btn-mob-end-turn" class="mob-thumb-btn mob-thumb-endturn" onclick="window.GAME && window.GAME.mobileTriggerEndTurn()">
+                ⏭️ Xong lượt
+            </button>
+        </div>
+    </div>
+
+    <div id="mobile-move-confirm-bar" class="mobile-move-confirm-bar hidden" role="region" aria-label="Xác nhận hải trình">
+        <div id="mobile-move-warning" class="mobile-move-warning hidden"></div>
+        <div class="mobile-move-actions">
+            <button type="button" id="btn-mobile-confirm-move" class="mob-confirm-go-btn" onclick="window.GAME && window.GAME.confirmMobilePinnedMove()">
+                ⛵ Đi (-1 AP)
+            </button>
+            <button type="button" id="btn-mobile-cancel-move" class="mob-confirm-cancel-btn" onclick="window.GAME && window.GAME.cancelLockedMovePath(true)">
+                ✖ Hủy
+            </button>
+        </div>
+    </div>
+
+    <!-- =========================================================================
+         MOBILE WEB STEP 1: DEVICE SELECTION MODAL (FIRST VISIT & SWITCHER)
+         ========================================================================= -->
+    <div id="device-mode-overlay" class="device-mode-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="device-mode-title">
+        <div class="device-mode-card">
+            <button type="button" id="btn-close-device-modal" class="device-mode-close hidden" aria-label="Đóng" onclick="window.DeviceModeManager && window.DeviceModeManager.closeModal()">✕</button>
+            <div class="device-mode-badge">🧭 HÀNH TRÌNH VÀNG SON</div>
+            <h2 id="device-mode-title" class="device-mode-title">Bạn đang chơi bằng thiết bị nào?</h2>
+            <p class="device-mode-sub">Chọn chế độ phù hợp để tối ưu giao diện &amp; thao tác. Bạn có thể đổi lại bất cứ lúc nào ở Sảnh chính hoặc Cài đặt.</p>
+
+            <div class="device-mode-grid">
+                <button type="button" id="device-opt-desktop" class="device-opt-card" data-mode="desktop" onclick="window.DeviceModeManager && window.DeviceModeManager.selectMode('desktop')">
+                    <span class="device-opt-suggest hidden">✨ Gợi ý</span>
+                    <span class="device-opt-icon">💻</span>
+                    <strong class="device-opt-name">Máy tính (PC / Laptop)</strong>
+                    <span class="device-opt-desc">Chuột &amp; bàn phím, giao diện đầy đủ</span>
+                </button>
+                <button type="button" id="device-opt-mobile" class="device-opt-card" data-mode="mobile" onclick="window.DeviceModeManager && window.DeviceModeManager.selectMode('mobile')">
+                    <span class="device-opt-suggest hidden">✨ Gợi ý</span>
+                    <span class="device-opt-icon">📱</span>
+                    <strong class="device-opt-name">Điện thoại (Mobile Web)</strong>
+                    <span class="device-opt-desc">Cảm ứng, màn hình ngang, HUD gọn chữ to</span>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- =========================================================================
+         MOBILE WEB STEP 1: LANDSCAPE ADVISORY OVERLAY (PORTRAIT ON MOBILE MODE)
+         ========================================================================= -->
+    <div id="mobile-landscape-overlay" class="mobile-landscape-overlay hidden" role="dialog" aria-modal="true" aria-label="Khuyên xoay ngang điện thoại">
+        <div class="mobile-landscape-card">
+            <div class="mobile-rotate-anim" aria-hidden="true">
+                <span class="mobile-rotate-phone">📱</span>
+                <span class="mobile-rotate-arrow">↻</span>
+            </div>
+            <h3 class="mobile-landscape-title">Hãy xoay ngang điện thoại để trải nghiệm bản đồ 3D tốt nhất</h3>
+            <p class="mobile-landscape-sub">Xoay ngang giúp nhìn trọn bản đồ chữ S Việt Nam, các nút thao tác rộng rãi và dễ bấm hơn.</p>
+            <button type="button" id="btn-mobile-fullscreen-landscape" class="mobile-landscape-primary" onclick="window.DeviceModeManager && window.DeviceModeManager.requestFullscreenAndLandscape()">
+                ⛶ Toàn màn hình &amp; Xoay ngang
+            </button>
+            <button type="button" id="btn-mobile-stay-portrait" class="mobile-landscape-secondary" onclick="window.DeviceModeManager && window.DeviceModeManager.dismissPortraitOverlay()">
+                Vẫn chơi màn hình dọc
+            </button>
         </div>
     </div>
 
@@ -13920,7 +15041,7 @@ class World3D {
 
         this.cloudsVisible = true;
         this.minimalistMode = false;
-        this.graphicsQuality = "pretty"; // 'pretty' ("✨ Đẹp (Tối ưu)") | 'smooth' ("⚡ Siêu Mượt")
+        this.graphicsQuality = this.resolveInitialGraphicsQuality(); // 'high' ("✨ Cao") | 'smooth' ("⚡ Mượt")
         this.cameraLockEnabled = false;
         this.cameraLockShipKey = null;
         this.menuOrbitMode = false;
@@ -13965,12 +15086,30 @@ class World3D {
         return `id_${player.id !== undefined ? player.id : fallbackIdx}`;
     }
 
+    resolveInitialGraphicsQuality() {
+        try {
+            const saved = (typeof window !== "undefined" && window.localStorage)
+                ? window.localStorage.getItem("tgj_graphics_quality")
+                : null;
+            if (saved === "smooth" || saved === "high") return saved;
+            if (saved === "pretty") return "high";
+            const savedDev = (typeof window !== "undefined" && window.localStorage)
+                ? window.localStorage.getItem("tgj_device_mode")
+                : null;
+            if (savedDev === "mobile") return "smooth";
+            if (savedDev === "desktop") return "high";
+        } catch (e) {}
+        return this.isMobileDeviceMode() ? "smooth" : "high";
+    }
+
     getOptimalPixelRatio() {
-        if (this.graphicsQuality === "smooth") return 1;
-        const ua = (typeof navigator !== "undefined" && navigator.userAgent) ? navigator.userAgent : "";
-        const isMobile = /Android|iPhone|iPad|iPod|Mobi/i.test(ua) || (typeof window !== "undefined" && window.innerWidth <= 900);
-        const cap = isMobile ? 1.5 : 2;
-        return Math.min((typeof window !== "undefined" && window.devicePixelRatio) || 1, cap);
+        const dpr = (typeof window !== "undefined" && window.devicePixelRatio) ? window.devicePixelRatio : 1;
+        // Chế độ 'smooth': giới hạn cứng <= 1.5 (giảm tải GPU > 50% trên màn hình Retina mobile)
+        if (this.graphicsQuality === "smooth") {
+            return Math.min(dpr, 1.5);
+        }
+        // Chế độ 'high' hoặc PC: giữ nguyên mức cao <= 2
+        return Math.min(dpr, 2);
     }
 
     initScene() {
@@ -14017,6 +15156,33 @@ class World3D {
         this.controls.minDistance = 14;
         this.controls.maxDistance = 225;
         this.controls.target.set(0, 0, 2);
+
+        // Mobile Web Step 2: Touch camera state & listeners (ONLY active in device-mobile)
+        this.mobilePinTile = null;
+        this.isDraggingMobilePin = false;
+        this.onMobileHexTap = null;
+        this.onMobilePinDragStart = null;
+        this.onMobilePinDragMove = null;
+        this.onMobilePinDragEnd = null;
+        this.applyDeviceControlMode(this.isMobileDeviceMode() ? "mobile" : "desktop");
+        if (typeof window !== "undefined" && typeof window.addEventListener === "function") {
+            window.addEventListener("tgj:device-mode-change", (ev) => {
+                const mode = (ev && ev.detail && ev.detail.mode) ? ev.detail.mode : (this.isMobileDeviceMode() ? "mobile" : "desktop");
+                this.applyDeviceControlMode(mode);
+                // Tự chọn cấu hình đồ họa phù hợp khi người chơi chuyển giữa PC ('high') và Điện thoại ('smooth')
+                let hasUserSaved = false;
+                try {
+                    const s = window.localStorage && window.localStorage.getItem("tgj_graphics_quality");
+                    hasUserSaved = (s === "smooth" || s === "high");
+                } catch (e) {}
+                if (!hasUserSaved) {
+                    this.setGraphicsQuality(mode === "mobile" ? "smooth" : "high", false);
+                } else {
+                    // Cập nhật lại pixelRatio / resize cho khớp thiết bị mới
+                    this.handleViewportResize();
+                }
+            });
+        }
 
         // Bright, Crisp Daytime Lighting: Sunny baseline (Hemi #f0f9ff/#38bdf8 0.95, Sun #fffcf0 1.45)
         this.hemiLight = new THREE.HemisphereLight(0xf0f9ff, 0x38bdf8, 0.95);
@@ -14316,35 +15482,79 @@ class World3D {
     }
 
     toggleGraphicsQuality() {
-        const nextMode = this.graphicsQuality === "smooth" ? "pretty" : "smooth";
-        return this.setGraphicsQuality(nextMode);
+        const nextMode = this.graphicsQuality === "smooth" ? "high" : "smooth";
+        return this.setGraphicsQuality(nextMode, true);
     }
 
-    setGraphicsQuality(mode) {
+    setGraphicsQuality(mode, persist = true) {
         const isSmooth = mode === "smooth";
-        this.graphicsQuality = isSmooth ? "smooth" : "pretty";
+        this.graphicsQuality = isSmooth ? "smooth" : "high";
+        if (persist) {
+            try {
+                if (typeof window !== "undefined" && window.localStorage) {
+                    window.localStorage.setItem("tgj_graphics_quality", this.graphicsQuality);
+                }
+            } catch (e) {}
+        }
 
-        // 1. PixelRatio (1 in smooth mode, <=1.5 PC / <=1.25 mobile in pretty mode)
+        // 1. PixelRatio (<= 1.5 ở 'smooth', <= 2 ở 'high'/PC) & Shadow map (512x512 + tắt shadow pass nặng ở 'smooth', 2048x2048 đầy đủ ở 'high')
         if (this.renderer) {
             this.renderer.setPixelRatio(this.getOptimalPixelRatio());
             this.renderer.shadowMap.enabled = !isSmooth;
-            if (this.renderer.shadowMap) {
-                this.renderer.shadowMap.needsUpdate = true;
+            this.renderer.shadowMap.needsUpdate = true;
+        }
+        if (this.sunLight && this.sunLight.shadow) {
+            this.sunLight.castShadow = !isSmooth;
+            const targetShadowSize = isSmooth ? 512 : 2048;
+            if (this.sunLight.shadow.mapSize.width !== targetShadowSize) {
+                this.sunLight.shadow.mapSize.width = targetShadowSize;
+                this.sunLight.shadow.mapSize.height = targetShadowSize;
+                if (this.sunLight.shadow.map) {
+                    try { this.sunLight.shadow.map.dispose(); } catch (e) {}
+                    this.sunLight.shadow.map = null;
+                }
             }
         }
-        if (this.sunLight) {
-            this.sunLight.castShadow = !isSmooth;
+
+        // 2. Giảm 55% mật độ hạt mưa / Siêu Bão ở chế độ 'smooth' (giữ nguyên độ rõ vòng sáng 6 vùng phong tỏa)
+        if (this.rainField && this.rainField.geometry && this.rainField.geometry.attributes && this.rainField.geometry.attributes.position) {
+            const totalRain = this.rainField.geometry.attributes.position.count;
+            this._rainActiveCount = isSmooth ? Math.max(100, Math.floor(totalRain * 0.45)) : totalRain;
+            if (typeof this.rainField.geometry.setDrawRange === "function") {
+                this.rainField.geometry.setDrawRange(0, this._rainActiveCount);
+            }
         }
 
-        // 2. Clouds visibility
+        // 3. Tắt đổ bóng cho các chi tiết nhỏ phụ ở 'smooth' để giảm tải GPU nhưng giữ nguyên màu sắc & ánh sáng chữ S
+        if (this.boardGroup && typeof this.boardGroup.traverse === "function") {
+            this.boardGroup.traverse((obj) => {
+                if (!obj || !obj.isMesh) return;
+                if (obj.userData && obj.userData._origCastShadow === undefined) {
+                    obj.userData._origCastShadow = Boolean(obj.castShadow);
+                }
+                const origCast = obj.userData ? obj.userData._origCastShadow : false;
+                if (isSmooth) {
+                    // Chỉ giữ bóng cơ bản cho thân tàu / di tích lớn, tắt cho chi tiết nhỏ
+                    const isMajor = Boolean(obj.userData && (obj.userData.isMajorShadow || obj.userData.monumentId));
+                    obj.castShadow = origCast && isMajor;
+                } else {
+                    obj.castShadow = origCast;
+                }
+            });
+        }
+
+        // 4. Clouds & Wildlife / Lobby Sunset Wave Density
         if (this.cloudInstancedMesh) {
             this.cloudInstancedMesh.visible = !isSmooth && this.cloudsVisible;
         }
-
-        // 3. Wildlife (birds, fish, dolphins, sampans, foam) & Lobby Sunset Wave Density
         this.applyMinimalistMode();
         if (this.lobbyScene && typeof this.buildLobbyWaveMesh === "function") {
             this.buildLobbyWaveMesh(isSmooth);
+        }
+        if (typeof window !== "undefined" && typeof window.dispatchEvent === "function") {
+            try {
+                window.dispatchEvent(new CustomEvent("tgj:graphics-quality-change", { detail: { quality: this.graphicsQuality } }));
+            } catch (e) {}
         }
         return this.graphicsQuality;
     }
@@ -17276,8 +18486,9 @@ class World3D {
             };
 
         const fullPath = (meta && meta.fullPath && meta.fullPath.length > 0) ? meta.fullPath : pathTiles;
-        const mainColor = isCustomDrawn ? 0x4ade80 : 0xfde047;
-        const outlineColor = isCustomDrawn ? 0x052e16 : 0x0f172a;
+        const isOverAp = Boolean(meta && meta.isOverAp);
+        const mainColor = isOverAp ? 0xff2e2e : (isCustomDrawn ? 0x4ade80 : 0xfde047);
+        const outlineColor = isOverAp ? 0x450a0a : (isCustomDrawn ? 0x052e16 : 0x0f172a);
         const dangerColor = 0xff2e2e;
         const dangerOutline = 0x450a0a;
 
@@ -17462,11 +18673,43 @@ class World3D {
                 this.pathPreviewGroup.add(innerDotMesh);
                 animItems.targetCenterDot = innerDotMesh;
 
+                // Mobile Web Step 2: Rõ nét Ghim đích 3D nổi bật để ngón tay dễ chạm & kéo né đá ngầm
+                if (this.isMobileDeviceMode()) {
+                    const pinColor = (destDanger || isOverAp) ? 0xef4444 : 0xfacc15;
+                    const pinStemGeo = new THREE.CylinderGeometry(0.08, 0.04, 1.35, 10);
+                    const pinStemMat = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.95 });
+                    const pinStem = new THREE.Mesh(pinStemGeo, pinStemMat);
+                    pinStem.position.set(t.x, ty + 0.68, t.z);
+                    pinStem.renderOrder = 874;
+                    this.pathPreviewGroup.add(pinStem);
+
+                    const pinHeadGeo = new THREE.SphereGeometry(0.42, 16, 14);
+                    const pinHeadMat = new THREE.MeshBasicMaterial({ color: pinColor });
+                    const pinHead = new THREE.Mesh(pinHeadGeo, pinHeadMat);
+                    pinHead.position.set(t.x, ty + 1.48, t.z);
+                    pinHead.renderOrder = 876;
+                    this.pathPreviewGroup.add(pinHead);
+
+                    const pinHaloGeo = new THREE.RingGeometry(0.95, 1.24, 24);
+                    pinHaloGeo.rotateX(-Math.PI / 2);
+                    const pinHaloMat = new THREE.MeshBasicMaterial({
+                        color: pinColor,
+                        transparent: true,
+                        opacity: 0.52,
+                        side: THREE.DoubleSide,
+                        depthWrite: false
+                    });
+                    const pinHalo = new THREE.Mesh(pinHaloGeo, pinHaloMat);
+                    pinHalo.position.set(t.x, ty + 0.05, t.z);
+                    pinHalo.renderOrder = 872;
+                    this.pathPreviewGroup.add(pinHalo);
+                }
+
                 // Floating Sprite Badge above destination hex (Steps + AP + Reef/Tax warnings)
                 if (meta && meta.steps > 0) {
                     const badge = this.createPathDestinationBadgeSprite(meta, isCustomDrawn);
                     if (badge) {
-                        badge.position.set(t.x, ty + 1.55, t.z);
+                        badge.position.set(t.x, ty + (this.isMobileDeviceMode() ? 2.35 : 1.55), t.z);
                         this.pathPreviewGroup.add(badge);
                     }
                 }
@@ -17629,6 +18872,79 @@ class World3D {
             if (t < 1) requestAnimationFrame(animateCam);
         };
         requestAnimationFrame(animateCam);
+    }
+
+    isMobileDeviceMode() {
+        return typeof document !== "undefined" && document.body && document.body.dataset.deviceMode === "mobile";
+    }
+
+    applyDeviceControlMode(mode) {
+        if (!this.controls) return;
+        const isMob = mode === "mobile";
+        if (isMob) {
+            this.controls.enablePan = true;
+            this.controls.enableRotate = false;
+            this.controls.screenSpacePanning = false;
+            this.controls.panSpeed = 1.15;
+            if (typeof THREE !== "undefined" && THREE.TOUCH) {
+                this.controls.touches = {
+                    ONE: THREE.TOUCH.PAN,
+                    TWO: THREE.TOUCH.DOLLY_PAN
+                };
+            }
+        } else {
+            this.isDraggingMobilePin = false;
+            this.mobilePinTile = null;
+            this.controls.enabled = true;
+            this.controls.enablePan = false;
+            this.controls.enableRotate = true;
+            if (typeof THREE !== "undefined" && THREE.TOUCH) {
+                this.controls.touches = {
+                    ONE: THREE.TOUCH.ROTATE,
+                    TWO: THREE.TOUCH.DOLLY_PAN
+                };
+            }
+        }
+        if (typeof this.controls.update === "function") {
+            this.controls.update();
+        }
+    }
+
+    resetCompassNorthSouth() {
+        if (!this.controls || !this.camera) return;
+        const startTarget = this.controls.target.clone();
+        const startOffset = this.camera.position.clone().sub(startTarget);
+        const curDist = Math.max(this.controls.minDistance || 14, Math.min(this.controls.maxDistance || 225, startOffset.length() || 105));
+        // Góc chuẩn Bắc–Nam nhìn trọn dải đất chữ S (khớp tỷ lệ camera mặc định 12, 84, 66)
+        const stdDir = new THREE.Vector3(12, 84, 66).normalize();
+        const endOffset = stdDir.multiplyScalar(curDist);
+        const curOffset = new THREE.Vector3();
+        const startTime = performance.now();
+        const duration = 420;
+
+        const animateReset = (now) => {
+            const t = Math.min(1, (now - startTime) / duration);
+            const ease = 1 - Math.pow(1 - t, 3);
+            curOffset.lerpVectors(startOffset, endOffset, ease);
+            this.camera.position.copy(this.controls.target).add(curOffset);
+            if (typeof this.controls.update === "function") this.controls.update();
+            if (t < 1) requestAnimationFrame(animateReset);
+        };
+        requestAnimationFrame(animateReset);
+    }
+
+    getScreenPosOfTile(tile) {
+        if (!tile || !this.camera || !this.renderer || !this.renderer.domElement) return null;
+        const rect = this.renderer.domElement.getBoundingClientRect();
+        if (!rect || rect.width <= 0 || rect.height <= 0) return null;
+        const ty = Math.max(typeof tile.height === "number" ? tile.height : 0, 0) + 0.95;
+        const v = new THREE.Vector3(tile.x, ty, tile.z);
+        v.project(this.camera);
+        if (v.z > 1) return null;
+        return {
+            x: rect.left + (v.x * 0.5 + 0.5) * rect.width,
+            y: rect.top + (-v.y * 0.5 + 0.5) * rect.height
+        };
     }
 
     updateReachableHighlights(reachablePathsMap, activeHexKey) {
@@ -18310,19 +19626,56 @@ class World3D {
         }
     }
 
+    handleViewportResize() {
+        if (!this.container || !this.camera || !this.renderer) return;
+        const w = this.container.clientWidth || window.innerWidth;
+        const h = this.container.clientHeight || window.innerHeight;
+        if (w <= 0 || h <= 0) return;
+        this.camera.aspect = w / h;
+        this.camera.updateProjectionMatrix();
+        if (this.lobbyCamera) {
+            this.lobbyCamera.aspect = w / h;
+            this.lobbyCamera.updateProjectionMatrix();
+        }
+        this.renderer.setPixelRatio(this.getOptimalPixelRatio());
+        this.renderer.setSize(w, h);
+    }
+
     initEvents() {
-        window.addEventListener("resize", () => {
-            const w = this.container.clientWidth || window.innerWidth;
-            const h = this.container.clientHeight || window.innerHeight;
-            this.camera.aspect = w / h;
-            this.camera.updateProjectionMatrix();
-            if (this.lobbyCamera) {
-                this.lobbyCamera.aspect = w / h;
-                this.lobbyCamera.updateProjectionMatrix();
-            }
-            this.renderer.setPixelRatio(this.getOptimalPixelRatio());
-            this.renderer.setSize(w, h);
+        window.addEventListener("resize", () => this.handleViewportResize());
+        window.addEventListener("orientationchange", () => {
+            setTimeout(() => this.handleViewportResize(), 120);
         });
+        document.addEventListener("fullscreenchange", () => {
+            setTimeout(() => this.handleViewportResize(), 80);
+        });
+        document.addEventListener("webkitfullscreenchange", () => {
+            setTimeout(() => this.handleViewportResize(), 80);
+        });
+
+        // Chống màn hình trắng / đóng băng khi Safari/Chrome thu hồi bộ nhớ GPU (WebGL context lost)
+        if (this.renderer && this.renderer.domElement) {
+            this.renderer.domElement.addEventListener("webglcontextlost", (ev) => {
+                if (ev && typeof ev.preventDefault === "function") ev.preventDefault();
+                this._webglContextLost = true;
+                if (this._rafId) {
+                    cancelAnimationFrame(this._rafId);
+                    this._rafId = null;
+                }
+                console.warn("[World3D] WebGL context lost — paused render loop cleanly.");
+            }, false);
+
+            this.renderer.domElement.addEventListener("webglcontextrestored", () => {
+                this._webglContextLost = false;
+                this.handleViewportResize();
+                this.setGraphicsQuality(this.graphicsQuality, false);
+                if (this.clock) this.clock.getDelta();
+                if (typeof this._resumeRenderLoop === "function" && !document.hidden) {
+                    this._resumeRenderLoop();
+                }
+                console.log("[World3D] WebGL context restored — resumed render loop.");
+            }, false);
+        }
 
         // Smooth pointer parallax input for Golden Sunset Lobby Scene
         window.addEventListener("pointermove", (ev) => {
@@ -18417,11 +19770,50 @@ class World3D {
         };
 
         let rightDownPos = null;
+        const mobileActivePointers = new Map();
+        let mobileWasMultiTouch = false;
+        let mobileMaxMoveDist = 0;
+
         this.renderer.domElement.addEventListener("contextmenu", (e) => {
             e.preventDefault();
         });
 
+        // Capture-phase pointerdown: khi ở device-mobile, bắt chạm Ghim đích (hit area >= 48x48px) TRƯỚC OrbitControls để khóa cứng camera khi kéo Ghim né đá ngầm!
         this.renderer.domElement.addEventListener("pointerdown", (e) => {
+            if (!this.isMobileDeviceMode()) return;
+            mobileActivePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+
+            // 2 ngón tay trở lên -> chuyển ngay sang Pinch-to-zoom, không kéo ghim hay click ô
+            if (mobileActivePointers.size >= 2) {
+                mobileWasMultiTouch = true;
+                if (this.isDraggingMobilePin) {
+                    this.isDraggingMobilePin = false;
+                    if (this.controls) this.controls.enabled = true;
+                    if (this.onMobilePinDragEnd) this.onMobilePinDragEnd();
+                }
+                return;
+            }
+
+            mobileWasMultiTouch = false;
+            pointerDownPos = { x: e.clientX, y: e.clientY };
+            mobileMaxMoveDist = 0;
+
+            if (!this.menuOrbitMode && this.mobilePinTile) {
+                const pinScr = this.getScreenPosOfTile(this.mobilePinTile);
+                // Vùng bắt chạm bán kính 32px (đường kính 64x64px >= 48x48px yêu cầu)
+                if (pinScr && Math.hypot(e.clientX - pinScr.x, e.clientY - pinScr.y) <= 32) {
+                    this.isDraggingMobilePin = true;
+                    if (this.controls) this.controls.enabled = false;
+                    e.stopPropagation();
+                    try { this.renderer.domElement.setPointerCapture(e.pointerId); } catch (_) {}
+                    if (this.onMobilePinDragStart) this.onMobilePinDragStart(this.mobilePinTile);
+                    return;
+                }
+            }
+        }, { capture: true });
+
+        this.renderer.domElement.addEventListener("pointerdown", (e) => {
+            if (this.isMobileDeviceMode()) return;
             // Right-click tracking (< 6px drag = cancel locked path; >= 6px = normal camera orbit)
             if (e.button === 2) {
                 rightDownPos = { x: e.clientX, y: e.clientY };
@@ -18438,6 +19830,22 @@ class World3D {
         });
 
         this.renderer.domElement.addEventListener("pointermove", (e) => {
+            if (this.isMobileDeviceMode()) {
+                if (mobileActivePointers.has(e.pointerId)) {
+                    mobileActivePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+                }
+                const dist = Math.hypot(e.clientX - pointerDownPos.x, e.clientY - pointerDownPos.y);
+                if (dist > mobileMaxMoveDist) mobileMaxMoveDist = dist;
+
+                if (this.isDraggingMobilePin) {
+                    const tile = pickTileAtClientPos(e.clientX, e.clientY);
+                    if (tile && this.onMobilePinDragMove) {
+                        this.onMobilePinDragMove(tile);
+                    }
+                }
+                return;
+            }
+
             const now = performance.now();
             // Throttle hover raycast to 40ms (30-50ms target) for low CPU usage
             if (!this.isDrawingCustomPath && !isLeftPointerDown) {
@@ -18528,7 +19936,40 @@ class World3D {
             }
         });
 
+        const finishMobilePointer = (e, isCancel) => {
+            if (!this.isMobileDeviceMode()) return false;
+            mobileActivePointers.delete(e.pointerId);
+            try { this.renderer.domElement.releasePointerCapture(e.pointerId); } catch (_) {}
+
+            if (this.isDraggingMobilePin) {
+                this.isDraggingMobilePin = false;
+                if (this.controls) this.controls.enabled = true;
+                if (this.onMobilePinDragEnd) this.onMobilePinDragEnd();
+                return true;
+            }
+            if (mobileWasMultiTouch) {
+                if (mobileActivePointers.size === 0) mobileWasMultiTouch = false;
+                return true;
+            }
+            if (isCancel) return true;
+
+            // Ngưỡng chống bấm nhầm 10px: kéo quá 10px -> trượt camera, tuyệt đối KHÔNG kích hoạt chọn ô hay lái tàu
+            const moveDist = Math.max(mobileMaxMoveDist, Math.hypot(e.clientX - pointerDownPos.x, e.clientY - pointerDownPos.y));
+            if (moveDist > 10) return true;
+
+            const tile = pickTileAtClientPos(e.clientX, e.clientY);
+            if (!this.menuOrbitMode && this.onMobileHexTap) {
+                this.onMobileHexTap(tile);
+            }
+            return true;
+        };
+
+        this.renderer.domElement.addEventListener("pointercancel", (e) => {
+            finishMobilePointer(e, true);
+        });
+
         this.renderer.domElement.addEventListener("pointerup", (e) => {
+            if (finishMobilePointer(e, false)) return;
             // Right-click (< 6px movement) cancels locked move path without interfering with camera orbit!
             if (e.button === 2) {
                 if (rightDownPos) {
@@ -18635,8 +20076,15 @@ class World3D {
     }
 
     startRenderLoop() {
+        // Áp dụng cấu hình đồ họa khởi tạo (mobile mặc định 'smooth', PC mặc định 'high')
+        this.setGraphicsQuality(this.graphicsQuality, false);
+
         const animate = () => {
-            requestAnimationFrame(animate);
+            if (this._renderLoopPaused || this._webglContextLost) {
+                this._rafId = null;
+                return;
+            }
+            this._rafId = requestAnimationFrame(animate);
             const delta = Math.min(0.05, this.clock.getDelta());
             const elapsed = this.clock.getElapsedTime();
             const now = performance.now();
@@ -18652,11 +20100,13 @@ class World3D {
             const isSmoothMode = this.graphicsQuality === "smooth";
             const showWildlife = !this.minimalistMode && !isSmoothMode;
 
-            // 1. Dynamic Ocean Waves (30Hz vertex update in Pretty mode; zero-CPU swell in Smooth mode)
+            // 1. Dynamic Ocean Waves (30Hz vertex update in High mode; ultra-light 30Hz gentle swell in Smooth mode)
             if (this.oceanMesh) {
                 const amp = this.waveMultiplier || 1.0;
                 if (isSmoothMode) {
-                    this.oceanMesh.position.y = -0.22 + Math.sin(elapsed * 1.1) * 0.04 * amp;
+                    if (this._frameCount % 2 === 0) {
+                        this.oceanMesh.position.y = -0.22 + Math.sin(elapsed * 1.1) * 0.04 * amp;
+                    }
                 } else if (this._frameCount % 2 === 0) {
                     const pos = this.oceanMesh.geometry.attributes.position;
                     for (let i = 0; i < pos.count; i++) {
@@ -18747,15 +20197,17 @@ class World3D {
                 this.sunLight.intensity = this._baseSunIntensity;
             }
 
-            // 1b. Unified Rain & Storm Particle Field (1 THREE.Points BufferGeometry, wind-slanted in Storm/Yagi)
-            if (this.rainField && this.rainField.material.opacity > 0.01) {
+            // 1b. Unified Rain & Storm Particle Field (giảm 55% mật độ & giảm tần suất ở 'smooth' để không giật trên mobile)
+            if (this.rainField && this.rainField.material.opacity > 0.01 && (!isSmoothMode || this._frameCount % 2 === 0)) {
                 const rPos = this.rainField.geometry.attributes.position;
+                const activeRainCount = (isSmoothMode && this._rainActiveCount) ? Math.min(rPos.count, this._rainActiveCount) : rPos.count;
+                const rainStepDelta = isSmoothMode ? delta * 2 : delta;
                 const isYagi = this.weatherMode === "super_typhoon_yagi";
                 const isStorm = this.weatherMode === "thunderstorm";
-                const fallSpeed = (isYagi ? 38 : (isStorm ? 31 : 25)) * delta;
-                const windDriftX = (isYagi ? -16 : (isStorm ? -10 : -3.5)) * delta;
-                const windDriftZ = (isYagi ? 6.5 : (isStorm ? 4.2 : 1.0)) * delta;
-                for (let i = 0; i < rPos.count; i++) {
+                const fallSpeed = (isYagi ? 38 : (isStorm ? 31 : 25)) * rainStepDelta;
+                const windDriftX = (isYagi ? -16 : (isStorm ? -10 : -3.5)) * rainStepDelta;
+                const windDriftZ = (isYagi ? 6.5 : (isStorm ? 4.2 : 1.0)) * rainStepDelta;
+                for (let i = 0; i < activeRainCount; i++) {
                     let y = rPos.getY(i) - fallSpeed;
                     let x = rPos.getX(i) + windDriftX;
                     let z = rPos.getZ(i) + windDriftZ;
@@ -19489,6 +20941,32 @@ class World3D {
             this.controls.update();
             this.renderer.render(this.scene, this.camera);
         };
+
+        this._resumeRenderLoop = () => {
+            if (this._webglContextLost || (typeof document !== "undefined" && document.hidden)) return;
+            this._renderLoopPaused = false;
+            if (!this._rafId) {
+                if (this.clock) this.clock.getDelta();
+                animate();
+            }
+        };
+
+        // Chống sập tab & tiết kiệm pin/GPU khi người chơi chuyển ứng dụng (không ảnh hưởng socket hay đồng hồ lượt server)
+        if (!this._visibilityBound && typeof document !== "undefined" && typeof document.addEventListener === "function") {
+            this._visibilityBound = true;
+            document.addEventListener("visibilitychange", () => {
+                if (document.hidden) {
+                    this._renderLoopPaused = true;
+                    if (this._rafId) {
+                        cancelAnimationFrame(this._rafId);
+                        this._rafId = null;
+                    }
+                } else {
+                    this._resumeRenderLoop();
+                }
+            });
+        }
+
         animate();
     }
 }
@@ -19740,6 +21218,90 @@ window.World3D = World3D;
         });
     }
 
+    function isMobileTutorialMode() {
+        return typeof document !== "undefined" && document.body && document.body.dataset.deviceMode === "mobile";
+    }
+
+    function mapHudSelectorForMobile(selector) {
+        if (!selector || !isMobileTutorialMode()) return selector;
+        const parts = String(selector).split(",").map(s => s.trim()).filter(Boolean);
+        const mapped = parts.map((sel) => {
+            if (sel.includes("#panel-roster") || sel.includes("#left-hud-panel")) return "#mob-tab-ranks";
+            if (sel.includes("#hud-clock-weather")) return "#mob-top-ticker";
+            if (sel.includes("#btn-open-market")) return "#btn-mob-trade";
+            if (sel.includes("#btn-open-quests")) return "#mob-tab-quests";
+            if (sel.includes("#btn-open-atlas")) return "#mobile-top-bar .mob-top-icon-btn";
+            if (sel.includes("#btn-map-label-mode")) return "#btn-mob-storm-toggle";
+            if (sel.includes("#btn-context-action")) return "#btn-mob-context-action";
+            if (sel.includes("#btn-end-turn")) return "#btn-mob-end-turn";
+            if (sel.includes("#btn-reset-cam")) return "#btn-mob-center-ship";
+            if (sel.includes("ap-pill") || sel.includes("#stat-ap")) return "#mob-top-ap";
+            if (sel.includes("gold-pill") || sel.includes("#stat-coins")) return "#mob-top-coins";
+            if (sel.includes("emerald-pill") || sel.includes("#stat-relics")) return "#mob-top-vp";
+            if (sel.includes("cargo-pill") || sel.includes("#stat-cargo") || sel.includes("horiz-inventory-group")) return "#mob-tab-cargo";
+            return sel;
+        });
+        return Array.from(new Set(mapped)).join(", ");
+    }
+
+    function resolveTutorialLineForDevice(rawHtml) {
+        const pcHtml = String(rawHtml || "");
+        if (!isMobileTutorialMode()) {
+            return { displayHtml: pcHtml, voiceKey: pcHtml, isTranslated: false };
+        }
+
+        // Bảo toàn nút "Bỏ qua bước này" nếu có ở cuối dòng
+        let skipBtnHtml = "";
+        const btnMatch = pcHtml.match(/<button\b[^>]*class=['"]tut-skip-substep-btn['"][^>]*>[\s\S]*?<\/button>/i);
+        if (btnMatch) skipBtnHtml = " " + btnMatch[0];
+
+        let mobileHtml = pcHtml;
+        let translated = false;
+
+        if (/lăn con lăn chuột giữa lên\/xuống/i.test(pcHtml)) {
+            mobileHtml = "Đầu tiên là <strong>Phóng to &amp; Thu nhỏ (Zoom)</strong>: Hãy <strong>chụm / tách 2 ngón tay</strong> trên mặt biển để zoom gần xem rõ tàu hoặc zoom xa quan sát cả vùng biển!";
+            translated = true;
+        } else if (/lăn con lăn chuột lên\/xuống/i.test(pcHtml)) {
+            mobileHtml = "<strong>Thực hành:</strong> Hãy <strong>chụm / tách 2 ngón tay</strong> trên bản đồ 3D để thử Zoom!" + skipBtnHtml;
+            translated = true;
+        } else if (/chuột phải kéo bản đồ|W A S D/i.test(pcHtml)) {
+            mobileHtml = "Tiếp theo là <strong>Di chuyển góc nhìn bản đồ</strong>: Hãy <strong>kéo 1 ngón tay trên mặt biển</strong> để trượt bản đồ, hoặc chạm nút <strong>La bàn (🧭)</strong> ở cạnh phải để đặt lại góc nhìn chuẩn Bắc–Nam!" + skipBtnHtml;
+            translated = true;
+        } else if (/Cách 1: Bấm Chuột Trái 2 Lần/i.test(pcHtml)) {
+            mobileHtml = "Bây giờ hãy học <strong>Cách 1: Chạm Cắm Ghim &amp; Xác Nhận</strong>!";
+            translated = true;
+        } else if (/Bấm lần 1.*Bấm lần 2.*Chuột Phải/i.test(pcHtml)) {
+            mobileHtml = "• <strong>Chạm 1 lần</strong> vào ô biển có mũi tên vàng để <strong>cắm Ghim đích &amp; khóa đường đi</strong>.<br>• Sau đó bấm nút <strong>⛵ Đi</strong> ở cạnh dưới để xác nhận cho tàu chạy! (Nếu đổi ý, bấm <strong>✖ Hủy</strong> hoặc chạm lại vào tàu của bạn).";
+            translated = true;
+        } else if (/Chuột Trái 2 lần.*BẤM 2 LẦN/i.test(pcHtml)) {
+            mobileHtml = "<strong>Việc cần làm:</strong> Chạm 1 lần vào ô biển có mũi tên để cắm Ghim đích, rồi bấm nút <strong>⛵ Đi</strong> ở cạnh dưới! <em>(Bấm ✖ Hủy hoặc chạm lại tàu để hủy)</em>";
+            translated = true;
+        } else if (/giữ Chuột Trái kéo đường đi|KÉO TỚI ĐÂY/i.test(pcHtml)) {
+            mobileHtml = /Việc cần làm/i.test(pcHtml)
+                ? "<strong>Việc cần làm:</strong> Chạm cắm Ghim đích rồi <strong>kéo Ghim</strong> để lách né Đá Ngầm tới ô đích, sau đó bấm nút <strong>⛵ Đi</strong> ở cạnh dưới!"
+                : "Hãy <strong>chạm 1 lần cắm Ghim đích rồi kéo Ghim</strong> để lách né Đá Ngầm, sau đó bấm nút <strong>⛵ Đi</strong> ở cạnh dưới để tàu chạy! (Bấm <strong>✖ Hủy</strong> hoặc chạm tàu nếu muốn hủy).";
+            translated = true;
+        } else if (/phím\s*(?:<strong>)?L(?:<\/strong>)?|Vùng &amp; Bão/i.test(pcHtml)) {
+            mobileHtml = pcHtml
+                .replace(/Vùng &amp; Bão \(phím L\)/gi, "nút <strong>🌪️ Vùng bão</strong> ở cạnh phải")
+                .replace(/nhấn phím\s*<strong>L<\/strong>/gi, "chạm nút <strong>🌪️ Vùng bão</strong> ở cạnh phải")
+                .replace(/phím L/gi, "nút 🌪️ Vùng bão");
+            translated = (mobileHtml !== pcHtml);
+        } else if (/Bảng Xếp Hạng \(Rank\)|Kho Hàng(?:<\/strong>)?\s*chứa Lúa/i.test(pcHtml)) {
+            mobileHtml = pcHtml + " <em>(Trên điện thoại, chạm các nút ngăn kéo cạnh trái: 📦 Kho, 📜 Vận đơn, 👥 Bảng điểm để mở xem nhé!)</em>";
+            translated = true;
+        } else if (/rê chuột|hover/i.test(pcHtml)) {
+            mobileHtml = pcHtml.replace(/rê chuột|hover/gi, "chạm 1 lần");
+            translated = true;
+        }
+
+        return {
+            displayHtml: mobileHtml,
+            voiceKey: mobileHtml,
+            isTranslated: translated
+        };
+    }
+
     function updateHudFocusPosition() {
         if (!hudFocusSelector || typeof document === "undefined" || typeof document.querySelectorAll !== "function") return;
         const dimEl = document.getElementById("tut-dim-spotlight");
@@ -19748,8 +21310,9 @@ window.World3D = World3D;
         const overlayEl = document.getElementById("tut-dialogue-overlay");
         if (!dimEl || !ringEl) return;
 
+        const effectiveSelector = mapHudSelectorForMobile(hudFocusSelector);
         let nodes = [];
-        try { nodes = Array.from(document.querySelectorAll(hudFocusSelector)); } catch (e) { nodes = []; }
+        try { nodes = Array.from(document.querySelectorAll(effectiveSelector)); } catch (e) { nodes = []; }
         let minL = Infinity, minT = Infinity, maxR = -Infinity, maxB = -Infinity;
         nodes.forEach(el => {
             if (!el || typeof el.getBoundingClientRect !== "function") return;
@@ -20030,8 +21593,9 @@ window.World3D = World3D;
         window.SFX && window.SFX.playClick && window.SFX.playClick();
         lineIdx++;
         if (lineIdx < lines.length) {
-            startTypingHtml(lines[lineIdx]);
-            speakTutorialLine(lines[lineIdx]);
+            const resolved = resolveTutorialLineForDevice(lines[lineIdx]);
+            startTypingHtml(resolved.displayHtml);
+            if (resolved.voiceKey) speakTutorialLine(resolved.voiceKey);
             updatePrevButtonVisibility();
         } else {
             const cb = onDoneCb;
@@ -20048,17 +21612,42 @@ window.World3D = World3D;
         if (lineIdx > 0) {
             lineIdx--;
             lastFastForwardAt = 0;
-            startTypingHtml(lines[lineIdx]);
-            speakTutorialLine(lines[lineIdx]);
+            const resolved = resolveTutorialLineForDevice(lines[lineIdx]);
+            startTypingHtml(resolved.displayHtml);
+            if (resolved.voiceKey) speakTutorialLine(resolved.voiceKey);
             updatePrevButtonVisibility();
         } else if (canGoBackStep && typeof prevStepHandlerCb === "function") {
             prevStepHandlerCb();
         }
     }
 
+    let lastRawActionTaskHtml = "";
     function ensureWired() {
         if (wired || typeof document === "undefined") return;
         wired = true;
+
+        if (typeof window !== "undefined" && typeof window.addEventListener === "function") {
+            window.addEventListener("tgj:device-mode-change", () => {
+                const overlay = document.getElementById("tut-dialogue-overlay");
+                if (!overlay || (overlay.classList && overlay.classList.contains("hidden"))) return;
+                const keyHint = (typeof overlay.querySelector === "function") ? overlay.querySelector(".tut-key-hint") : null;
+                if (keyHint) {
+                    keyHint.textContent = isMobileTutorialMode()
+                        ? "Chạm khung để tiếp • Bấm ◀ Quay lại để xem trước"
+                        : "Bấm khung / Space để tiếp • Backspace để quay lại";
+                }
+                if (mode === "dialogue" && lines[lineIdx]) {
+                    const resolved = resolveTutorialLineForDevice(lines[lineIdx]);
+                    startTypingHtml(resolved.displayHtml);
+                } else if (mode === "action" && lastRawActionTaskHtml) {
+                    const resolvedTask = resolveTutorialLineForDevice(lastRawActionTaskHtml);
+                    startTypingHtml(resolvedTask.displayHtml);
+                }
+                if (hudFocusSelector) {
+                    setTimeout(updateHudFocusPosition, 60);
+                }
+            });
+        }
 
         const card = document.getElementById("tut-dialogue-card");
         const nextBtn = document.getElementById("tut-next-btn");
@@ -20228,7 +21817,11 @@ window.World3D = World3D;
                 collapseBtn.textContent = "▲ Thu gọn";
             }
             if (nextBtn) nextBtn.classList.remove("hidden");
-            if (keyHint) keyHint.textContent = "Bấm khung / Space để tiếp • Backspace để quay lại";
+            if (keyHint) {
+                keyHint.textContent = isMobileTutorialMode()
+                    ? "Chạm khung để tiếp • Bấm ◀ Quay lại để xem trước"
+                    : "Bấm khung / Space để tiếp • Backspace để quay lại";
+            }
             if (exitBtn) exitBtn.textContent = "⏭️ Thoát Hướng Dẫn";
 
             overlay.classList.remove("hidden", "mode-action", "mode-praise", "is-collapsed");
@@ -20237,8 +21830,11 @@ window.World3D = World3D;
             stopTutorialVoice();
             syncTutorialVoiceBtn();
             updatePrevButtonVisibility();
-            startTypingHtml(lines[0] || "");
-            speakTutorialLine(lines[0] || "");
+            const resolved0 = resolveTutorialLineForDevice(lines[0] || "");
+            startTypingHtml(resolved0.displayHtml);
+            if (resolved0.voiceKey) {
+                speakTutorialLine(resolved0.voiceKey);
+            }
         },
 
         showActionTask(stepLabel = "", taskHtml = "", focusTargetFn = null, opts = {}) {
@@ -20275,8 +21871,10 @@ window.World3D = World3D;
             const silent = Boolean(opts && opts.silent);
             if (!silent) stopTutorialVoice();
             syncTutorialVoiceBtn();
-            startTypingHtml(taskHtml || "");
-            if (!silent) speakTutorialLine(taskHtml || "");
+            lastRawActionTaskHtml = taskHtml || "";
+            const resolvedTask = resolveTutorialLineForDevice(lastRawActionTaskHtml);
+            startTypingHtml(resolvedTask.displayHtml);
+            if (!silent && resolvedTask.voiceKey) speakTutorialLine(resolvedTask.voiceKey);
         },
 
         showPraise(stepLabel = "✅ Hoàn Thành!", praiseHtml = "", onTypingDone = null, onManualNext = null, onVoiceDone = null) {
@@ -21155,11 +22753,31 @@ class GoldenJourneyGame {
             this.world.onCustomPathCommit = () => this.commitCustomPathDrag();
             this.world.getPathPreviewMeta = (pathTiles, isCustomDrawn) => this.buildPathPreviewMeta(pathTiles, isCustomDrawn);
             this.world.onCancelLockedPath = () => this.cancelLockedMovePath(true);
+            this.world.onMobileHexTap = (tile) => this.handleMobileHexTap(tile);
+            this.world.onMobilePinDragStart = (tile) => this.handleMobilePinDragStart(tile);
+            this.world.onMobilePinDragMove = (tile) => this.handleMobilePinDragMove(tile);
+            this.world.onMobilePinDragEnd = () => this.handleMobilePinDragEnd();
             this.lockedMovePath = null;
+            this.mobilePreviewBlocked = false;
             this.world.buildBoard(this.monumentAssignments);
             this.world.startRenderLoop();
         } catch (err) {
             console.error("World3D initialization error:", err);
+        }
+
+        if (typeof window !== "undefined" && typeof window.addEventListener === "function") {
+            window.addEventListener("tgj:device-mode-change", () => {
+                this.syncMobileControlsVisibility();
+                this.updateMobileMoveConfirmBar();
+                this.syncGraphicsQualityLabels();
+                this.rulebookViewDeviceOverride = null;
+                if (typeof document !== "undefined" && document.getElementById("rulebook-dynamic-body") && this.isModalOpen()) {
+                    this.openRulebookModal(this.selectedRuleCategory || "overview");
+                }
+            });
+            window.addEventListener("tgj:graphics-quality-change", () => {
+                this.syncGraphicsQualityLabels();
+            });
         }
 
         this.bindUIEvents();
@@ -21275,8 +22893,8 @@ class GoldenJourneyGame {
         const gfxBtn = document.getElementById("btn-mm-graphics");
         if (gfxBtn && this.world) {
             gfxBtn.textContent = this.world.graphicsQuality === "smooth"
-                ? "⚡ Đồ họa: Siêu Mượt"
-                : "✨ Đồ họa: Đẹp (Tối ưu)";
+                ? "⚡ Đồ họa: Mượt (Mobile)"
+                : "✨ Đồ họa: Cao";
         }
         const audioBtn = document.getElementById("btn-mm-audio");
         if (audioBtn && window.SFX) {
@@ -21297,6 +22915,8 @@ class GoldenJourneyGame {
         }
         const topHud = document.getElementById("top-hud-bar");
         if (topHud) topHud.classList.add("hidden-hud");
+        this.syncMobileControlsVisibility();
+        this.hideMobileInfoCard();
         const leftHud = document.getElementById("left-hud-panel");
         if (leftHud) leftHud.classList.add("hidden-hud");
         const rightHud = document.getElementById("right-hud-panel");
@@ -22114,18 +23734,29 @@ class GoldenJourneyGame {
         }
     }
 
+    syncGraphicsQualityLabels() {
+        if (typeof document === "undefined" || !this.world) return;
+        const isSmooth = this.world.graphicsQuality === "smooth";
+        const mmBtn = document.getElementById("btn-mm-graphics");
+        if (mmBtn) {
+            mmBtn.textContent = isSmooth ? "⚡ Đồ họa: Mượt (Mobile)" : "✨ Đồ họa: Cao";
+        }
+        const hudBtn = document.getElementById("btn-graphics-quality");
+        if (hudBtn) {
+            hudBtn.textContent = isSmooth ? "⚡ Đồ họa: Mượt" : "✨ Đồ họa: Cao";
+            if (hudBtn.classList) hudBtn.classList.toggle("active-minimalist-btn", isSmooth);
+        }
+    }
+
     toggleMainMenuGraphics() {
         window.SFX && window.SFX.playClick && window.SFX.playClick();
         if (this.world && typeof this.world.toggleGraphicsQuality === "function") {
             const mode = this.world.toggleGraphicsQuality();
-            const hudGfxBtn = document.getElementById("btn-graphics-quality");
-            if (hudGfxBtn) {
-                hudGfxBtn.textContent = mode === "smooth" ? "⚡ Siêu Mượt" : "✨ Đẹp (Tối ưu)";
-            }
+            this.syncGraphicsQualityLabels();
             this.syncMainMenuUI();
             this.showToast(mode === "smooth"
-                ? "⚡ Đã chuyển đồ họa: Siêu Mượt (Tối ưu FPS)"
-                : "✨ Đã chuyển đồ họa: Đẹp (Tối ưu)");
+                ? "⚡ Đồ họa: Mượt (Khuyên dùng cho điện thoại • PixelRatio ≤ 1.5, giảm tải GPU)"
+                : "✨ Đồ họa: Cao (Đầy đủ bóng đổ & hiệu ứng 3D)");
         }
     }
 
@@ -26524,6 +28155,7 @@ class GoldenJourneyGame {
         }
         window.SFX && window.SFX.playClick && window.SFX.playClick();
         this.showToast(`🏷️ Nhãn bản đồ: ${meta.label}`);
+        this.syncMobileStormToggleBtn();
     }
 
     getPlayerProsperity(player) {
@@ -28632,6 +30264,7 @@ class GoldenJourneyGame {
             steps,
             apCost,
             isInfiniteMove: Boolean(this.sandboxInfiniteMove),
+            isOverAp: Boolean(this.mobilePreviewBlocked),
             reefHits,
             portTaxMode,
             nextNeighbors,
@@ -28647,6 +30280,7 @@ class GoldenJourneyGame {
         }
         const startTile = this.getCurrentTile(p);
         const destTile = stepTiles[stepTiles.length - 1];
+        this.mobilePreviewBlocked = false;
         this.lockedMovePath = {
             mode: mode === "custom" ? "custom" : "auto",
             startTile,
@@ -28656,24 +30290,27 @@ class GoldenJourneyGame {
         if (this.world) {
             this.world.isPathLocked = true;
             this.world.isDrawingCustomPath = false;
+            this.world.mobilePinTile = destTile;
             this.world.showPathPreview(startTile ? [startTile, ...stepTiles] : [...stepTiles], mode === "custom");
         }
+        this.updateMobileMoveConfirmBar();
         window.SFX && window.SFX.playClick && window.SFX.playClick();
         return true;
     }
 
     cancelLockedMovePath(showFeedback = false) {
-        const hadLocked = Boolean(this.lockedMovePath);
+        const hadLocked = Boolean(this.lockedMovePath || this.mobilePreviewBlocked);
         this.lockedMovePath = null;
-        this.lockedMovePath = null;
-        if (this.world) this.world.isPathLocked = false;
+        this.mobilePreviewBlocked = false;
         this.customDrawnPath = [];
         if (this.world) {
             this.world.isPathLocked = false;
             this.world.isDrawingCustomPath = false;
             this.world.isClickDrawMode = false;
+            this.world.mobilePinTile = null;
             this.world.clearPathPreview();
         }
+        this.updateMobileMoveConfirmBar();
         if (showFeedback && hadLocked) {
             window.SFX && window.SFX.playClick && window.SFX.playClick();
             this.showToast("↩️ Đã hủy đường đi đang chọn.");
@@ -33657,6 +35294,7 @@ class GoldenJourneyGame {
         this.world.setCameraLockTarget(localP);
         this.updateClockAndTickerUI();
         this.syncAfkAutoNoticeUI();
+        this.syncMobileControlsVisibility();
 
         document.getElementById("hud-round").textContent = `🌀 V${this.roundNumber}`;
 
@@ -34744,8 +36382,21 @@ class GoldenJourneyGame {
             // TAB 2
             {
                 tabId: "movement_reef",
-                keywords: "di chuyen 2 buoc da ngam lai tau keo chuot chuot phai huy duong toc do 1 ap 2 o",
-                html: `
+                keywords: "di chuyen 2 buoc da ngam lai tau keo chuot chuot phai huy duong toc do 1 ap 2 o cam ung ghim dich",
+                html: this.getRulebookEffectiveDeviceMode() === "mobile" ? `
+                    <div class="rule-visual-card">
+                        <div class="rule-card-head">
+                            <span class="rule-card-icon">📱</span>
+                            <h4>Điều Khiển Cảm Ứng &amp; Né Đá Ngầm</h4>
+                        </div>
+                        <ul class="rule-formula-list">
+                            <li>🖐️ <strong>Camera:</strong> Kéo <strong>1 ngón tay</strong> trượt bản đồ • <strong>Chụm/tách 2 ngón</strong> để thu phóng • Chạm <strong>🧭 La bàn</strong> đặt lại góc nhìn chuẩn.</li>
+                            <li>📍 <strong>Cắm Ghim &amp; Lái tàu:</strong> Chạm 1 lần cắm <strong>Ghim đích</strong> → <strong>kéo Ghim</strong> để lách né Bãi Đá Ngầm → bấm <strong>⛵ Đi</strong> (hoặc <strong>✖ Hủy</strong> / chạm tàu để hủy).</li>
+                            <li>⚡ <strong>Tốc độ:</strong> Ngày thường <span class="hl-sky">1 AP = 2 ô</span> (max 6 ô) • Siêu Bão <span class="hl-rose">1 AP = 1 ô</span>.</li>
+                            <li>🪨 <strong>Bãi Đá Ngầm:</strong> Đi ngang hoặc dừng lên mất <span class="hl-rose">-1 ❤️ HP</span> mỗi ô.</li>
+                        </ul>
+                    </div>
+                ` : `
                     <div class="rule-visual-card">
                         <div class="rule-card-head">
                             <span class="rule-card-icon">🧭</span>
@@ -34780,8 +36431,20 @@ class GoldenJourneyGame {
             },
             {
                 tabId: "movement_reef",
-                keywords: "phim tat l nhan ban do esc sua tau bao hiem hang hai 10 xu hoi 2 hp",
-                html: `
+                keywords: "phim tat l nhan ban do esc sua tau bao hiem hang hai 10 xu hoi 2 hp mobile ngan keo nut phai",
+                html: this.getRulebookEffectiveDeviceMode() === "mobile" ? `
+                    <div class="rule-visual-card full-span">
+                        <div class="rule-card-head">
+                            <span class="rule-card-icon">📱</span>
+                            <h4>Phím Tắt Cảm Ứng, Ngăn Kéo &amp; Sinh Tồn</h4>
+                        </div>
+                        <ul class="rule-formula-list">
+                            <li>🧭 <strong>Cụm nút cạnh phải:</strong> <strong>🎯</strong> Về tàu • <strong>🌪️</strong> Bật/tắt 6 Vùng &amp; Mỏ bão phong tỏa • <strong>🧭</strong> Đặt lại hướng Bắc–Nam • <strong>🤝 Giao thương</strong> &amp; <strong>⏭️ Xong lượt</strong>.</li>
+                            <li>📦 <strong>Ngăn kéo cạnh trái &amp; Chạm xem:</strong> Mở nhanh <strong>📦 Kho</strong>, <strong>📜 Vận đơn</strong>, <strong>👥 Bảng điểm</strong>; chạm 1 lần vào Cảng/Di tích/Đá ngầm để xem thông tin; Modal Quiz &amp; Giao thương tự chia <strong>2 cột ngang</strong>.</li>
+                            <li>🛠️ <strong>Sửa tàu:</strong> <span class="hl-gold">1 AP + 1 💰 + 1 🌲 = +1 ❤️ HP</span> • <strong>🛡️ Bảo Hiểm Hàng Hải</strong> (<span class="hl-gold">10 💰</span>): Tự hồi <span class="hl-mint">+2 ❤️ HP</span> khi máu về 0 (<span class="hl-mint">0 ô kho</span>).</li>
+                        </ul>
+                    </div>
+                ` : `
                     <div class="rule-visual-card full-span">
                         <div class="rule-card-head">
                             <span class="rule-card-icon">⌨️</span>
@@ -35090,6 +36753,19 @@ class GoldenJourneyGame {
         this.filterRulebookSearch("");
     }
 
+    getRulebookEffectiveDeviceMode() {
+        if (this.rulebookViewDeviceOverride === "mobile" || this.rulebookViewDeviceOverride === "desktop") {
+            return this.rulebookViewDeviceOverride;
+        }
+        return this.isMobileDeviceMode() ? "mobile" : "desktop";
+    }
+
+    toggleRulebookDevicePreview() {
+        const cur = this.getRulebookEffectiveDeviceMode();
+        this.rulebookViewDeviceOverride = (cur === "mobile") ? "desktop" : "mobile";
+        this.openRulebookModal(this.selectedRuleCategory || "overview");
+    }
+
     openRulebookModal(category = "overview") {
         const aliasMap = { storage_keys: "port_market", monuments_traps: "monuments_quests" };
         const { tabs } = this.getRulebookCatalog();
@@ -35100,6 +36776,8 @@ class GoldenJourneyGame {
         const curIdx = Math.max(0, tabs.findIndex(t => t.id === activeTab));
         const prevTab = curIdx > 0 ? tabs[curIdx - 1] : null;
         const nextTab = curIdx < tabs.length - 1 ? tabs[curIdx + 1] : null;
+        const viewMode = this.getRulebookEffectiveDeviceMode();
+        const isMobView = viewMode === "mobile";
 
         const html = `
             <div class="modal-sticky-top">
@@ -35116,6 +36794,12 @@ class GoldenJourneyGame {
                         <button type="button" id="rulebook-search-clear" class="rule-search-clear hidden"
                                 title="Xóa tìm kiếm" onclick="window.GAME && window.GAME.clearRulebookSearch()">✕</button>
                     </div>
+                </div>
+                <div class="rule-device-banner">
+                    <span>Đang hiển thị hướng dẫn cho: <strong>${isMobView ? "📱 Điện thoại" : "💻 Máy tính"}</strong></span>
+                    <button type="button" class="rule-device-switch-btn" onclick="window.GAME && window.GAME.toggleRulebookDevicePreview()">
+                        ${isMobView ? "Xem bản 💻 Máy tính" : "Xem bản 📱 Điện thoại"}
+                    </button>
                 </div>
                 <div class="rule-cat-tabs">
                     ${tabs.map((t, i) => `
@@ -36197,11 +37881,950 @@ class GoldenJourneyGame {
             if (localP) this.world.focusCameraOnHex(localP.q, localP.r);
         });
     }
+
+    // ========================================================================
+    // MOBILE WEB — BƯỚC 2: ĐIỀU KHIỂN CẢM ỨNG, GHIM ĐÍCH NÉ ĐÁ NGẦM & PHÍM TẮT
+    // ========================================================================
+    isMobileDeviceMode() {
+        return typeof document !== "undefined" && document.body && document.body.dataset.deviceMode === "mobile";
+    }
+
+    syncMobileStormToggleBtn() {
+        if (typeof document === "undefined") return;
+        const btn = document.getElementById("btn-mob-storm-toggle");
+        if (!btn || !btn.classList) return;
+        const isStormView = Boolean(this.world && this.world.htmlLabelMode === "regions-blockade");
+        btn.classList.toggle("is-active", isStormView);
+    }
+
+    syncMobileControlsVisibility() {
+        if (typeof document === "undefined") return;
+        const isMob = this.isMobileDeviceMode();
+        const showHud = Boolean(isMob && this.isGameStarted);
+
+        const topBar = document.getElementById("mobile-top-bar");
+        if (topBar && topBar.classList) topBar.classList.toggle("hidden", !showHud);
+
+        const leftTabs = document.getElementById("mobile-left-tabs");
+        if (leftTabs && leftTabs.classList) leftTabs.classList.toggle("hidden", !showHud);
+
+        const toolsEl = document.getElementById("mobile-quick-tools");
+        if (toolsEl && toolsEl.classList) toolsEl.classList.toggle("hidden", !showHud);
+
+        if (!showHud) {
+            this.closeMobileLeftDrawer();
+            const bar = document.getElementById("mobile-move-confirm-bar");
+            if (bar && bar.classList) bar.classList.add("hidden");
+            if (!isMob) this.hideMobileInfoCard();
+        } else {
+            this.syncMobileStormToggleBtn();
+            this.updateMobileTopBarAndDrawers();
+            this.updateMobileMoveConfirmBar();
+        }
+    }
+
+    updateMobileTopBarAndDrawers() {
+        if (typeof document === "undefined" || !this.isMobileDeviceMode() || !this.isGameStarted) return;
+        const activeP = this.getActivePlayer();
+        const localP = this.getLocalPlayer() || activeP;
+        if (!localP) return;
+        const myTurn = this.isMyTurn();
+
+        const turnEl = document.getElementById("mob-top-turn");
+        if (turnEl) {
+            turnEl.textContent = myTurn ? "🎯 Lượt bạn" : `👁️ ${(activeP && activeP.name) || "..."}`;
+            if (turnEl.classList) turnEl.classList.toggle("is-other", !myTurn);
+        }
+        const clockEl = document.getElementById("mob-top-clock");
+        const pcClock = document.getElementById("hud-clock-time");
+        if (clockEl && pcClock) {
+            clockEl.textContent = (pcClock.textContent || "⏱️ 00:00").replace("🕒", "⏱️");
+        }
+        const apEl = document.getElementById("mob-top-ap");
+        if (apEl) apEl.textContent = `⚡ ${localP.ap || 0}`;
+        const coinsEl = document.getElementById("mob-top-coins");
+        if (coinsEl) coinsEl.textContent = `💰 ${localP.coins || 0}`;
+        const vpEl = document.getElementById("mob-top-vp");
+        if (vpEl) vpEl.textContent = `🏆 ${this.getPlayerProsperity(localP)}/15`;
+
+        const tickerEl = document.getElementById("mob-top-ticker");
+        const pcTicker = document.getElementById("live-ticker-track");
+        const pcWeather = document.getElementById("hud-weather-phase");
+        if (tickerEl) {
+            const fullTxt = (pcTicker && pcTicker.textContent ? pcTicker.textContent.trim() : "")
+                || (pcWeather && pcWeather.textContent ? pcWeather.textContent.trim() : "☀️ Nắng Biển Đông");
+            tickerEl.textContent = fullTxt;
+        }
+
+        // Chấm đỏ Chat nếu có tin mới chưa đọc
+        const unreadDot = document.getElementById("mob-chat-unread-dot");
+        const pcChatBadge = document.getElementById("hud-chat-unread-badge") || document.getElementById("inmatch-chat-unread-badge");
+        if (unreadDot && unreadDot.classList) {
+            const hasUnread = Boolean((this.unreadChatCount || 0) > 0 || (pcChatBadge && pcChatBadge.classList && !pcChatBadge.classList.contains("hidden")));
+            unreadDot.classList.toggle("hidden", !hasUnread);
+        }
+
+        // Cập nhật nút Kho (x/y) ở cạnh trái
+        const cargoSpan = document.getElementById("mob-tab-cargo-count");
+        if (cargoSpan) {
+            const curCargo = this.getCargoCount ? this.getCargoCount(localP) : 0;
+            const maxCargo = localP.maxCargo || 12;
+            cargoSpan.textContent = `(${curCargo}/${maxCargo})`;
+        }
+
+        // Đồng bộ nút Hành động theo ngữ cảnh & nút Xong lượt ở cụm ngón cái phải
+        const pcCtx = document.getElementById("btn-context-action");
+        const mobCtx = document.getElementById("btn-mob-context-action");
+        if (mobCtx && pcCtx) {
+            const ctxHidden = Boolean(pcCtx.classList && pcCtx.classList.contains("hidden"));
+            mobCtx.classList.toggle("hidden", ctxHidden);
+            if (!ctxHidden) {
+                mobCtx.textContent = (pcCtx.textContent || "⚓ Hành động").trim();
+                mobCtx.disabled = Boolean(pcCtx.disabled);
+            }
+        }
+        const mobEndBtn = document.getElementById("btn-mob-end-turn");
+        const pcEndBtn = document.getElementById("btn-end-turn");
+        if (mobEndBtn) {
+            mobEndBtn.disabled = Boolean(!myTurn || this.isBusy || (pcEndBtn && pcEndBtn.disabled));
+        }
+
+        if (this.activeMobileLeftDrawer) {
+            this.renderMobileLeftDrawer(this.activeMobileLeftDrawer);
+        }
+    }
+
+    showMobileFullTickerInfo() {
+        const pcTicker = document.getElementById("live-ticker-track");
+        const pcWeather = document.getElementById("hud-weather-phase");
+        const txt = (pcTicker && pcTicker.textContent && pcTicker.textContent.trim())
+            || (pcWeather && pcWeather.textContent && pcWeather.textContent.trim())
+            || "☀️ Thời tiết Biển Đông đang thuận lợi cho hải trình.";
+        this.showMobileInfoCard("📢 Bản Tin & Thời Tiết Biển Đông", txt);
+    }
+
+    toggleMobileLeftDrawer(tabKey) {
+        if (typeof document === "undefined") return;
+        window.SFX && window.SFX.playClick && window.SFX.playClick();
+        if (this.activeMobileLeftDrawer === tabKey) {
+            this.closeMobileLeftDrawer();
+            return;
+        }
+        this.activeMobileLeftDrawer = tabKey;
+        const drawer = document.getElementById("mobile-left-drawer");
+        if (drawer && drawer.classList) drawer.classList.remove("hidden");
+        ["cargo", "quests", "ranks"].forEach((k) => {
+            const btn = document.getElementById(`mob-tab-${k}`);
+            if (btn && btn.classList) btn.classList.toggle("is-open", k === tabKey);
+        });
+        this.renderMobileLeftDrawer(tabKey);
+    }
+
+    closeMobileLeftDrawer() {
+        this.activeMobileLeftDrawer = null;
+        if (typeof document === "undefined") return;
+        const drawer = document.getElementById("mobile-left-drawer");
+        if (drawer && drawer.classList) drawer.classList.add("hidden");
+        ["cargo", "quests", "ranks"].forEach((k) => {
+            const btn = document.getElementById(`mob-tab-${k}`);
+            if (btn && btn.classList) btn.classList.remove("is-open");
+        });
+    }
+
+    renderMobileLeftDrawer(tabKey) {
+        if (typeof document === "undefined") return;
+        const titleEl = document.getElementById("mob-drawer-title");
+        const bodyEl = document.getElementById("mob-drawer-body");
+        if (!titleEl || !bodyEl) return;
+        const localP = this.getLocalPlayer() || this.getActivePlayer();
+        if (!localP) return;
+
+        if (tabKey === "cargo") {
+            const curCargo = this.getCargoCount ? this.getCargoCount(localP) : 0;
+            const maxCargo = localP.maxCargo || 12;
+            const inv = localP.inventory || {};
+            const keys = localP.keys || {};
+            const specs = Array.isArray(localP.specialties) ? localP.specialties : [];
+            const canRepair = Boolean(this.isMyTurn() && localP.hp < (localP.maxHp || 5));
+            titleEl.textContent = `📦 Kho Hàng (${curCargo}/${maxCargo})`;
+            bodyEl.innerHTML = `
+                <div class="mob-drawer-grid">
+                    <div class="mob-drawer-chip">🌾 Lúa: ${inv.food || 0}</div>
+                    <div class="mob-drawer-chip">🌲 Gỗ: ${inv.wood || 0}</div>
+                    <div class="mob-drawer-chip">⛏️ Sắt: ${inv.iron || 0}</div>
+                    <div class="mob-drawer-chip">❤️ HP: ${localP.hp || 0}/${localP.maxHp || 5}</div>
+                    <div class="mob-drawer-chip">🗝️ K1: ${keys[1] || 0}/1</div>
+                    <div class="mob-drawer-chip">🗝️ K2: ${keys[2] || 0}/1</div>
+                    <div class="mob-drawer-chip">🗝️ K3: ${keys[3] || 0}/1</div>
+                    <div class="mob-drawer-chip">🔥 Chuỗi: ${localP.quizStreak || 0}/5</div>
+                </div>
+                ${specs.length > 0 ? `<div class="mob-drawer-card"><strong>🎁 Đặc sản (${specs.length}):</strong><br/>${specs.map(s => `${s.icon || "🎁"} ${s.shortName || s.name || "Đặc sản"}`).join(" • ")}</div>` : ""}
+                <div style="display:flex; gap:8px; margin-top:8px">
+                    <button type="button" class="btn-secondary" style="flex:1; min-height:40px; font-size:14px" ${!canRepair ? "disabled" : ""} onclick="window.GAME && window.GAME.repairActiveShip && window.GAME.repairActiveShip()">🔧 Sửa tàu</button>
+                    <button type="button" class="btn-primary-gold" style="flex:1; min-height:40px; font-size:14px" onclick="window.GAME && window.GAME.closeMobileLeftDrawer(); window.GAME && window.GAME.openMaritimeMarketModal()">⚖️ Mở Chợ</button>
+                </div>
+            `;
+            return;
+        }
+
+        if (tabKey === "quests") {
+            titleEl.textContent = "📜 Vận Đơn & Nhiệm Vụ";
+            const mq = localP.mysteryQuest || null;
+            const pubList = Array.isArray(this.publicQuests) ? this.publicQuests : [];
+            let html = "";
+            if (mq && !mq.completed) {
+                html += `<div class="mob-drawer-card is-mine">
+                    <div style="font-weight:800; color:#fde047; margin-bottom:4px">🕵️ Đơn Hàng Mật (+${mq.rewardPoints || 2}⭐ ${mq.rewardCoins ? `+ ${mq.rewardCoins}💰` : ""})</div>
+                    <div style="margin-bottom:4px">${mq.clue || mq.desc || "Giải manh mối Địa lý để tìm đúng Thương Cảng!"}</div>
+                    <div style="font-size:13px; color:#bae6fd">Yêu cầu: <strong>${mq.reqText || "Hàng hóa"}</strong></div>
+                </div>`;
+            } else {
+                html += `<div class="mob-drawer-card">🕵️ Chưa có Đơn Hàng Mật đang hoạt động.</div>`;
+            }
+            if (pubList.length > 0) {
+                pubList.slice(0, 4).forEach((q) => {
+                    html += `<div class="mob-drawer-card">
+                        <strong>📋 ${q.portName || q.title || "Đơn Cảng"}</strong> (+${q.rewardPoints || 1}⭐)<br/>
+                        <span style="font-size:13px; color:#cbd5e1">${q.reqText || ""}</span>
+                    </div>`;
+                });
+            }
+            html += `<button type="button" class="btn-primary-gold" style="width:100%; min-height:40px; font-size:14px; margin-top:4px" onclick="window.GAME && window.GAME.closeMobileLeftDrawer(); window.GAME && window.GAME.openQuestsModal()">📋 Xem Chi Tiết Nhiệm Vụ</button>`;
+            bodyEl.innerHTML = html;
+            return;
+        }
+
+        if (tabKey === "ranks") {
+            titleEl.textContent = "👥 Bảng Xếp Hạng (⭐15 Thắng)";
+            const activeP = this.getActivePlayer();
+            const sorted = Array.isArray(this.players)
+                ? [...this.players].sort((a, b) => this.comparePlayersForRanking(a, b, false))
+                : [];
+            bodyEl.innerHTML = sorted.map((pl, idx) => {
+                const isMine = localP && pl.id === localP.id;
+                const isTurn = activeP && pl.id === activeP.id;
+                return `<div class="mob-drawer-card ${isMine ? "is-mine" : ""}">
+                    <div style="display:flex; justify-content:space-between; align-items:center; gap:6px">
+                        <strong>#${idx + 1} ${isTurn ? "🎯 " : ""}${pl.name}${isMine ? " (Bạn)" : ""}</strong>
+                        <strong style="color:#fde047">⭐ ${this.getPlayerProsperity(pl)}</strong>
+                    </div>
+                    <div style="font-size:13px; color:#cbd5e1; margin-top:3px">
+                        ❤️ ${pl.hp || 0}/${pl.maxHp || 5} • 💰 ${pl.coins || 0} Xu • 🏛️ ${(pl.relics && pl.relics.length) || 0} Di tích
+                    </div>
+                </div>`;
+            }).join("");
+        }
+    }
+
+    mobileTriggerEndTurn() {
+        const pcEndBtn = document.getElementById("btn-end-turn");
+        if (pcEndBtn && !pcEndBtn.disabled) {
+            pcEndBtn.click();
+        }
+    }
+
+    openMobileQuickSettings() {
+        window.SFX && window.SFX.playClick && window.SFX.playClick();
+        const isSmooth = Boolean(this.world && this.world.graphicsQuality === "smooth");
+        const isMuted = Boolean(window.SFX && window.SFX.isMuted);
+        const voiceOn = Boolean(window.BeCatVoice && window.BeCatVoice.isEnabled());
+        const html = `
+            <div class="modal-header-badge" style="background:#142B3B; border-color:#F2C96B; color:#fde68a">
+                <span>⚙️ CÀI ĐẶT NHANH (MOBILE)</span>
+            </div>
+            <div style="display:grid; grid-template-columns:repeat(2, minmax(0,1fr)); gap:10px; margin:10px 0">
+                <button type="button" class="btn-secondary" style="grid-column:1 / -1; min-height:46px; font-size:14.5px; border-color:${isSmooth ? '#4ade80' : '#f2c96b'}" onclick="window.GAME.world && window.GAME.world.toggleGraphicsQuality(); window.GAME.openMobileQuickSettings()">
+                    ${isSmooth ? "Đồ họa: ⚡ Mượt (Khuyên dùng cho điện thoại)" : "Đồ họa: ✨ Cao (Đầy đủ hiệu ứng 3D)"}
+                </button>
+                <button type="button" class="btn-secondary" style="min-height:44px; font-size:14.5px" onclick="document.getElementById('btn-toggle-audio')?.click(); window.GAME.openMobileQuickSettings()">
+                    ${isMuted ? "🔇 Âm Thanh: Tắt" : "🔊 Âm Thanh: Bật"}
+                </button>
+                <button type="button" class="btn-secondary" style="min-height:44px; font-size:14.5px" onclick="window.GAME.openVoiceSettingsModal()">
+                    🐱 Giọng Bé Cát: ${voiceOn ? "Bật" : "Tắt"}
+                </button>
+                <button type="button" class="btn-secondary" style="min-height:44px; font-size:14.5px" onclick="window.GAME.openRulebookModal()">
+                    📜 Luật Chơi
+                </button>
+                <button type="button" class="btn-secondary" style="min-height:44px; font-size:14.5px" onclick="window.GAME.closeModal(); window.DeviceModeManager && window.DeviceModeManager.openModal(true)">
+                    📱 Đổi Thiết Bị (PC/Mobile)
+                </button>
+                <button type="button" class="btn-secondary" style="min-height:44px; font-size:14.5px; border-color:rgba(248,113,113,0.65); color:#fecaca" onclick="window.GAME.closeModal(); window.GAME.isSandboxMode ? window.GAME.returnToMainMenu() : window.GAME.openInMatchLobbyOverlay()">
+                    🚪 Phòng Chờ / Thoát
+                </button>
+            </div>
+            <div class="modal-actions">
+                <button type="button" class="btn-primary-gold" style="min-height:42px; font-size:15px" onclick="window.GAME.closeModal()">✓ Đóng</button>
+            </div>
+        `;
+        this.showModal(html);
+    }
+
+    updateMobileMoveConfirmBar() {
+        if (typeof document === "undefined") return;
+        const bar = document.getElementById("mobile-move-confirm-bar");
+        const goBtn = document.getElementById("btn-mobile-confirm-move");
+        const warnEl = document.getElementById("mobile-move-warning");
+        if (!bar || !goBtn) return;
+
+        const isMob = this.isMobileDeviceMode();
+        const hasPin = Boolean(isMob && this.isGameStarted && this.lockedMovePath && Array.isArray(this.lockedMovePath.path) && this.lockedMovePath.path.length > 0);
+        if (!hasPin) {
+            bar.classList.add("hidden");
+            return;
+        }
+
+        const p = this.getActivePlayer();
+        const startTile = this.lockedMovePath.startTile || (p ? this.getCurrentTile(p) : null);
+        const fullPath = startTile ? [startTile, ...this.lockedMovePath.path] : [...this.lockedMovePath.path];
+        const meta = this.buildPathPreviewMeta(fullPath, this.lockedMovePath.mode === "custom");
+
+        const isOverAp = Boolean(this.mobilePreviewBlocked);
+        const isPortBlocked = meta && meta.portTaxMode === "blocked0";
+        const reefHits = (meta && meta.reefHits) || 0;
+        const apCost = (meta && typeof meta.apCost === "number") ? meta.apCost : 0;
+        const canGo = Boolean(!isOverAp && !isPortBlocked && this.isMyTurn() && !this.isBusy && !this.hasActiveUnansweredQuiz());
+
+        goBtn.disabled = !canGo;
+        if (goBtn.classList) {
+            goBtn.classList.toggle("is-danger-reef", canGo && reefHits > 0);
+        }
+        if (isOverAp) {
+            goBtn.textContent = `⛵ Đi (-${apCost} AP • Thiếu AP)`;
+        } else if (isPortBlocked) {
+            goBtn.textContent = "⛵ Không đủ Xu cập cảng";
+        } else if (meta && meta.isInfiniteMove) {
+            goBtn.textContent = "⛵ Đi (Miễn phí)";
+        } else {
+            goBtn.textContent = `⛵ Đi (-${apCost} AP)`;
+        }
+
+        if (warnEl) {
+            if (isOverAp) {
+                warnEl.textContent = "⚠️ Vượt quá số AP còn lại — Kéo Ghim lại gần hơn!";
+                warnEl.classList.remove("hidden");
+            } else if (isPortBlocked) {
+                warnEl.textContent = "⚠️ Cảng đối thủ thu 1 Xu (bạn đang hết Xu)!";
+                warnEl.classList.remove("hidden");
+            } else if (reefHits > 0) {
+                warnEl.textContent = `⚠️ Chạm ${reefHits} Đá ngầm (-${reefHits}❤️) — Kéo Ghim để né!`;
+                warnEl.classList.remove("hidden");
+            } else {
+                warnEl.classList.add("hidden");
+            }
+        }
+        bar.classList.remove("hidden");
+    }
+
+    confirmMobilePinnedMove() {
+        if (!this.isGameStarted || this.isBusy || !this.isMyTurn()) return;
+        if (!this.lockedMovePath || !this.lockedMovePath.destTile || this.mobilePreviewBlocked) return;
+        const p = this.getActivePlayer();
+        if (!p) return;
+        const confirmed = this.lockedMovePath;
+        this.cancelLockedMovePath(false);
+        this.hideMobileInfoCard();
+        this.movePlayerAlongRoute(p, confirmed.destTile, confirmed.path.length, confirmed.path);
+    }
+
+    describeTileForMobileInfo(tile) {
+        if (!tile) return null;
+        const reg = (typeof REGIONS !== "undefined" && tile.regionId >= 0) ? REGIONS[tile.regionId] : null;
+        const regName = reg ? reg.name : "";
+
+        // 1. Tàu đối thủ đang đậu tại ô này
+        const localP = this.getLocalPlayer() || this.getActivePlayer();
+        const rival = Array.isArray(this.players)
+            ? this.players.find(pl => pl && !pl.eliminated && (!localP || pl.id !== localP.id) && pl.q === tile.q && pl.r === tile.r)
+            : null;
+        if (rival) {
+            return {
+                title: `⛵ Tàu ${rival.name}`,
+                sub: `⭐ ${this.getPlayerProsperity(rival)} Vinh Quang • ❤️ ${rival.hp}/${rival.maxHp || 5} HP • 💰 ${rival.coins || 0} Xu`
+            };
+        }
+
+        // 2. Thương Cảng
+        if (tile.isPort) {
+            const owner = this.getPortCharterOwner ? this.getPortCharterOwner(tile.regionId) : null;
+            const ownerTxt = owner ? `Chủ cảng: ${owner.name}` : "Cảng tự do";
+            return {
+                title: `⚓ ${tile.portName || "Thương Cảng"}`,
+                sub: `${regName ? regName + " • " : ""}${ownerTxt}`
+            };
+        }
+
+        // 3. Di Tích
+        if (tile.monumentId) {
+            const mon = (typeof MONUMENTS !== "undefined") ? MONUMENTS.find(m => m.id === tile.monumentId) : null;
+            if (mon) {
+                const tierLabel = mon.tier ? `Cấp ${mon.tier}` : "";
+                return {
+                    title: `🏛️ ${mon.name} ${tierLabel ? `(${tierLabel})` : ""}`,
+                    sub: `${regName ? regName + " • " : ""}Thưởng +${mon.vp || 2}⭐ Vinh Quang`
+                };
+            }
+        }
+
+        // 4. Đá ngầm
+        if (tile.isReef || tile.terrain === "reef") {
+            return {
+                title: "🪨 Bãi Đá Ngầm Nguy Hiểm",
+                sub: "Đi xuyên qua sẽ bị trừ -1❤️ HP! Hãy kéo Ghim đích vòng né qua."
+            };
+        }
+
+        // 5. Mỏ Tài Nguyên
+        if (tile.resourceType) {
+            const resLabels = { rice: "🌾 Mỏ Lúa", wood: "🌲 Mỏ Gỗ", iron: "⛏️ Mỏ Sắt", specialty: "🎁 Đặc Sản Vùng" };
+            const isStormBlocked = Boolean(this.stormBlockedTiles && this.stormBlockedTiles.has(`${tile.q},${tile.r}`));
+            return {
+                title: `${resLabels[tile.resourceType] || "⛏️ Mỏ Tài Nguyên"}`,
+                sub: `${regName ? regName + " • " : ""}${isStormBlocked ? "🌪️ Đang bị Bão phong tỏa!" : "Vào ô & bấm Khai Thác"}`
+            };
+        }
+
+        return null;
+    }
+
+    showMobileInfoCard(title, sub = "") {
+        if (typeof document === "undefined" || !this.isMobileDeviceMode()) return;
+        const card = document.getElementById("mobile-tap-info-card");
+        const titleEl = document.getElementById("mobile-tap-info-title");
+        const subEl = document.getElementById("mobile-tap-info-sub");
+        if (!card || !titleEl || !subEl) return;
+        titleEl.textContent = title || "";
+        subEl.textContent = sub || "";
+        subEl.style.display = sub ? "block" : "none";
+        card.classList.remove("hidden");
+        if (this._mobileInfoTimer) clearTimeout(this._mobileInfoTimer);
+        this._mobileInfoTimer = setTimeout(() => this.hideMobileInfoCard(), 4500);
+    }
+
+    hideMobileInfoCard() {
+        if (this._mobileInfoTimer) {
+            clearTimeout(this._mobileInfoTimer);
+            this._mobileInfoTimer = null;
+        }
+        if (typeof document === "undefined") return;
+        const card = document.getElementById("mobile-tap-info-card");
+        if (card && card.classList) card.classList.add("hidden");
+    }
+
+    handleMobileHexTap(tile) {
+        if (this.activeMobileLeftDrawer) {
+            this.closeMobileLeftDrawer();
+        }
+        if (!tile) {
+            this.hideMobileInfoCard();
+            return;
+        }
+
+        // Chạm POI / Đá ngầm / Tàu đối thủ -> hiện thẻ chú thích mini (thay hover PC)
+        const info = this.describeTileForMobileInfo(tile);
+        if (info) {
+            this.showMobileInfoCard(info.title, info.sub);
+        } else {
+            this.hideMobileInfoCard();
+        }
+
+        if (!this.isGameStarted || this.isBusy) return;
+        if (this.hasActiveUnansweredQuiz()) {
+            this.showToast("⏳ Bạn đang có câu hỏi Quiz chưa trả lời!");
+            return;
+        }
+        const p = this.getActivePlayer();
+        if (!p) return;
+
+        if (this.isPreGameCountingDown || this.roomState.status === "turn_order_quiz") {
+            if (!this.isModalOpen()) {
+                this.confirmStartMatchAfterOpeningQuiz();
+            } else {
+                return;
+            }
+        }
+
+        if (!this.isMyTurn()) return;
+
+        // Chạm vào chính con tàu của mình: nếu đang có Ghim đích thì hủy Ghim; ngược lại mở hành động tại ô
+        if (tile.q === p.q && tile.r === p.r) {
+            if (this.lockedMovePath) {
+                this.cancelLockedMovePath(true);
+            } else {
+                this.triggerContextualActionOnCurrentHex();
+            }
+            return;
+        }
+
+        if (!tile.navigable) return;
+
+        // Kiểm tra bộ khóa Tutorial (giữ nguyên toàn bộ Tutorial 6 Chương)
+        if (this.state && this.state.isTutorial && this.tutorialGuards) {
+            const tg = this.tutorialGuards;
+            if (tg.allowMoveMode === "none") return;
+            if (tg.allowedHex && (tile.q !== tg.allowedHex.q || tile.r !== tg.allowedHex.r)) {
+                return;
+            }
+        }
+
+        // Sandbox Click-to-Teleport vẫn hoạt động tức thì nếu người chơi bật
+        if (this.sandboxTeleport) {
+            this.handleHexClick(tile);
+            return;
+        }
+
+        const key = `${tile.q},${tile.r}`;
+        if ((!this.world.reachablePaths || this.world.reachablePaths.size === 0) && this.getRemainingHexSteps(p) > 0) {
+            this.refreshReachableHexes();
+        }
+
+        if (this.world.reachablePaths && this.world.reachablePaths.has(key)) {
+            const routeInfo = this.world.reachablePaths.get(key);
+            this.lockMovePath(routeInfo.path, "auto");
+            return;
+        }
+
+        // Ngoài tầm AP hiện tại: vẫn cắm Ghim & tô đường đỏ cảnh báo để người chơi thấy thiếu AP và kéo lại gần hơn
+        const extendedMap = this.computeNavigablePaths(p.q, p.r, 14);
+        const overRoute = extendedMap && extendedMap.get(key);
+        if (overRoute && Array.isArray(overRoute.path) && overRoute.path.length > 0) {
+            const startTile = this.getCurrentTile(p);
+            this.mobilePreviewBlocked = true;
+            this.lockedMovePath = {
+                mode: "auto",
+                startTile,
+                path: [...overRoute.path],
+                destTile: tile
+            };
+            if (this.world) {
+                this.world.isPathLocked = true;
+                this.world.mobilePinTile = tile;
+                this.world.showPathPreview(startTile ? [startTile, ...overRoute.path] : [...overRoute.path], false);
+            }
+            this.updateMobileMoveConfirmBar();
+        }
+    }
+
+    handleMobilePinDragStart(pinTile) {
+        if (!this.isGameStarted || this.isBusy || !this.isMyTurn()) return;
+        const p = this.getActivePlayer();
+        if (!p) return;
+        this.hideMobileInfoCard();
+        if (this.lockedMovePath && Array.isArray(this.lockedMovePath.path)) {
+            this.customDrawnPath = [...this.lockedMovePath.path];
+        } else {
+            this.customDrawnPath = pinTile ? [pinTile] : [];
+        }
+    }
+
+    handleMobilePinDragMove(tile) {
+        if (!tile || !tile.navigable || !this.isGameStarted || !this.isMyTurn()) return;
+        const p = this.getActivePlayer();
+        if (!p) return;
+
+        // Không đổi nếu vẫn nằm trên đúng ô Ghim hiện tại
+        const curDest = this.lockedMovePath && this.lockedMovePath.destTile;
+        if (curDest && curDest.q === tile.q && curDest.r === tile.r) return;
+
+        // Nếu kéo ngược về chính ô tàu đang đứng -> xóa tạm nhánh nhưng vẫn giữ pin tại ô gần nhất
+        if (tile.q === p.q && tile.r === p.r) return;
+
+        const maxSteps = this.getRemainingHexSteps(p);
+        const startTile = this.getCurrentTile(p);
+
+        // Chế độ chỉnh đường linh hoạt quanh đá ngầm: ưu tiên nối/lùi theo đường đang vẽ (giống custom path)
+        let nextPath = Array.isArray(this.customDrawnPath) ? [...this.customDrawnPath] : [];
+        const existingIdx = nextPath.findIndex(t => t.q === tile.q && t.r === tile.r);
+        if (existingIdx >= 0) {
+            // Kéo lùi lại 1 ô đã có trong đường -> cắt ngắn để vòng né đá ngầm cực mượt
+            nextPath = nextPath.slice(0, existingIdx + 1);
+        } else if (nextPath.length > 0 && this.hexDistance(nextPath[nextPath.length - 1].q, nextPath[nextPath.length - 1].r, tile.q, tile.r) === 1) {
+            // Kéo sang ô kề bên -> nối thêm trực tiếp (cho phép người chơi bẻ lái vòng quanh bãi đá ngầm!)
+            nextPath.push(tile);
+        } else {
+            // Nếu ngón tay nhảy xa hơn 1 ô -> tự động tính đường nối sạch nhất tới ô đang kéo
+            const extendedMap = this.computeNavigablePaths(p.q, p.r, Math.max(maxSteps, 14));
+            const found = extendedMap && extendedMap.get(`${tile.q},${tile.r}`);
+            if (!found || !found.path || found.path.length === 0) return;
+            nextPath = [...found.path];
+        }
+
+        this.customDrawnPath = nextPath;
+        const isOverAp = !this.sandboxInfiniteMove && !(this.state && this.state.isTutorial && this.tutorialGuards && this.tutorialGuards.lockAp) && nextPath.length > maxSteps;
+        this.mobilePreviewBlocked = isOverAp;
+
+        this.lockedMovePath = {
+            mode: "custom",
+            startTile,
+            path: [...nextPath],
+            destTile: nextPath[nextPath.length - 1]
+        };
+        if (this.world) {
+            this.world.isPathLocked = true;
+            this.world.mobilePinTile = nextPath[nextPath.length - 1];
+            this.world.showPathPreview(startTile ? [startTile, ...nextPath] : [...nextPath], true);
+        }
+        this.updateMobileMoveConfirmBar();
+    }
+
+    handleMobilePinDragEnd() {
+        // Nhấc tay ra vẫn giữ nguyên đường dự kiến & Ghim để người chơi quan sát kỹ đá ngầm rồi mới bấm ⛵ Đi
+        this.updateMobileMoveConfirmBar();
+    }
+
+    mobileCenterOnShip() {
+        window.SFX && window.SFX.playClick && window.SFX.playClick();
+        const localP = this.getLocalPlayer() || this.getActivePlayer();
+        if (localP && this.world) {
+            this.world.focusCameraOnHex(localP.q, localP.r);
+        }
+    }
+
+    mobileToggleStormOverlay() {
+        if (!this.world || typeof this.world.setHtmlLabelMode !== "function") return;
+        window.SFX && window.SFX.playClick && window.SFX.playClick();
+        const isCurrentlyStorm = this.world.htmlLabelMode === "regions-blockade";
+        const nextMode = isCurrentlyStorm ? "compact" : "regions-blockade";
+        this.world.setHtmlLabelMode(nextMode);
+        const pcBtn = document.getElementById("btn-map-label-mode");
+        if (pcBtn) {
+            pcBtn.textContent = nextMode === "regions-blockade" ? "🏷️ Vùng & Bão" : "🏷️ Gọn";
+        }
+        this.syncMobileStormToggleBtn();
+        this.showToast(nextMode === "regions-blockade"
+            ? "🌪️ Đang bật lớp 6 Vùng Kinh Tế & Mỏ Bão Phong Tỏa"
+            : "🏷️ Đã tắt lớp Bão Phong Tỏa (về chế độ Gọn)");
+    }
+
+    mobileResetCompass() {
+        window.SFX && window.SFX.playClick && window.SFX.playClick();
+        if (this.world && typeof this.world.resetCompassNorthSouth === "function") {
+            this.world.resetCompassNorthSouth();
+            this.showToast("🧭 Đã đặt lại góc nhìn chuẩn Bắc–Nam!");
+        }
+    }
 }
 
 window.addEventListener("DOMContentLoaded", () => {
     window.GAME = new GoldenJourneyGame();
 });
+
+// ============================================================================
+// MOBILE WEB — BƯỚC 1: DEVICE MODE MANAGER (PC / ĐIỆN THOẠI + XOAY NGANG + FULLSCREEN)
+// ============================================================================
+(function initDeviceModeManager() {
+    if (typeof window === "undefined" || typeof document === "undefined") return;
+
+    const STORAGE_KEY = "tgj_device_mode";
+    let currentMode = null;
+    let portraitDismissed = false;
+
+    function safeGetMode() {
+        try {
+            const v = window.localStorage && window.localStorage.getItem(STORAGE_KEY);
+            return (v === "desktop" || v === "mobile") ? v : null;
+        } catch (e) {
+            return null;
+        }
+    }
+
+    function safeSetMode(mode) {
+        try {
+            if (window.localStorage) window.localStorage.setItem(STORAGE_KEY, mode);
+        } catch (e) {}
+    }
+
+    function detectSuggestedMode() {
+        try {
+            const coarse = Boolean(window.matchMedia && window.matchMedia("(pointer: coarse)").matches);
+            const narrow = Boolean(window.innerWidth && window.innerWidth <= 900);
+            return (coarse || narrow) ? "mobile" : "desktop";
+        } catch (e) {
+            return "desktop";
+        }
+    }
+
+    function supportsFullscreen() {
+        try {
+            const el = document.documentElement;
+            const hasFn = Boolean(el && (typeof el.requestFullscreen === "function" || typeof el.webkitRequestFullscreen === "function"));
+            if (!hasFn) return false;
+            if (typeof document.fullscreenEnabled === "boolean") return document.fullscreenEnabled;
+            if (typeof document.webkitFullscreenEnabled === "boolean") return document.webkitFullscreenEnabled;
+            return true;
+        } catch (e) {
+            return false;
+        }
+    }
+
+    function isFullscreenActive() {
+        try {
+            return Boolean(document.fullscreenElement || document.webkitFullscreenElement);
+        } catch (e) {
+            return false;
+        }
+    }
+
+    function updateFullscreenButton() {
+        const show = currentMode === "mobile" && supportsFullscreen();
+        const active = isFullscreenActive();
+        ["btn-mm-fullscreen", "btn-mob-top-fullscreen"].forEach((id) => {
+            const fsBtn = document.getElementById(id);
+            if (!fsBtn || !fsBtn.classList) return;
+            fsBtn.classList.toggle("hidden", !show);
+            if (show) {
+                fsBtn.textContent = active ? "🗗" : "⛶";
+                fsBtn.title = active ? "Thoát Toàn màn hình" : "Bật Toàn màn hình";
+            }
+        });
+    }
+
+    function syncChatPanelForVisualViewport() {
+        if (currentMode !== "mobile") return;
+        const chatEl = document.getElementById("inmatch-chat-panel");
+        if (!chatEl || !window.visualViewport) return;
+        const vv = window.visualViewport;
+        const keyboardGap = Math.max(0, Math.round(window.innerHeight - (vv.height + vv.offsetTop)));
+        if (keyboardGap > 60) {
+            chatEl.style.bottom = `${keyboardGap + 6}px`;
+            chatEl.style.top = `${Math.max(4, Math.round(vv.offsetTop + 4))}px`;
+        } else {
+            chatEl.style.bottom = "";
+            chatEl.style.top = "";
+        }
+    }
+
+    function updateModeLabels() {
+        const mode = currentMode || detectSuggestedMode();
+        const isMobile = mode === "mobile";
+
+        const mmPill = document.getElementById("btn-mm-device-mode");
+        if (mmPill) {
+            mmPill.textContent = isMobile ? "📱 Điện thoại (Đổi)" : "💻 Máy tính (Đổi)";
+        }
+        const mmSetItem = document.getElementById("btn-mm-setting-device");
+        if (mmSetItem) {
+            mmSetItem.textContent = isMobile ? "📱 Thiết bị: Điện thoại (Đổi)" : "💻 Thiết bị: Máy tính (Đổi)";
+        }
+        const hudSetItem = document.getElementById("btn-hud-device-mode");
+        if (hudSetItem) {
+            hudSetItem.textContent = isMobile ? "📱 Thiết bị: Điện thoại" : "💻 Thiết bị: Máy tính";
+        }
+        updateFullscreenButton();
+    }
+
+    function updateLandscapeOverlay() {
+        const overlay = document.getElementById("mobile-landscape-overlay");
+        if (!overlay) return;
+        const deviceModal = document.getElementById("device-mode-overlay");
+        const deviceModalOpen = Boolean(deviceModal && deviceModal.classList && typeof deviceModal.classList.contains === "function" && !deviceModal.classList.contains("hidden"));
+        const isPortrait = window.innerHeight > window.innerWidth;
+        const shouldShow = currentMode === "mobile" && isPortrait && !portraitDismissed && !deviceModalOpen;
+        overlay.classList.toggle("hidden", !shouldShow);
+    }
+
+    function applyMode(mode, emitEvent = true) {
+        const normalized = (mode === "mobile") ? "mobile" : "desktop";
+        currentMode = normalized;
+        if (document.body) {
+            document.body.dataset.deviceMode = normalized;
+            document.body.classList.toggle("device-mobile", normalized === "mobile");
+            document.body.classList.toggle("device-desktop", normalized === "desktop");
+        }
+        if (document.documentElement) {
+            document.documentElement.dataset.deviceMode = normalized;
+            document.documentElement.classList.toggle("device-mobile", normalized === "mobile");
+            document.documentElement.classList.toggle("device-desktop", normalized === "desktop");
+        }
+        if (normalized === "desktop") {
+            portraitDismissed = false;
+        }
+        updateModeLabels();
+        updateLandscapeOverlay();
+        if (emitEvent) {
+            try {
+                window.dispatchEvent(new CustomEvent("tgj:device-mode-change", { detail: { mode: normalized } }));
+            } catch (e) {}
+        }
+    }
+
+    function openModal(allowClose = false) {
+        if (window.SFX && typeof window.SFX.playClick === "function") {
+            try { window.SFX.playClick(); } catch (e) {}
+        }
+        const mmPop = document.getElementById("mm-settings-popover");
+        if (mmPop) mmPop.classList.add("hidden");
+        const hudMenu = document.getElementById("hud-settings-menu");
+        if (hudMenu) hudMenu.classList.add("hidden");
+
+        const overlay = document.getElementById("device-mode-overlay");
+        if (!overlay) return;
+        const closeBtn = document.getElementById("btn-close-device-modal");
+        if (closeBtn) {
+            closeBtn.classList.toggle("hidden", !(allowClose || currentMode));
+        }
+
+        const suggested = detectSuggestedMode();
+        const optDesktop = document.getElementById("device-opt-desktop");
+        const optMobile = document.getElementById("device-opt-mobile");
+        [
+            { el: optDesktop, key: "desktop" },
+            { el: optMobile, key: "mobile" }
+        ].forEach(({ el, key }) => {
+            if (!el) return;
+            const isSug = suggested === key;
+            const isAct = currentMode === key;
+            el.classList.toggle("is-suggested", !currentMode && isSug);
+            el.classList.toggle("is-active", isAct);
+            const badge = (typeof el.querySelector === "function") ? el.querySelector(".device-opt-suggest") : null;
+            if (badge) {
+                if (isAct) {
+                    badge.textContent = "✓ Đang chọn";
+                    badge.classList.remove("hidden");
+                } else if (!currentMode && isSug) {
+                    badge.textContent = "✨ Gợi ý";
+                    badge.classList.remove("hidden");
+                } else {
+                    badge.classList.add("hidden");
+                }
+            }
+        });
+
+        overlay.classList.remove("hidden");
+        updateLandscapeOverlay();
+    }
+
+    function closeModal() {
+        const overlay = document.getElementById("device-mode-overlay");
+        if (overlay) overlay.classList.add("hidden");
+        updateLandscapeOverlay();
+    }
+
+    function selectMode(mode) {
+        if (window.SFX && typeof window.SFX.playClick === "function") {
+            try { window.SFX.playClick(); } catch (e) {}
+        }
+        const normalized = (mode === "mobile") ? "mobile" : "desktop";
+        portraitDismissed = false;
+        safeSetMode(normalized);
+        closeModal();
+        applyMode(normalized, true);
+        if (window.GAME && typeof window.GAME.showToast === "function") {
+            window.GAME.showToast(
+                normalized === "mobile"
+                    ? "📱 Đã chuyển sang chế độ Điện thoại (Mobile Web)!"
+                    : "💻 Đã chuyển sang chế độ Máy tính (PC / Laptop)!"
+            );
+        }
+    }
+
+    async function toggleFullscreen() {
+        if (!supportsFullscreen()) return;
+        try {
+            if (isFullscreenActive()) {
+                if (typeof document.exitFullscreen === "function") {
+                    await document.exitFullscreen();
+                } else if (typeof document.webkitExitFullscreen === "function") {
+                    await document.webkitExitFullscreen();
+                }
+            } else {
+                const el = document.documentElement;
+                if (typeof el.requestFullscreen === "function") {
+                    await el.requestFullscreen();
+                } else if (typeof el.webkitRequestFullscreen === "function") {
+                    await el.webkitRequestFullscreen();
+                }
+            }
+        } catch (e) {}
+        updateFullscreenButton();
+    }
+
+    async function requestFullscreenAndLandscape() {
+        try {
+            const el = document.documentElement;
+            if (!isFullscreenActive() && el) {
+                if (typeof el.requestFullscreen === "function") {
+                    await el.requestFullscreen();
+                } else if (typeof el.webkitRequestFullscreen === "function") {
+                    await el.webkitRequestFullscreen();
+                }
+            }
+        } catch (e) {}
+        try {
+            if (window.screen && window.screen.orientation && typeof window.screen.orientation.lock === "function") {
+                await window.screen.orientation.lock("landscape");
+            }
+        } catch (e) {}
+        updateFullscreenButton();
+        updateLandscapeOverlay();
+    }
+
+    function dismissPortraitOverlay() {
+        portraitDismissed = true;
+        updateLandscapeOverlay();
+    }
+
+    function init() {
+        const saved = safeGetMode();
+        if (saved) {
+            applyMode(saved, true);
+        } else {
+            // Lần đầu vào web: tạm giữ giao diện nền sạch và mở bảng chọn thiết bị
+            updateModeLabels();
+            openModal(false);
+        }
+
+        const overlay = document.getElementById("device-mode-overlay");
+        if (overlay && typeof overlay.addEventListener === "function") {
+            overlay.addEventListener("click", (e) => {
+                if (e.target === overlay && currentMode) {
+                    closeModal();
+                }
+            });
+        }
+
+        if (typeof window.addEventListener === "function") {
+            window.addEventListener("resize", updateLandscapeOverlay);
+            window.addEventListener("orientationchange", () => {
+                setTimeout(updateLandscapeOverlay, 120);
+            });
+            if (window.visualViewport && typeof window.visualViewport.addEventListener === "function") {
+                window.visualViewport.addEventListener("resize", syncChatPanelForVisualViewport);
+                window.visualViewport.addEventListener("scroll", syncChatPanelForVisualViewport);
+            }
+        }
+        if (typeof document.addEventListener === "function") {
+            document.addEventListener("fullscreenchange", () => {
+                updateFullscreenButton();
+                updateLandscapeOverlay();
+            });
+            document.addEventListener("webkitfullscreenchange", () => {
+                updateFullscreenButton();
+                updateLandscapeOverlay();
+            });
+        }
+    }
+
+    window.DeviceModeManager = {
+        getMode: () => currentMode || safeGetMode() || "desktop",
+        isMobile: () => (currentMode || safeGetMode()) === "mobile",
+        openModal,
+        closeModal,
+        selectMode,
+        toggleFullscreen,
+        requestFullscreenAndLandscape,
+        dismissPortraitOverlay,
+        refresh: () => {
+            updateModeLabels();
+            updateLandscapeOverlay();
+        }
+    };
+
+    if (document.readyState === "loading" && typeof document.addEventListener === "function") {
+        document.addEventListener("DOMContentLoaded", init);
+    } else if (typeof document.getElementById === "function") {
+        init();
+    }
+})();
 
 </script>
 </body>

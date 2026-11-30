@@ -28,7 +28,7 @@ class World3D {
 
         this.cloudsVisible = true;
         this.minimalistMode = false;
-        this.graphicsQuality = "pretty"; // 'pretty' ("✨ Đẹp (Tối ưu)") | 'smooth' ("⚡ Siêu Mượt")
+        this.graphicsQuality = this.resolveInitialGraphicsQuality(); // 'high' ("✨ Cao") | 'smooth' ("⚡ Mượt")
         this.cameraLockEnabled = false;
         this.cameraLockShipKey = null;
         this.menuOrbitMode = false;
@@ -73,12 +73,30 @@ class World3D {
         return `id_${player.id !== undefined ? player.id : fallbackIdx}`;
     }
 
+    resolveInitialGraphicsQuality() {
+        try {
+            const saved = (typeof window !== "undefined" && window.localStorage)
+                ? window.localStorage.getItem("tgj_graphics_quality")
+                : null;
+            if (saved === "smooth" || saved === "high") return saved;
+            if (saved === "pretty") return "high";
+            const savedDev = (typeof window !== "undefined" && window.localStorage)
+                ? window.localStorage.getItem("tgj_device_mode")
+                : null;
+            if (savedDev === "mobile") return "smooth";
+            if (savedDev === "desktop") return "high";
+        } catch (e) {}
+        return this.isMobileDeviceMode() ? "smooth" : "high";
+    }
+
     getOptimalPixelRatio() {
-        if (this.graphicsQuality === "smooth") return 1;
-        const ua = (typeof navigator !== "undefined" && navigator.userAgent) ? navigator.userAgent : "";
-        const isMobile = /Android|iPhone|iPad|iPod|Mobi/i.test(ua) || (typeof window !== "undefined" && window.innerWidth <= 900);
-        const cap = isMobile ? 1.5 : 2;
-        return Math.min((typeof window !== "undefined" && window.devicePixelRatio) || 1, cap);
+        const dpr = (typeof window !== "undefined" && window.devicePixelRatio) ? window.devicePixelRatio : 1;
+        // Chế độ 'smooth': giới hạn cứng <= 1.5 (giảm tải GPU > 50% trên màn hình Retina mobile)
+        if (this.graphicsQuality === "smooth") {
+            return Math.min(dpr, 1.5);
+        }
+        // Chế độ 'high' hoặc PC: giữ nguyên mức cao <= 2
+        return Math.min(dpr, 2);
     }
 
     initScene() {
@@ -125,6 +143,33 @@ class World3D {
         this.controls.minDistance = 14;
         this.controls.maxDistance = 225;
         this.controls.target.set(0, 0, 2);
+
+        // Mobile Web Step 2: Touch camera state & listeners (ONLY active in device-mobile)
+        this.mobilePinTile = null;
+        this.isDraggingMobilePin = false;
+        this.onMobileHexTap = null;
+        this.onMobilePinDragStart = null;
+        this.onMobilePinDragMove = null;
+        this.onMobilePinDragEnd = null;
+        this.applyDeviceControlMode(this.isMobileDeviceMode() ? "mobile" : "desktop");
+        if (typeof window !== "undefined" && typeof window.addEventListener === "function") {
+            window.addEventListener("tgj:device-mode-change", (ev) => {
+                const mode = (ev && ev.detail && ev.detail.mode) ? ev.detail.mode : (this.isMobileDeviceMode() ? "mobile" : "desktop");
+                this.applyDeviceControlMode(mode);
+                // Tự chọn cấu hình đồ họa phù hợp khi người chơi chuyển giữa PC ('high') và Điện thoại ('smooth')
+                let hasUserSaved = false;
+                try {
+                    const s = window.localStorage && window.localStorage.getItem("tgj_graphics_quality");
+                    hasUserSaved = (s === "smooth" || s === "high");
+                } catch (e) {}
+                if (!hasUserSaved) {
+                    this.setGraphicsQuality(mode === "mobile" ? "smooth" : "high", false);
+                } else {
+                    // Cập nhật lại pixelRatio / resize cho khớp thiết bị mới
+                    this.handleViewportResize();
+                }
+            });
+        }
 
         // Bright, Crisp Daytime Lighting: Sunny baseline (Hemi #f0f9ff/#38bdf8 0.95, Sun #fffcf0 1.45)
         this.hemiLight = new THREE.HemisphereLight(0xf0f9ff, 0x38bdf8, 0.95);
@@ -424,35 +469,79 @@ class World3D {
     }
 
     toggleGraphicsQuality() {
-        const nextMode = this.graphicsQuality === "smooth" ? "pretty" : "smooth";
-        return this.setGraphicsQuality(nextMode);
+        const nextMode = this.graphicsQuality === "smooth" ? "high" : "smooth";
+        return this.setGraphicsQuality(nextMode, true);
     }
 
-    setGraphicsQuality(mode) {
+    setGraphicsQuality(mode, persist = true) {
         const isSmooth = mode === "smooth";
-        this.graphicsQuality = isSmooth ? "smooth" : "pretty";
+        this.graphicsQuality = isSmooth ? "smooth" : "high";
+        if (persist) {
+            try {
+                if (typeof window !== "undefined" && window.localStorage) {
+                    window.localStorage.setItem("tgj_graphics_quality", this.graphicsQuality);
+                }
+            } catch (e) {}
+        }
 
-        // 1. PixelRatio (1 in smooth mode, <=1.5 PC / <=1.25 mobile in pretty mode)
+        // 1. PixelRatio (<= 1.5 ở 'smooth', <= 2 ở 'high'/PC) & Shadow map (512x512 + tắt shadow pass nặng ở 'smooth', 2048x2048 đầy đủ ở 'high')
         if (this.renderer) {
             this.renderer.setPixelRatio(this.getOptimalPixelRatio());
             this.renderer.shadowMap.enabled = !isSmooth;
-            if (this.renderer.shadowMap) {
-                this.renderer.shadowMap.needsUpdate = true;
+            this.renderer.shadowMap.needsUpdate = true;
+        }
+        if (this.sunLight && this.sunLight.shadow) {
+            this.sunLight.castShadow = !isSmooth;
+            const targetShadowSize = isSmooth ? 512 : 2048;
+            if (this.sunLight.shadow.mapSize.width !== targetShadowSize) {
+                this.sunLight.shadow.mapSize.width = targetShadowSize;
+                this.sunLight.shadow.mapSize.height = targetShadowSize;
+                if (this.sunLight.shadow.map) {
+                    try { this.sunLight.shadow.map.dispose(); } catch (e) {}
+                    this.sunLight.shadow.map = null;
+                }
             }
         }
-        if (this.sunLight) {
-            this.sunLight.castShadow = !isSmooth;
+
+        // 2. Giảm 55% mật độ hạt mưa / Siêu Bão ở chế độ 'smooth' (giữ nguyên độ rõ vòng sáng 6 vùng phong tỏa)
+        if (this.rainField && this.rainField.geometry && this.rainField.geometry.attributes && this.rainField.geometry.attributes.position) {
+            const totalRain = this.rainField.geometry.attributes.position.count;
+            this._rainActiveCount = isSmooth ? Math.max(100, Math.floor(totalRain * 0.45)) : totalRain;
+            if (typeof this.rainField.geometry.setDrawRange === "function") {
+                this.rainField.geometry.setDrawRange(0, this._rainActiveCount);
+            }
         }
 
-        // 2. Clouds visibility
+        // 3. Tắt đổ bóng cho các chi tiết nhỏ phụ ở 'smooth' để giảm tải GPU nhưng giữ nguyên màu sắc & ánh sáng chữ S
+        if (this.boardGroup && typeof this.boardGroup.traverse === "function") {
+            this.boardGroup.traverse((obj) => {
+                if (!obj || !obj.isMesh) return;
+                if (obj.userData && obj.userData._origCastShadow === undefined) {
+                    obj.userData._origCastShadow = Boolean(obj.castShadow);
+                }
+                const origCast = obj.userData ? obj.userData._origCastShadow : false;
+                if (isSmooth) {
+                    // Chỉ giữ bóng cơ bản cho thân tàu / di tích lớn, tắt cho chi tiết nhỏ
+                    const isMajor = Boolean(obj.userData && (obj.userData.isMajorShadow || obj.userData.monumentId));
+                    obj.castShadow = origCast && isMajor;
+                } else {
+                    obj.castShadow = origCast;
+                }
+            });
+        }
+
+        // 4. Clouds & Wildlife / Lobby Sunset Wave Density
         if (this.cloudInstancedMesh) {
             this.cloudInstancedMesh.visible = !isSmooth && this.cloudsVisible;
         }
-
-        // 3. Wildlife (birds, fish, dolphins, sampans, foam) & Lobby Sunset Wave Density
         this.applyMinimalistMode();
         if (this.lobbyScene && typeof this.buildLobbyWaveMesh === "function") {
             this.buildLobbyWaveMesh(isSmooth);
+        }
+        if (typeof window !== "undefined" && typeof window.dispatchEvent === "function") {
+            try {
+                window.dispatchEvent(new CustomEvent("tgj:graphics-quality-change", { detail: { quality: this.graphicsQuality } }));
+            } catch (e) {}
         }
         return this.graphicsQuality;
     }
@@ -3384,8 +3473,9 @@ class World3D {
             };
 
         const fullPath = (meta && meta.fullPath && meta.fullPath.length > 0) ? meta.fullPath : pathTiles;
-        const mainColor = isCustomDrawn ? 0x4ade80 : 0xfde047;
-        const outlineColor = isCustomDrawn ? 0x052e16 : 0x0f172a;
+        const isOverAp = Boolean(meta && meta.isOverAp);
+        const mainColor = isOverAp ? 0xff2e2e : (isCustomDrawn ? 0x4ade80 : 0xfde047);
+        const outlineColor = isOverAp ? 0x450a0a : (isCustomDrawn ? 0x052e16 : 0x0f172a);
         const dangerColor = 0xff2e2e;
         const dangerOutline = 0x450a0a;
 
@@ -3570,11 +3660,43 @@ class World3D {
                 this.pathPreviewGroup.add(innerDotMesh);
                 animItems.targetCenterDot = innerDotMesh;
 
+                // Mobile Web Step 2: Rõ nét Ghim đích 3D nổi bật để ngón tay dễ chạm & kéo né đá ngầm
+                if (this.isMobileDeviceMode()) {
+                    const pinColor = (destDanger || isOverAp) ? 0xef4444 : 0xfacc15;
+                    const pinStemGeo = new THREE.CylinderGeometry(0.08, 0.04, 1.35, 10);
+                    const pinStemMat = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.95 });
+                    const pinStem = new THREE.Mesh(pinStemGeo, pinStemMat);
+                    pinStem.position.set(t.x, ty + 0.68, t.z);
+                    pinStem.renderOrder = 874;
+                    this.pathPreviewGroup.add(pinStem);
+
+                    const pinHeadGeo = new THREE.SphereGeometry(0.42, 16, 14);
+                    const pinHeadMat = new THREE.MeshBasicMaterial({ color: pinColor });
+                    const pinHead = new THREE.Mesh(pinHeadGeo, pinHeadMat);
+                    pinHead.position.set(t.x, ty + 1.48, t.z);
+                    pinHead.renderOrder = 876;
+                    this.pathPreviewGroup.add(pinHead);
+
+                    const pinHaloGeo = new THREE.RingGeometry(0.95, 1.24, 24);
+                    pinHaloGeo.rotateX(-Math.PI / 2);
+                    const pinHaloMat = new THREE.MeshBasicMaterial({
+                        color: pinColor,
+                        transparent: true,
+                        opacity: 0.52,
+                        side: THREE.DoubleSide,
+                        depthWrite: false
+                    });
+                    const pinHalo = new THREE.Mesh(pinHaloGeo, pinHaloMat);
+                    pinHalo.position.set(t.x, ty + 0.05, t.z);
+                    pinHalo.renderOrder = 872;
+                    this.pathPreviewGroup.add(pinHalo);
+                }
+
                 // Floating Sprite Badge above destination hex (Steps + AP + Reef/Tax warnings)
                 if (meta && meta.steps > 0) {
                     const badge = this.createPathDestinationBadgeSprite(meta, isCustomDrawn);
                     if (badge) {
-                        badge.position.set(t.x, ty + 1.55, t.z);
+                        badge.position.set(t.x, ty + (this.isMobileDeviceMode() ? 2.35 : 1.55), t.z);
                         this.pathPreviewGroup.add(badge);
                     }
                 }
@@ -3737,6 +3859,79 @@ class World3D {
             if (t < 1) requestAnimationFrame(animateCam);
         };
         requestAnimationFrame(animateCam);
+    }
+
+    isMobileDeviceMode() {
+        return typeof document !== "undefined" && document.body && document.body.dataset.deviceMode === "mobile";
+    }
+
+    applyDeviceControlMode(mode) {
+        if (!this.controls) return;
+        const isMob = mode === "mobile";
+        if (isMob) {
+            this.controls.enablePan = true;
+            this.controls.enableRotate = false;
+            this.controls.screenSpacePanning = false;
+            this.controls.panSpeed = 1.15;
+            if (typeof THREE !== "undefined" && THREE.TOUCH) {
+                this.controls.touches = {
+                    ONE: THREE.TOUCH.PAN,
+                    TWO: THREE.TOUCH.DOLLY_PAN
+                };
+            }
+        } else {
+            this.isDraggingMobilePin = false;
+            this.mobilePinTile = null;
+            this.controls.enabled = true;
+            this.controls.enablePan = false;
+            this.controls.enableRotate = true;
+            if (typeof THREE !== "undefined" && THREE.TOUCH) {
+                this.controls.touches = {
+                    ONE: THREE.TOUCH.ROTATE,
+                    TWO: THREE.TOUCH.DOLLY_PAN
+                };
+            }
+        }
+        if (typeof this.controls.update === "function") {
+            this.controls.update();
+        }
+    }
+
+    resetCompassNorthSouth() {
+        if (!this.controls || !this.camera) return;
+        const startTarget = this.controls.target.clone();
+        const startOffset = this.camera.position.clone().sub(startTarget);
+        const curDist = Math.max(this.controls.minDistance || 14, Math.min(this.controls.maxDistance || 225, startOffset.length() || 105));
+        // Góc chuẩn Bắc–Nam nhìn trọn dải đất chữ S (khớp tỷ lệ camera mặc định 12, 84, 66)
+        const stdDir = new THREE.Vector3(12, 84, 66).normalize();
+        const endOffset = stdDir.multiplyScalar(curDist);
+        const curOffset = new THREE.Vector3();
+        const startTime = performance.now();
+        const duration = 420;
+
+        const animateReset = (now) => {
+            const t = Math.min(1, (now - startTime) / duration);
+            const ease = 1 - Math.pow(1 - t, 3);
+            curOffset.lerpVectors(startOffset, endOffset, ease);
+            this.camera.position.copy(this.controls.target).add(curOffset);
+            if (typeof this.controls.update === "function") this.controls.update();
+            if (t < 1) requestAnimationFrame(animateReset);
+        };
+        requestAnimationFrame(animateReset);
+    }
+
+    getScreenPosOfTile(tile) {
+        if (!tile || !this.camera || !this.renderer || !this.renderer.domElement) return null;
+        const rect = this.renderer.domElement.getBoundingClientRect();
+        if (!rect || rect.width <= 0 || rect.height <= 0) return null;
+        const ty = Math.max(typeof tile.height === "number" ? tile.height : 0, 0) + 0.95;
+        const v = new THREE.Vector3(tile.x, ty, tile.z);
+        v.project(this.camera);
+        if (v.z > 1) return null;
+        return {
+            x: rect.left + (v.x * 0.5 + 0.5) * rect.width,
+            y: rect.top + (-v.y * 0.5 + 0.5) * rect.height
+        };
     }
 
     updateReachableHighlights(reachablePathsMap, activeHexKey) {
@@ -4418,19 +4613,56 @@ class World3D {
         }
     }
 
+    handleViewportResize() {
+        if (!this.container || !this.camera || !this.renderer) return;
+        const w = this.container.clientWidth || window.innerWidth;
+        const h = this.container.clientHeight || window.innerHeight;
+        if (w <= 0 || h <= 0) return;
+        this.camera.aspect = w / h;
+        this.camera.updateProjectionMatrix();
+        if (this.lobbyCamera) {
+            this.lobbyCamera.aspect = w / h;
+            this.lobbyCamera.updateProjectionMatrix();
+        }
+        this.renderer.setPixelRatio(this.getOptimalPixelRatio());
+        this.renderer.setSize(w, h);
+    }
+
     initEvents() {
-        window.addEventListener("resize", () => {
-            const w = this.container.clientWidth || window.innerWidth;
-            const h = this.container.clientHeight || window.innerHeight;
-            this.camera.aspect = w / h;
-            this.camera.updateProjectionMatrix();
-            if (this.lobbyCamera) {
-                this.lobbyCamera.aspect = w / h;
-                this.lobbyCamera.updateProjectionMatrix();
-            }
-            this.renderer.setPixelRatio(this.getOptimalPixelRatio());
-            this.renderer.setSize(w, h);
+        window.addEventListener("resize", () => this.handleViewportResize());
+        window.addEventListener("orientationchange", () => {
+            setTimeout(() => this.handleViewportResize(), 120);
         });
+        document.addEventListener("fullscreenchange", () => {
+            setTimeout(() => this.handleViewportResize(), 80);
+        });
+        document.addEventListener("webkitfullscreenchange", () => {
+            setTimeout(() => this.handleViewportResize(), 80);
+        });
+
+        // Chống màn hình trắng / đóng băng khi Safari/Chrome thu hồi bộ nhớ GPU (WebGL context lost)
+        if (this.renderer && this.renderer.domElement) {
+            this.renderer.domElement.addEventListener("webglcontextlost", (ev) => {
+                if (ev && typeof ev.preventDefault === "function") ev.preventDefault();
+                this._webglContextLost = true;
+                if (this._rafId) {
+                    cancelAnimationFrame(this._rafId);
+                    this._rafId = null;
+                }
+                console.warn("[World3D] WebGL context lost — paused render loop cleanly.");
+            }, false);
+
+            this.renderer.domElement.addEventListener("webglcontextrestored", () => {
+                this._webglContextLost = false;
+                this.handleViewportResize();
+                this.setGraphicsQuality(this.graphicsQuality, false);
+                if (this.clock) this.clock.getDelta();
+                if (typeof this._resumeRenderLoop === "function" && !document.hidden) {
+                    this._resumeRenderLoop();
+                }
+                console.log("[World3D] WebGL context restored — resumed render loop.");
+            }, false);
+        }
 
         // Smooth pointer parallax input for Golden Sunset Lobby Scene
         window.addEventListener("pointermove", (ev) => {
@@ -4525,11 +4757,50 @@ class World3D {
         };
 
         let rightDownPos = null;
+        const mobileActivePointers = new Map();
+        let mobileWasMultiTouch = false;
+        let mobileMaxMoveDist = 0;
+
         this.renderer.domElement.addEventListener("contextmenu", (e) => {
             e.preventDefault();
         });
 
+        // Capture-phase pointerdown: khi ở device-mobile, bắt chạm Ghim đích (hit area >= 48x48px) TRƯỚC OrbitControls để khóa cứng camera khi kéo Ghim né đá ngầm!
         this.renderer.domElement.addEventListener("pointerdown", (e) => {
+            if (!this.isMobileDeviceMode()) return;
+            mobileActivePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+
+            // 2 ngón tay trở lên -> chuyển ngay sang Pinch-to-zoom, không kéo ghim hay click ô
+            if (mobileActivePointers.size >= 2) {
+                mobileWasMultiTouch = true;
+                if (this.isDraggingMobilePin) {
+                    this.isDraggingMobilePin = false;
+                    if (this.controls) this.controls.enabled = true;
+                    if (this.onMobilePinDragEnd) this.onMobilePinDragEnd();
+                }
+                return;
+            }
+
+            mobileWasMultiTouch = false;
+            pointerDownPos = { x: e.clientX, y: e.clientY };
+            mobileMaxMoveDist = 0;
+
+            if (!this.menuOrbitMode && this.mobilePinTile) {
+                const pinScr = this.getScreenPosOfTile(this.mobilePinTile);
+                // Vùng bắt chạm bán kính 32px (đường kính 64x64px >= 48x48px yêu cầu)
+                if (pinScr && Math.hypot(e.clientX - pinScr.x, e.clientY - pinScr.y) <= 32) {
+                    this.isDraggingMobilePin = true;
+                    if (this.controls) this.controls.enabled = false;
+                    e.stopPropagation();
+                    try { this.renderer.domElement.setPointerCapture(e.pointerId); } catch (_) {}
+                    if (this.onMobilePinDragStart) this.onMobilePinDragStart(this.mobilePinTile);
+                    return;
+                }
+            }
+        }, { capture: true });
+
+        this.renderer.domElement.addEventListener("pointerdown", (e) => {
+            if (this.isMobileDeviceMode()) return;
             // Right-click tracking (< 6px drag = cancel locked path; >= 6px = normal camera orbit)
             if (e.button === 2) {
                 rightDownPos = { x: e.clientX, y: e.clientY };
@@ -4546,6 +4817,22 @@ class World3D {
         });
 
         this.renderer.domElement.addEventListener("pointermove", (e) => {
+            if (this.isMobileDeviceMode()) {
+                if (mobileActivePointers.has(e.pointerId)) {
+                    mobileActivePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+                }
+                const dist = Math.hypot(e.clientX - pointerDownPos.x, e.clientY - pointerDownPos.y);
+                if (dist > mobileMaxMoveDist) mobileMaxMoveDist = dist;
+
+                if (this.isDraggingMobilePin) {
+                    const tile = pickTileAtClientPos(e.clientX, e.clientY);
+                    if (tile && this.onMobilePinDragMove) {
+                        this.onMobilePinDragMove(tile);
+                    }
+                }
+                return;
+            }
+
             const now = performance.now();
             // Throttle hover raycast to 40ms (30-50ms target) for low CPU usage
             if (!this.isDrawingCustomPath && !isLeftPointerDown) {
@@ -4636,7 +4923,40 @@ class World3D {
             }
         });
 
+        const finishMobilePointer = (e, isCancel) => {
+            if (!this.isMobileDeviceMode()) return false;
+            mobileActivePointers.delete(e.pointerId);
+            try { this.renderer.domElement.releasePointerCapture(e.pointerId); } catch (_) {}
+
+            if (this.isDraggingMobilePin) {
+                this.isDraggingMobilePin = false;
+                if (this.controls) this.controls.enabled = true;
+                if (this.onMobilePinDragEnd) this.onMobilePinDragEnd();
+                return true;
+            }
+            if (mobileWasMultiTouch) {
+                if (mobileActivePointers.size === 0) mobileWasMultiTouch = false;
+                return true;
+            }
+            if (isCancel) return true;
+
+            // Ngưỡng chống bấm nhầm 10px: kéo quá 10px -> trượt camera, tuyệt đối KHÔNG kích hoạt chọn ô hay lái tàu
+            const moveDist = Math.max(mobileMaxMoveDist, Math.hypot(e.clientX - pointerDownPos.x, e.clientY - pointerDownPos.y));
+            if (moveDist > 10) return true;
+
+            const tile = pickTileAtClientPos(e.clientX, e.clientY);
+            if (!this.menuOrbitMode && this.onMobileHexTap) {
+                this.onMobileHexTap(tile);
+            }
+            return true;
+        };
+
+        this.renderer.domElement.addEventListener("pointercancel", (e) => {
+            finishMobilePointer(e, true);
+        });
+
         this.renderer.domElement.addEventListener("pointerup", (e) => {
+            if (finishMobilePointer(e, false)) return;
             // Right-click (< 6px movement) cancels locked move path without interfering with camera orbit!
             if (e.button === 2) {
                 if (rightDownPos) {
@@ -4743,8 +5063,15 @@ class World3D {
     }
 
     startRenderLoop() {
+        // Áp dụng cấu hình đồ họa khởi tạo (mobile mặc định 'smooth', PC mặc định 'high')
+        this.setGraphicsQuality(this.graphicsQuality, false);
+
         const animate = () => {
-            requestAnimationFrame(animate);
+            if (this._renderLoopPaused || this._webglContextLost) {
+                this._rafId = null;
+                return;
+            }
+            this._rafId = requestAnimationFrame(animate);
             const delta = Math.min(0.05, this.clock.getDelta());
             const elapsed = this.clock.getElapsedTime();
             const now = performance.now();
@@ -4760,11 +5087,13 @@ class World3D {
             const isSmoothMode = this.graphicsQuality === "smooth";
             const showWildlife = !this.minimalistMode && !isSmoothMode;
 
-            // 1. Dynamic Ocean Waves (30Hz vertex update in Pretty mode; zero-CPU swell in Smooth mode)
+            // 1. Dynamic Ocean Waves (30Hz vertex update in High mode; ultra-light 30Hz gentle swell in Smooth mode)
             if (this.oceanMesh) {
                 const amp = this.waveMultiplier || 1.0;
                 if (isSmoothMode) {
-                    this.oceanMesh.position.y = -0.22 + Math.sin(elapsed * 1.1) * 0.04 * amp;
+                    if (this._frameCount % 2 === 0) {
+                        this.oceanMesh.position.y = -0.22 + Math.sin(elapsed * 1.1) * 0.04 * amp;
+                    }
                 } else if (this._frameCount % 2 === 0) {
                     const pos = this.oceanMesh.geometry.attributes.position;
                     for (let i = 0; i < pos.count; i++) {
@@ -4855,15 +5184,17 @@ class World3D {
                 this.sunLight.intensity = this._baseSunIntensity;
             }
 
-            // 1b. Unified Rain & Storm Particle Field (1 THREE.Points BufferGeometry, wind-slanted in Storm/Yagi)
-            if (this.rainField && this.rainField.material.opacity > 0.01) {
+            // 1b. Unified Rain & Storm Particle Field (giảm 55% mật độ & giảm tần suất ở 'smooth' để không giật trên mobile)
+            if (this.rainField && this.rainField.material.opacity > 0.01 && (!isSmoothMode || this._frameCount % 2 === 0)) {
                 const rPos = this.rainField.geometry.attributes.position;
+                const activeRainCount = (isSmoothMode && this._rainActiveCount) ? Math.min(rPos.count, this._rainActiveCount) : rPos.count;
+                const rainStepDelta = isSmoothMode ? delta * 2 : delta;
                 const isYagi = this.weatherMode === "super_typhoon_yagi";
                 const isStorm = this.weatherMode === "thunderstorm";
-                const fallSpeed = (isYagi ? 38 : (isStorm ? 31 : 25)) * delta;
-                const windDriftX = (isYagi ? -16 : (isStorm ? -10 : -3.5)) * delta;
-                const windDriftZ = (isYagi ? 6.5 : (isStorm ? 4.2 : 1.0)) * delta;
-                for (let i = 0; i < rPos.count; i++) {
+                const fallSpeed = (isYagi ? 38 : (isStorm ? 31 : 25)) * rainStepDelta;
+                const windDriftX = (isYagi ? -16 : (isStorm ? -10 : -3.5)) * rainStepDelta;
+                const windDriftZ = (isYagi ? 6.5 : (isStorm ? 4.2 : 1.0)) * rainStepDelta;
+                for (let i = 0; i < activeRainCount; i++) {
                     let y = rPos.getY(i) - fallSpeed;
                     let x = rPos.getX(i) + windDriftX;
                     let z = rPos.getZ(i) + windDriftZ;
@@ -5597,6 +5928,32 @@ class World3D {
             this.controls.update();
             this.renderer.render(this.scene, this.camera);
         };
+
+        this._resumeRenderLoop = () => {
+            if (this._webglContextLost || (typeof document !== "undefined" && document.hidden)) return;
+            this._renderLoopPaused = false;
+            if (!this._rafId) {
+                if (this.clock) this.clock.getDelta();
+                animate();
+            }
+        };
+
+        // Chống sập tab & tiết kiệm pin/GPU khi người chơi chuyển ứng dụng (không ảnh hưởng socket hay đồng hồ lượt server)
+        if (!this._visibilityBound && typeof document !== "undefined" && typeof document.addEventListener === "function") {
+            this._visibilityBound = true;
+            document.addEventListener("visibilitychange", () => {
+                if (document.hidden) {
+                    this._renderLoopPaused = true;
+                    if (this._rafId) {
+                        cancelAnimationFrame(this._rafId);
+                        this._rafId = null;
+                    }
+                } else {
+                    this._resumeRenderLoop();
+                }
+            });
+        }
+
         animate();
     }
 }
