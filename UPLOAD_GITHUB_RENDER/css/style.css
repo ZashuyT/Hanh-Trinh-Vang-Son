@@ -10060,3 +10060,510 @@ body.device-mobile #inmatch-chat-panel .chat-send-btn {
 .rule-device-switch-btn:hover {
     background: rgba(242, 201, 107, 0.28);
 }
+
+/* =========================================================================
+   MOBILE WEB — FIX PHÂN LỚP Z-INDEX, ẨN HUD KHI MỞ MODAL, KHUNG TUTORIAL AN TOÀN
+   VÀ THU NHỎ HUD CHO MÀN HÌNH NGANG THẤP (<= 430PX) — CHỈ ÁP DỤNG body.device-mobile
+   ========================================================================= */
+
+/* 1. Phân cấp Z-Index rõ ràng trên Mobile */
+body.device-mobile #canvas-container {
+    z-index: 1;
+}
+body.device-mobile .mobile-top-bar,
+body.device-mobile .mobile-left-tabs,
+body.device-mobile .mobile-quick-tools,
+body.device-mobile .mobile-tap-info-card {
+    z-index: 100 !important;
+    transition: opacity 0.14s ease;
+}
+body.device-mobile .mobile-move-confirm-bar {
+    z-index: 220 !important;
+    bottom: calc(12px + env(safe-area-inset-bottom));
+    top: auto;
+    transition: opacity 0.14s ease;
+}
+body.device-mobile .mobile-move-confirm-bar.is-tut-top {
+    top: max(52px, calc(env(safe-area-inset-top) + 48px)) !important;
+    bottom: auto !important;
+    left: 50%;
+    transform: translateX(-50%);
+}
+body.device-mobile #tut-dialogue-overlay {
+    z-index: 150 !important;
+    transition: opacity 0.14s ease;
+}
+body.device-mobile #modal-overlay,
+body.device-mobile .mobile-left-drawer,
+body.device-mobile #inmatch-chat-panel.inmatch-chat-panel {
+    z-index: 300 !important;
+}
+body.device-mobile #modal-overlay {
+    background: rgba(0, 0, 0, 0.65) !important;
+    padding: max(10px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) max(10px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left)) !important;
+}
+body.device-mobile #modal-content.modal-card {
+    position: relative;
+    max-width: calc(100vw - env(safe-area-inset-left) - env(safe-area-inset-right) - 24px) !important;
+    max-height: calc(100dvh - 20px) !important;
+}
+body.device-mobile #modal-content .modal-top-close-btn {
+    position: absolute;
+    top: 8px;
+    right: 8px;
+    z-index: 25;
+    width: 34px;
+    height: 34px;
+    font-size: 16px;
+}
+
+/* Tự ẩn hoàn toàn HUD & tạm ẩn khung Tutorial khi bất kỳ Modal lớn nào đang mở */
+body.device-mobile.mobile-modal-open .mobile-top-bar,
+body.device-mobile.mobile-modal-open .mobile-left-tabs,
+body.device-mobile.mobile-modal-open .mobile-quick-tools,
+body.device-mobile.mobile-modal-open .mobile-move-confirm-bar,
+body.device-mobile.mobile-modal-open .mobile-tap-info-card,
+body.device-mobile.mobile-modal-open #tut-dialogue-overlay {
+    opacity: 0 !important;
+    pointer-events: none !important;
+}
+
+/* 2. Khung Tutorial nằm gọn trong vùng an toàn giữa 2 cột HUD, không đè nút Tiếp tục & tránh Home bar iPhone */
+body.device-mobile #tut-dialogue-overlay {
+    left: max(115px, calc(110px + env(safe-area-inset-left))) !important;
+    right: max(130px, calc(125px + env(safe-area-inset-right))) !important;
+    bottom: calc(8px + env(safe-area-inset-bottom)) !important;
+    top: auto !important;
+    transform: none !important;
+    width: auto !important;
+    max-width: none !important;
+    padding: 0 !important;
+}
+body.device-mobile #tut-dialogue-overlay .tut-dialogue-card {
+    max-height: 38dvh;
+    padding: 8px 12px !important;
+    gap: 8px !important;
+    overflow-y: auto;
+    touch-action: pan-y;
+    -webkit-overflow-scrolling: touch;
+}
+body.device-mobile #tut-dialogue-overlay .tut-cat-portrait {
+    width: 38px;
+    height: 38px;
+    flex-shrink: 0;
+}
+body.device-mobile #tut-dialogue-overlay .tut-top-row {
+    gap: 4px;
+    flex-wrap: nowrap;
+    align-items: center;
+}
+body.device-mobile #tut-dialogue-overlay .tut-title-group {
+    min-width: 0;
+    gap: 4px;
+    flex-wrap: nowrap;
+    overflow: hidden;
+}
+body.device-mobile #tut-dialogue-overlay .tut-speaker-badge,
+body.device-mobile #tut-dialogue-overlay .tut-step-pill {
+    font-size: 11.5px;
+    padding: 2px 6px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+body.device-mobile #tut-dialogue-overlay .tut-top-actions {
+    gap: 4px;
+    flex-shrink: 0;
+}
+body.device-mobile #tut-dialogue-overlay .tut-top-actions button {
+    font-size: 11px;
+    padding: 3px 7px;
+}
+body.device-mobile #tut-dialogue-overlay .tut-purpose-label {
+    font-size: 12px;
+    margin: 2px 0;
+}
+body.device-mobile #tut-dialogue-overlay .tut-dialogue-text {
+    font-size: 13.5px !important;
+    line-height: 1.38 !important;
+    max-height: 18dvh;
+    overflow-y: auto;
+}
+body.device-mobile #tut-dialogue-overlay .tut-bottom-row {
+    margin-top: 4px;
+    gap: 6px;
+    flex-wrap: nowrap;
+}
+body.device-mobile #tut-dialogue-overlay .tut-key-hint {
+    display: none;
+}
+body.device-mobile #tut-dialogue-overlay .tut-bottom-btns {
+    width: 100%;
+    justify-content: flex-end;
+    gap: 6px;
+}
+body.device-mobile #tut-dialogue-overlay .tut-prev-btn,
+body.device-mobile #tut-dialogue-overlay .tut-next-btn {
+    padding: 5px 12px;
+    font-size: 12.5px;
+    min-height: 32px;
+}
+
+/* 3. Thu nhỏ nhẹ cụm nút HUD trái & phải cho màn hình ngang chiều cao thấp (<= 430px, vd iPhone XS 812x375) */
+@media (max-height: 430px) {
+    body.device-mobile .mobile-left-tabs {
+        top: max(50px, calc(env(safe-area-inset-top) + 46px));
+        gap: 6px;
+    }
+    body.device-mobile .mob-left-tab-btn {
+        max-width: 100px;
+        min-height: 32px;
+        height: 32px;
+        padding: 4px 7px;
+        font-size: 12.5px;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+    body.device-mobile .mobile-quick-tools {
+        top: max(50px, calc(env(safe-area-inset-top) + 46px));
+        bottom: max(6px, env(safe-area-inset-bottom));
+    }
+    body.device-mobile .mob-right-upper {
+        gap: 6px;
+    }
+    body.device-mobile .mob-tool-btn {
+        width: 36px;
+        height: 36px;
+        font-size: 16px;
+    }
+    body.device-mobile .mob-right-lower {
+        gap: 6px;
+    }
+    body.device-mobile .mob-thumb-btn {
+        width: 110px;
+        min-height: 34px;
+        height: 34px;
+        padding: 0 8px;
+        font-size: 12.5px;
+        text-align: center;
+    }
+}
+
+/* =========================================================================
+   MOBILE WEB — NÂNG CẤP THẨM MỸ HÀNG HẢI VÀNG SON (FLOATING CAPSULES ĐỒNG BỘ PC)
+   CHỈ ÁP DỤNG KHI body.device-mobile — KHÔNG ĐỤNG 1PX NÀO CỦA BẢN PC
+   ========================================================================= */
+.mob-weather-popover {
+    display: none;
+}
+
+/* 1. Thanh trên tách thành 3 cụm nổi (Floating Capsules), container ngoài trong suốt thấy biển 3D */
+body.device-mobile .mobile-top-bar {
+    background: transparent !important;
+    border: none !important;
+    box-shadow: none !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+    padding: 0 !important;
+    gap: 8px !important;
+    pointer-events: none;
+}
+body.device-mobile .mob-top-left,
+body.device-mobile .mob-weather-capsule,
+body.device-mobile .mob-top-right {
+    pointer-events: auto;
+    height: 38px;
+    border-radius: 999px;
+    background: linear-gradient(180deg, rgba(16, 36, 62, 0.90), rgba(9, 21, 38, 0.94));
+    border: 1.2px solid rgba(226, 185, 96, 0.55);
+    box-shadow: inset 0 1px 0 rgba(255, 240, 200, 0.18), 0 4px 12px rgba(0, 0, 0, 0.35);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+}
+body.device-mobile .mob-top-left {
+    padding: 0 8px 0 5px;
+    gap: 6px;
+}
+body.device-mobile .mob-turn-pill {
+    padding: 3px 9px;
+    background: linear-gradient(180deg, rgba(16, 185, 129, 0.34), rgba(5, 150, 105, 0.42));
+    border: 1.2px solid rgba(110, 231, 183, 0.8);
+    box-shadow: 0 0 10px rgba(52, 211, 153, 0.32);
+    color: #ecfdf5;
+    font-size: 13px;
+}
+body.device-mobile .mob-clock-pill,
+body.device-mobile .mob-stat-pill,
+body.device-mobile .mob-sea-clock {
+    font-variant-numeric: tabular-nums;
+}
+body.device-mobile .mob-clock-pill {
+    font-size: 13px;
+    color: #e0f2fe;
+}
+body.device-mobile .mob-stat-pill {
+    padding: 2px 6px;
+    border-radius: 7px;
+    background: rgba(8, 20, 36, 0.65);
+    border: 1px solid rgba(226, 185, 96, 0.32);
+    font-size: 13.5px;
+}
+body.device-mobile .mob-top-right {
+    padding: 0 5px;
+    gap: 5px;
+}
+body.device-mobile .mob-top-icon-btn {
+    width: 30px;
+    height: 30px;
+    border-radius: 50%;
+    border: 1.2px solid rgba(226, 185, 96, 0.55);
+    background: linear-gradient(180deg, rgba(22, 48, 80, 0.92), rgba(11, 26, 46, 0.96));
+    box-shadow: inset 0 1px 0 rgba(255, 240, 200, 0.16);
+    font-size: 14.5px;
+}
+
+/* 2. Cụm Giữa: Thẻ Giờ Biển & Thời Tiết 2 ngăn gọn đẹp, không cắt chữ */
+body.device-mobile .mob-weather-capsule {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 0 12px;
+    color: #f8fafc;
+    cursor: pointer;
+    flex: 0 1 auto;
+    min-width: 0;
+    white-space: nowrap;
+}
+body.device-mobile .mob-sea-clock {
+    font-size: 13px;
+    font-weight: 800;
+    color: #f1f5f9;
+}
+body.device-mobile .mob-weather-divider {
+    width: 1px;
+    height: 18px;
+    background: rgba(226, 185, 96, 0.35);
+    flex-shrink: 0;
+}
+body.device-mobile .mob-weather-badge {
+    font-size: 13px;
+    font-weight: 800;
+    color: #fde68a;
+    white-space: nowrap;
+}
+body.device-mobile .mob-weather-capsule.weather-sunny {
+    border-color: rgba(242, 201, 107, 0.72);
+    box-shadow: inset 0 1px 0 rgba(255, 240, 200, 0.22), 0 4px 14px rgba(217, 164, 65, 0.24);
+}
+body.device-mobile .mob-weather-capsule.weather-rain,
+body.device-mobile .mob-weather-capsule.weather-night {
+    border-color: rgba(96, 165, 250, 0.75);
+    box-shadow: inset 0 1px 0 rgba(219, 234, 254, 0.2), 0 4px 14px rgba(59, 130, 246, 0.28);
+}
+body.device-mobile .mob-weather-capsule.weather-rain .mob-weather-badge,
+body.device-mobile .mob-weather-capsule.weather-night .mob-weather-badge {
+    color: #bae6fd;
+}
+body.device-mobile .mob-weather-capsule.weather-storm,
+body.device-mobile .mob-weather-capsule.weather-typhoon {
+    border-color: rgba(248, 113, 113, 0.88);
+    box-shadow: inset 0 1px 0 rgba(254, 202, 202, 0.22), 0 0 14px rgba(239, 68, 68, 0.48);
+    animation: mobTyphoonPulse 1.4s ease-in-out infinite;
+}
+body.device-mobile .mob-weather-capsule.weather-storm .mob-weather-badge,
+body.device-mobile .mob-weather-capsule.weather-typhoon .mob-weather-badge {
+    color: #fecaca;
+}
+@keyframes mobTyphoonPulse {
+    0%, 100% { box-shadow: inset 0 1px 0 rgba(254, 202, 202, 0.22), 0 0 10px rgba(239, 68, 68, 0.4); }
+    50% { box-shadow: inset 0 1px 0 rgba(254, 202, 202, 0.28), 0 0 20px rgba(249, 115, 22, 0.72); }
+}
+
+/* Popover chi tiết Thời tiết ngay dưới Cụm Giữa */
+body.device-mobile .mob-weather-popover {
+    position: fixed;
+    top: max(48px, calc(env(safe-area-inset-top) + 44px));
+    left: 50%;
+    transform: translateX(-50%);
+    width: min(360px, 86vw);
+    z-index: 230 !important;
+    display: block;
+    padding: 10px 12px;
+    border-radius: 14px;
+    background: linear-gradient(180deg, rgba(16, 36, 62, 0.96), rgba(9, 21, 38, 0.98));
+    border: 1.3px solid rgba(226, 185, 96, 0.68);
+    box-shadow: inset 0 1px 0 rgba(255, 240, 200, 0.2), 0 12px 30px rgba(0, 0, 0, 0.58);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    color: #f8fafc;
+}
+body.device-mobile .mob-weather-popover.hidden {
+    display: none !important;
+}
+body.device-mobile .mob-weather-pop-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 6px;
+    color: #fde68a;
+    font-size: 14px;
+}
+body.device-mobile .mob-weather-pop-close {
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    border: 1px solid rgba(226, 185, 96, 0.5);
+    background: rgba(15, 37, 54, 0.9);
+    color: #fde68a;
+    font-size: 12px;
+    font-weight: 800;
+    cursor: pointer;
+}
+body.device-mobile .mob-weather-pop-body {
+    font-size: 13px;
+    line-height: 1.42;
+    color: #e2e8f0;
+}
+
+/* 3. Đồng bộ phong cách Hàng Hải Vàng Son cho Ngăn kéo Trái & Cụm nút Phải */
+body.device-mobile .mobile-left-tabs {
+    left: env(safe-area-inset-left) !important;
+}
+body.device-mobile .mob-left-tab-btn {
+    border-radius: 0 12px 12px 0;
+    border: 1.2px solid rgba(226, 185, 96, 0.55);
+    border-left: 3px solid #e2b960;
+    background: linear-gradient(180deg, rgba(16, 36, 62, 0.90), rgba(9, 21, 38, 0.94));
+    box-shadow: inset 0 1px 0 rgba(255, 240, 200, 0.16), 0 4px 12px rgba(0, 0, 0, 0.35);
+}
+body.device-mobile .mob-left-tab-btn.is-open {
+    border-right: 3px solid #fde047;
+    background: linear-gradient(180deg, #f2c96b 0%, #d49b35 100%);
+    color: #0b1c2c;
+    box-shadow: inset 0 1px 0 rgba(255, 250, 225, 0.45), 0 4px 14px rgba(217, 164, 65, 0.45);
+}
+body.device-mobile .mob-tool-btn {
+    border: 1.5px solid rgba(226, 185, 96, 0.65);
+    background: linear-gradient(180deg, rgba(18, 42, 70, 0.92), rgba(9, 22, 40, 0.96));
+    box-shadow: inset 0 1px 0 rgba(255, 240, 200, 0.2), 0 4px 12px rgba(0, 0, 0, 0.42);
+}
+body.device-mobile .mob-tool-btn.is-active {
+    border-color: #fbbf24;
+    background: linear-gradient(180deg, #f59e0b 0%, #c2410c 100%);
+    box-shadow: inset 0 1px 0 rgba(255, 245, 210, 0.35), 0 0 0 3px rgba(251, 191, 36, 0.38), 0 0 18px rgba(249, 115, 22, 0.78);
+}
+body.device-mobile .mob-thumb-trade {
+    border: 1.2px solid rgba(226, 185, 96, 0.65);
+    background: linear-gradient(180deg, rgba(20, 48, 78, 0.94), rgba(10, 24, 44, 0.96));
+    box-shadow: inset 0 1px 0 rgba(255, 240, 200, 0.2), 0 4px 12px rgba(0, 0, 0, 0.4);
+}
+body.device-mobile .mob-thumb-endturn {
+    border: 1.3px solid #fde68a;
+    background: linear-gradient(180deg, #f5b942 0%, #d97706 100%);
+    box-shadow: inset 0 1px 0 rgba(255, 251, 235, 0.45), 0 5px 14px rgba(217, 119, 6, 0.45);
+    color: #0b1c2c;
+}
+body.device-mobile .mobile-move-actions {
+    background: linear-gradient(180deg, rgba(16, 36, 62, 0.92), rgba(9, 21, 38, 0.96));
+    border: 1.3px solid rgba(226, 185, 96, 0.65);
+    box-shadow: inset 0 1px 0 rgba(255, 240, 200, 0.2), 0 8px 24px rgba(0, 0, 0, 0.5);
+}
+body.device-mobile.mobile-modal-open .mob-weather-popover {
+    opacity: 0 !important;
+    pointer-events: none !important;
+}
+
+/* =========================================================================
+   MOBILE WEB — PHẦN 1: DỌN SẠCH 100% MẢNH HUD PC LÒI RA & CHUẨN HÓA KÍCH THƯỚC
+   ========================================================================= */
+body.device-mobile #top-hud-bar,
+body.device-mobile #left-hud-panel,
+body.device-mobile #left-hud-panel #panel-roster,
+body.device-mobile #left-hud-panel #panel-log,
+body.device-mobile #right-hud-panel,
+body.device-mobile #right-hud-panel #panel-captain,
+body.device-mobile #bottom-live-ticker-wrap,
+body.device-mobile #hex-tooltip,
+body.device-mobile.tutorial-staged-hud #left-hud-panel,
+body.device-mobile.tutorial-staged-hud #left-hud-panel #panel-roster,
+body.device-mobile.tutorial-staged-hud #left-hud-panel #panel-log,
+body.device-mobile.tutorial-staged-hud #top-hud-bar,
+body.device-mobile.tutorial-staged-hud #right-hud-panel,
+body.device-mobile.tutorial-staged-hud #right-hud-panel #panel-captain {
+    display: none !important;
+    visibility: hidden !important;
+    opacity: 0 !important;
+    pointer-events: none !important;
+}
+
+body.device-mobile .mob-stat-pill.ap small {
+    font-size: 10.5px;
+    font-weight: 800;
+    opacity: 0.9;
+    margin-left: 1px;
+}
+body.device-mobile .mob-stat-pill.extras {
+    color: #fde68a;
+    font-size: 12.5px;
+}
+body.device-mobile .mob-stat-pill.extras.hidden {
+    display: none !important;
+}
+
+/* 3 nút ngăn kéo mép trái: rộng vừa đủ, không bao giờ cắt chữ thành Kho (0/... hay Bảng đ... */
+body.device-mobile .mob-left-tab-btn {
+    width: auto !important;
+    min-width: 100px !important;
+    max-width: 132px !important;
+    padding: 5px 10px !important;
+    font-size: 12.5px !important;
+    white-space: nowrap !important;
+    overflow: visible !important;
+    text-overflow: clip !important;
+}
+
+/* Phân khu rõ ràng bên trong 3 ngăn kéo trượt để Tutorial Spotlight soi từng mục */
+body.device-mobile .mob-drawer-section {
+    padding: 8px 9px;
+    border-radius: 10px;
+    background: rgba(15, 36, 58, 0.72);
+    border: 1px solid rgba(226, 185, 96, 0.28);
+    margin-bottom: 8px;
+}
+body.device-mobile .mob-drawer-sec-title {
+    font-size: 12px;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.4px;
+    color: #fde68a;
+    margin-bottom: 6px;
+}
+
+/* =========================================================================
+   MOBILE WEB — PHẦN 2: TUTORIAL SPOTLIGHT TƯƠNG TÁC & DỊCH KHUNG BÉ CÁT KHI MỞ NGĂN KÉO
+   ========================================================================= */
+/* Khi ngăn kéo trái đang mở trong Tutorial mobile -> đẩy khung thoại Bé Cát gọn sang nửa phải */
+body.device-mobile.tut-mobile-drawer-open #tut-dialogue-overlay {
+    left: max(calc(38vw + 14px), 270px) !important;
+    right: max(12px, env(safe-area-inset-right)) !important;
+    transition: left 0.2s ease, right 0.2s ease;
+}
+/* Hiệu ứng nháy nổi bật ô AP trên Top Bar mobile trong Chương 2 (6 -> 4 -> 6) */
+body.device-mobile .mob-stat-pill.ap.mob-ap-demo-pulse {
+    border-color: #fde047 !important;
+    background: rgba(234, 179, 8, 0.36) !important;
+    box-shadow: 0 0 0 2px rgba(250, 204, 21, 0.55), 0 0 14px rgba(250, 204, 21, 0.85) !important;
+    transform: scale(1.08);
+    transition: transform 0.16s ease, box-shadow 0.16s ease;
+}
+/* Đảm bảo lớp Spotlight không chặn thao tác chạm vào vùng đang được soi sáng */
+body.device-mobile #tut-dim-spotlight {
+    pointer-events: none !important;
+    z-index: 140 !important;
+}
+body.device-mobile.tut-mobile-drawer-open #tut-dim-spotlight {
+    z-index: 310 !important;
+}
+body.device-mobile.tut-mobile-drawer-open #tut-dialogue-overlay {
+    z-index: 320 !important;
+}

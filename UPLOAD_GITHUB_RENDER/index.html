@@ -10079,6 +10079,513 @@ body.device-mobile #inmatch-chat-panel .chat-send-btn {
     background: rgba(242, 201, 107, 0.28);
 }
 
+/* =========================================================================
+   MOBILE WEB — FIX PHÂN LỚP Z-INDEX, ẨN HUD KHI MỞ MODAL, KHUNG TUTORIAL AN TOÀN
+   VÀ THU NHỎ HUD CHO MÀN HÌNH NGANG THẤP (<= 430PX) — CHỈ ÁP DỤNG body.device-mobile
+   ========================================================================= */
+
+/* 1. Phân cấp Z-Index rõ ràng trên Mobile */
+body.device-mobile #canvas-container {
+    z-index: 1;
+}
+body.device-mobile .mobile-top-bar,
+body.device-mobile .mobile-left-tabs,
+body.device-mobile .mobile-quick-tools,
+body.device-mobile .mobile-tap-info-card {
+    z-index: 100 !important;
+    transition: opacity 0.14s ease;
+}
+body.device-mobile .mobile-move-confirm-bar {
+    z-index: 220 !important;
+    bottom: calc(12px + env(safe-area-inset-bottom));
+    top: auto;
+    transition: opacity 0.14s ease;
+}
+body.device-mobile .mobile-move-confirm-bar.is-tut-top {
+    top: max(52px, calc(env(safe-area-inset-top) + 48px)) !important;
+    bottom: auto !important;
+    left: 50%;
+    transform: translateX(-50%);
+}
+body.device-mobile #tut-dialogue-overlay {
+    z-index: 150 !important;
+    transition: opacity 0.14s ease;
+}
+body.device-mobile #modal-overlay,
+body.device-mobile .mobile-left-drawer,
+body.device-mobile #inmatch-chat-panel.inmatch-chat-panel {
+    z-index: 300 !important;
+}
+body.device-mobile #modal-overlay {
+    background: rgba(0, 0, 0, 0.65) !important;
+    padding: max(10px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) max(10px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left)) !important;
+}
+body.device-mobile #modal-content.modal-card {
+    position: relative;
+    max-width: calc(100vw - env(safe-area-inset-left) - env(safe-area-inset-right) - 24px) !important;
+    max-height: calc(100dvh - 20px) !important;
+}
+body.device-mobile #modal-content .modal-top-close-btn {
+    position: absolute;
+    top: 8px;
+    right: 8px;
+    z-index: 25;
+    width: 34px;
+    height: 34px;
+    font-size: 16px;
+}
+
+/* Tự ẩn hoàn toàn HUD & tạm ẩn khung Tutorial khi bất kỳ Modal lớn nào đang mở */
+body.device-mobile.mobile-modal-open .mobile-top-bar,
+body.device-mobile.mobile-modal-open .mobile-left-tabs,
+body.device-mobile.mobile-modal-open .mobile-quick-tools,
+body.device-mobile.mobile-modal-open .mobile-move-confirm-bar,
+body.device-mobile.mobile-modal-open .mobile-tap-info-card,
+body.device-mobile.mobile-modal-open #tut-dialogue-overlay {
+    opacity: 0 !important;
+    pointer-events: none !important;
+}
+
+/* 2. Khung Tutorial nằm gọn trong vùng an toàn giữa 2 cột HUD, không đè nút Tiếp tục & tránh Home bar iPhone */
+body.device-mobile #tut-dialogue-overlay {
+    left: max(115px, calc(110px + env(safe-area-inset-left))) !important;
+    right: max(130px, calc(125px + env(safe-area-inset-right))) !important;
+    bottom: calc(8px + env(safe-area-inset-bottom)) !important;
+    top: auto !important;
+    transform: none !important;
+    width: auto !important;
+    max-width: none !important;
+    padding: 0 !important;
+}
+body.device-mobile #tut-dialogue-overlay .tut-dialogue-card {
+    max-height: 38dvh;
+    padding: 8px 12px !important;
+    gap: 8px !important;
+    overflow-y: auto;
+    touch-action: pan-y;
+    -webkit-overflow-scrolling: touch;
+}
+body.device-mobile #tut-dialogue-overlay .tut-cat-portrait {
+    width: 38px;
+    height: 38px;
+    flex-shrink: 0;
+}
+body.device-mobile #tut-dialogue-overlay .tut-top-row {
+    gap: 4px;
+    flex-wrap: nowrap;
+    align-items: center;
+}
+body.device-mobile #tut-dialogue-overlay .tut-title-group {
+    min-width: 0;
+    gap: 4px;
+    flex-wrap: nowrap;
+    overflow: hidden;
+}
+body.device-mobile #tut-dialogue-overlay .tut-speaker-badge,
+body.device-mobile #tut-dialogue-overlay .tut-step-pill {
+    font-size: 11.5px;
+    padding: 2px 6px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+body.device-mobile #tut-dialogue-overlay .tut-top-actions {
+    gap: 4px;
+    flex-shrink: 0;
+}
+body.device-mobile #tut-dialogue-overlay .tut-top-actions button {
+    font-size: 11px;
+    padding: 3px 7px;
+}
+body.device-mobile #tut-dialogue-overlay .tut-purpose-label {
+    font-size: 12px;
+    margin: 2px 0;
+}
+body.device-mobile #tut-dialogue-overlay .tut-dialogue-text {
+    font-size: 13.5px !important;
+    line-height: 1.38 !important;
+    max-height: 18dvh;
+    overflow-y: auto;
+}
+body.device-mobile #tut-dialogue-overlay .tut-bottom-row {
+    margin-top: 4px;
+    gap: 6px;
+    flex-wrap: nowrap;
+}
+body.device-mobile #tut-dialogue-overlay .tut-key-hint {
+    display: none;
+}
+body.device-mobile #tut-dialogue-overlay .tut-bottom-btns {
+    width: 100%;
+    justify-content: flex-end;
+    gap: 6px;
+}
+body.device-mobile #tut-dialogue-overlay .tut-prev-btn,
+body.device-mobile #tut-dialogue-overlay .tut-next-btn {
+    padding: 5px 12px;
+    font-size: 12.5px;
+    min-height: 32px;
+}
+
+/* 3. Thu nhỏ nhẹ cụm nút HUD trái & phải cho màn hình ngang chiều cao thấp (<= 430px, vd iPhone XS 812x375) */
+@media (max-height: 430px) {
+    body.device-mobile .mobile-left-tabs {
+        top: max(50px, calc(env(safe-area-inset-top) + 46px));
+        gap: 6px;
+    }
+    body.device-mobile .mob-left-tab-btn {
+        max-width: 100px;
+        min-height: 32px;
+        height: 32px;
+        padding: 4px 7px;
+        font-size: 12.5px;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+    body.device-mobile .mobile-quick-tools {
+        top: max(50px, calc(env(safe-area-inset-top) + 46px));
+        bottom: max(6px, env(safe-area-inset-bottom));
+    }
+    body.device-mobile .mob-right-upper {
+        gap: 6px;
+    }
+    body.device-mobile .mob-tool-btn {
+        width: 36px;
+        height: 36px;
+        font-size: 16px;
+    }
+    body.device-mobile .mob-right-lower {
+        gap: 6px;
+    }
+    body.device-mobile .mob-thumb-btn {
+        width: 110px;
+        min-height: 34px;
+        height: 34px;
+        padding: 0 8px;
+        font-size: 12.5px;
+        text-align: center;
+    }
+}
+
+/* =========================================================================
+   MOBILE WEB — NÂNG CẤP THẨM MỸ HÀNG HẢI VÀNG SON (FLOATING CAPSULES ĐỒNG BỘ PC)
+   CHỈ ÁP DỤNG KHI body.device-mobile — KHÔNG ĐỤNG 1PX NÀO CỦA BẢN PC
+   ========================================================================= */
+.mob-weather-popover {
+    display: none;
+}
+
+/* 1. Thanh trên tách thành 3 cụm nổi (Floating Capsules), container ngoài trong suốt thấy biển 3D */
+body.device-mobile .mobile-top-bar {
+    background: transparent !important;
+    border: none !important;
+    box-shadow: none !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+    padding: 0 !important;
+    gap: 8px !important;
+    pointer-events: none;
+}
+body.device-mobile .mob-top-left,
+body.device-mobile .mob-weather-capsule,
+body.device-mobile .mob-top-right {
+    pointer-events: auto;
+    height: 38px;
+    border-radius: 999px;
+    background: linear-gradient(180deg, rgba(16, 36, 62, 0.90), rgba(9, 21, 38, 0.94));
+    border: 1.2px solid rgba(226, 185, 96, 0.55);
+    box-shadow: inset 0 1px 0 rgba(255, 240, 200, 0.18), 0 4px 12px rgba(0, 0, 0, 0.35);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+}
+body.device-mobile .mob-top-left {
+    padding: 0 8px 0 5px;
+    gap: 6px;
+}
+body.device-mobile .mob-turn-pill {
+    padding: 3px 9px;
+    background: linear-gradient(180deg, rgba(16, 185, 129, 0.34), rgba(5, 150, 105, 0.42));
+    border: 1.2px solid rgba(110, 231, 183, 0.8);
+    box-shadow: 0 0 10px rgba(52, 211, 153, 0.32);
+    color: #ecfdf5;
+    font-size: 13px;
+}
+body.device-mobile .mob-clock-pill,
+body.device-mobile .mob-stat-pill,
+body.device-mobile .mob-sea-clock {
+    font-variant-numeric: tabular-nums;
+}
+body.device-mobile .mob-clock-pill {
+    font-size: 13px;
+    color: #e0f2fe;
+}
+body.device-mobile .mob-stat-pill {
+    padding: 2px 6px;
+    border-radius: 7px;
+    background: rgba(8, 20, 36, 0.65);
+    border: 1px solid rgba(226, 185, 96, 0.32);
+    font-size: 13.5px;
+}
+body.device-mobile .mob-top-right {
+    padding: 0 5px;
+    gap: 5px;
+}
+body.device-mobile .mob-top-icon-btn {
+    width: 30px;
+    height: 30px;
+    border-radius: 50%;
+    border: 1.2px solid rgba(226, 185, 96, 0.55);
+    background: linear-gradient(180deg, rgba(22, 48, 80, 0.92), rgba(11, 26, 46, 0.96));
+    box-shadow: inset 0 1px 0 rgba(255, 240, 200, 0.16);
+    font-size: 14.5px;
+}
+
+/* 2. Cụm Giữa: Thẻ Giờ Biển & Thời Tiết 2 ngăn gọn đẹp, không cắt chữ */
+body.device-mobile .mob-weather-capsule {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 0 12px;
+    color: #f8fafc;
+    cursor: pointer;
+    flex: 0 1 auto;
+    min-width: 0;
+    white-space: nowrap;
+}
+body.device-mobile .mob-sea-clock {
+    font-size: 13px;
+    font-weight: 800;
+    color: #f1f5f9;
+}
+body.device-mobile .mob-weather-divider {
+    width: 1px;
+    height: 18px;
+    background: rgba(226, 185, 96, 0.35);
+    flex-shrink: 0;
+}
+body.device-mobile .mob-weather-badge {
+    font-size: 13px;
+    font-weight: 800;
+    color: #fde68a;
+    white-space: nowrap;
+}
+body.device-mobile .mob-weather-capsule.weather-sunny {
+    border-color: rgba(242, 201, 107, 0.72);
+    box-shadow: inset 0 1px 0 rgba(255, 240, 200, 0.22), 0 4px 14px rgba(217, 164, 65, 0.24);
+}
+body.device-mobile .mob-weather-capsule.weather-rain,
+body.device-mobile .mob-weather-capsule.weather-night {
+    border-color: rgba(96, 165, 250, 0.75);
+    box-shadow: inset 0 1px 0 rgba(219, 234, 254, 0.2), 0 4px 14px rgba(59, 130, 246, 0.28);
+}
+body.device-mobile .mob-weather-capsule.weather-rain .mob-weather-badge,
+body.device-mobile .mob-weather-capsule.weather-night .mob-weather-badge {
+    color: #bae6fd;
+}
+body.device-mobile .mob-weather-capsule.weather-storm,
+body.device-mobile .mob-weather-capsule.weather-typhoon {
+    border-color: rgba(248, 113, 113, 0.88);
+    box-shadow: inset 0 1px 0 rgba(254, 202, 202, 0.22), 0 0 14px rgba(239, 68, 68, 0.48);
+    animation: mobTyphoonPulse 1.4s ease-in-out infinite;
+}
+body.device-mobile .mob-weather-capsule.weather-storm .mob-weather-badge,
+body.device-mobile .mob-weather-capsule.weather-typhoon .mob-weather-badge {
+    color: #fecaca;
+}
+@keyframes mobTyphoonPulse {
+    0%, 100% { box-shadow: inset 0 1px 0 rgba(254, 202, 202, 0.22), 0 0 10px rgba(239, 68, 68, 0.4); }
+    50% { box-shadow: inset 0 1px 0 rgba(254, 202, 202, 0.28), 0 0 20px rgba(249, 115, 22, 0.72); }
+}
+
+/* Popover chi tiết Thời tiết ngay dưới Cụm Giữa */
+body.device-mobile .mob-weather-popover {
+    position: fixed;
+    top: max(48px, calc(env(safe-area-inset-top) + 44px));
+    left: 50%;
+    transform: translateX(-50%);
+    width: min(360px, 86vw);
+    z-index: 230 !important;
+    display: block;
+    padding: 10px 12px;
+    border-radius: 14px;
+    background: linear-gradient(180deg, rgba(16, 36, 62, 0.96), rgba(9, 21, 38, 0.98));
+    border: 1.3px solid rgba(226, 185, 96, 0.68);
+    box-shadow: inset 0 1px 0 rgba(255, 240, 200, 0.2), 0 12px 30px rgba(0, 0, 0, 0.58);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    color: #f8fafc;
+}
+body.device-mobile .mob-weather-popover.hidden {
+    display: none !important;
+}
+body.device-mobile .mob-weather-pop-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 6px;
+    color: #fde68a;
+    font-size: 14px;
+}
+body.device-mobile .mob-weather-pop-close {
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    border: 1px solid rgba(226, 185, 96, 0.5);
+    background: rgba(15, 37, 54, 0.9);
+    color: #fde68a;
+    font-size: 12px;
+    font-weight: 800;
+    cursor: pointer;
+}
+body.device-mobile .mob-weather-pop-body {
+    font-size: 13px;
+    line-height: 1.42;
+    color: #e2e8f0;
+}
+
+/* 3. Đồng bộ phong cách Hàng Hải Vàng Son cho Ngăn kéo Trái & Cụm nút Phải */
+body.device-mobile .mobile-left-tabs {
+    left: env(safe-area-inset-left) !important;
+}
+body.device-mobile .mob-left-tab-btn {
+    border-radius: 0 12px 12px 0;
+    border: 1.2px solid rgba(226, 185, 96, 0.55);
+    border-left: 3px solid #e2b960;
+    background: linear-gradient(180deg, rgba(16, 36, 62, 0.90), rgba(9, 21, 38, 0.94));
+    box-shadow: inset 0 1px 0 rgba(255, 240, 200, 0.16), 0 4px 12px rgba(0, 0, 0, 0.35);
+}
+body.device-mobile .mob-left-tab-btn.is-open {
+    border-right: 3px solid #fde047;
+    background: linear-gradient(180deg, #f2c96b 0%, #d49b35 100%);
+    color: #0b1c2c;
+    box-shadow: inset 0 1px 0 rgba(255, 250, 225, 0.45), 0 4px 14px rgba(217, 164, 65, 0.45);
+}
+body.device-mobile .mob-tool-btn {
+    border: 1.5px solid rgba(226, 185, 96, 0.65);
+    background: linear-gradient(180deg, rgba(18, 42, 70, 0.92), rgba(9, 22, 40, 0.96));
+    box-shadow: inset 0 1px 0 rgba(255, 240, 200, 0.2), 0 4px 12px rgba(0, 0, 0, 0.42);
+}
+body.device-mobile .mob-tool-btn.is-active {
+    border-color: #fbbf24;
+    background: linear-gradient(180deg, #f59e0b 0%, #c2410c 100%);
+    box-shadow: inset 0 1px 0 rgba(255, 245, 210, 0.35), 0 0 0 3px rgba(251, 191, 36, 0.38), 0 0 18px rgba(249, 115, 22, 0.78);
+}
+body.device-mobile .mob-thumb-trade {
+    border: 1.2px solid rgba(226, 185, 96, 0.65);
+    background: linear-gradient(180deg, rgba(20, 48, 78, 0.94), rgba(10, 24, 44, 0.96));
+    box-shadow: inset 0 1px 0 rgba(255, 240, 200, 0.2), 0 4px 12px rgba(0, 0, 0, 0.4);
+}
+body.device-mobile .mob-thumb-endturn {
+    border: 1.3px solid #fde68a;
+    background: linear-gradient(180deg, #f5b942 0%, #d97706 100%);
+    box-shadow: inset 0 1px 0 rgba(255, 251, 235, 0.45), 0 5px 14px rgba(217, 119, 6, 0.45);
+    color: #0b1c2c;
+}
+body.device-mobile .mobile-move-actions {
+    background: linear-gradient(180deg, rgba(16, 36, 62, 0.92), rgba(9, 21, 38, 0.96));
+    border: 1.3px solid rgba(226, 185, 96, 0.65);
+    box-shadow: inset 0 1px 0 rgba(255, 240, 200, 0.2), 0 8px 24px rgba(0, 0, 0, 0.5);
+}
+body.device-mobile.mobile-modal-open .mob-weather-popover {
+    opacity: 0 !important;
+    pointer-events: none !important;
+}
+
+/* =========================================================================
+   MOBILE WEB — PHẦN 1: DỌN SẠCH 100% MẢNH HUD PC LÒI RA & CHUẨN HÓA KÍCH THƯỚC
+   ========================================================================= */
+body.device-mobile #top-hud-bar,
+body.device-mobile #left-hud-panel,
+body.device-mobile #left-hud-panel #panel-roster,
+body.device-mobile #left-hud-panel #panel-log,
+body.device-mobile #right-hud-panel,
+body.device-mobile #right-hud-panel #panel-captain,
+body.device-mobile #bottom-live-ticker-wrap,
+body.device-mobile #hex-tooltip,
+body.device-mobile.tutorial-staged-hud #left-hud-panel,
+body.device-mobile.tutorial-staged-hud #left-hud-panel #panel-roster,
+body.device-mobile.tutorial-staged-hud #left-hud-panel #panel-log,
+body.device-mobile.tutorial-staged-hud #top-hud-bar,
+body.device-mobile.tutorial-staged-hud #right-hud-panel,
+body.device-mobile.tutorial-staged-hud #right-hud-panel #panel-captain {
+    display: none !important;
+    visibility: hidden !important;
+    opacity: 0 !important;
+    pointer-events: none !important;
+}
+
+body.device-mobile .mob-stat-pill.ap small {
+    font-size: 10.5px;
+    font-weight: 800;
+    opacity: 0.9;
+    margin-left: 1px;
+}
+body.device-mobile .mob-stat-pill.extras {
+    color: #fde68a;
+    font-size: 12.5px;
+}
+body.device-mobile .mob-stat-pill.extras.hidden {
+    display: none !important;
+}
+
+/* 3 nút ngăn kéo mép trái: rộng vừa đủ, không bao giờ cắt chữ thành Kho (0/... hay Bảng đ... */
+body.device-mobile .mob-left-tab-btn {
+    width: auto !important;
+    min-width: 100px !important;
+    max-width: 132px !important;
+    padding: 5px 10px !important;
+    font-size: 12.5px !important;
+    white-space: nowrap !important;
+    overflow: visible !important;
+    text-overflow: clip !important;
+}
+
+/* Phân khu rõ ràng bên trong 3 ngăn kéo trượt để Tutorial Spotlight soi từng mục */
+body.device-mobile .mob-drawer-section {
+    padding: 8px 9px;
+    border-radius: 10px;
+    background: rgba(15, 36, 58, 0.72);
+    border: 1px solid rgba(226, 185, 96, 0.28);
+    margin-bottom: 8px;
+}
+body.device-mobile .mob-drawer-sec-title {
+    font-size: 12px;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.4px;
+    color: #fde68a;
+    margin-bottom: 6px;
+}
+
+/* =========================================================================
+   MOBILE WEB — PHẦN 2: TUTORIAL SPOTLIGHT TƯƠNG TÁC & DỊCH KHUNG BÉ CÁT KHI MỞ NGĂN KÉO
+   ========================================================================= */
+/* Khi ngăn kéo trái đang mở trong Tutorial mobile -> đẩy khung thoại Bé Cát gọn sang nửa phải */
+body.device-mobile.tut-mobile-drawer-open #tut-dialogue-overlay {
+    left: max(calc(38vw + 14px), 270px) !important;
+    right: max(12px, env(safe-area-inset-right)) !important;
+    transition: left 0.2s ease, right 0.2s ease;
+}
+/* Hiệu ứng nháy nổi bật ô AP trên Top Bar mobile trong Chương 2 (6 -> 4 -> 6) */
+body.device-mobile .mob-stat-pill.ap.mob-ap-demo-pulse {
+    border-color: #fde047 !important;
+    background: rgba(234, 179, 8, 0.36) !important;
+    box-shadow: 0 0 0 2px rgba(250, 204, 21, 0.55), 0 0 14px rgba(250, 204, 21, 0.85) !important;
+    transform: scale(1.08);
+    transition: transform 0.16s ease, box-shadow 0.16s ease;
+}
+/* Đảm bảo lớp Spotlight không chặn thao tác chạm vào vùng đang được soi sáng */
+body.device-mobile #tut-dim-spotlight {
+    pointer-events: none !important;
+    z-index: 140 !important;
+}
+body.device-mobile.tut-mobile-drawer-open #tut-dim-spotlight {
+    z-index: 310 !important;
+}
+body.device-mobile.tut-mobile-drawer-open #tut-dialogue-overlay {
+    z-index: 320 !important;
+}
+
 </style>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
@@ -10735,36 +11242,47 @@ body.device-mobile #inmatch-chat-panel .chat-send-btn {
          ========================================================================= -->
     <header id="mobile-top-bar" class="mobile-top-bar hidden" aria-label="Thanh thông số di động">
         <div class="mob-top-left">
-            <span id="mob-top-turn" class="mob-turn-pill">🎯 Lượt bạn</span>
-            <span id="mob-top-clock" class="mob-clock-pill">⏱️ 00:00</span>
-            <span id="mob-top-ap" class="mob-stat-pill ap">⚡ 5</span>
-            <span id="mob-top-coins" class="mob-stat-pill coins">💰 5</span>
-            <span id="mob-top-vp" class="mob-stat-pill vp">🏆 0/15</span>
+            <span id="mob-top-turn" data-mobile-hud="turn-status" class="mob-turn-pill">🎯 Lượt bạn</span>
+            <span id="mob-top-clock" data-mobile-hud="turn-timer" class="mob-clock-pill">00:00</span>
+            <span id="mob-top-ap" data-mobile-hud="ap" class="mob-stat-pill ap">⚡ 5 <small>AP</small></span>
+            <span id="mob-top-coins" data-mobile-hud="gold" class="mob-stat-pill coins">💰 5</span>
+            <span id="mob-top-vp" data-mobile-hud="score" class="mob-stat-pill vp">🏆 0/15</span>
+            <span id="mob-top-extras" class="mob-stat-pill extras hidden"></span>
         </div>
 
-        <button type="button" id="mob-top-ticker" class="mob-top-ticker" title="Chạm để xem bản tin thời tiết đầy đủ" onclick="window.GAME && window.GAME.showMobileFullTickerInfo()">
-            ☀️ Nắng Biển Đông
+        <button type="button" id="mob-top-weather-capsule" data-mobile-hud="sea-clock-weather" class="mob-weather-capsule weather-sunny" title="Chạm để xem chi tiết thời tiết & pha tiếp theo" onclick="window.GAME && window.GAME.toggleMobileWeatherPopover(event)">
+            <span id="mob-sea-clock" class="mob-sea-clock">⏱️ 00:00 / 45:00</span>
+            <span class="mob-weather-divider" aria-hidden="true"></span>
+            <span id="mob-weather-badge" class="mob-weather-badge">☀️ Nắng Biển Đông</span>
         </button>
 
         <div class="mob-top-right">
-            <button type="button" class="mob-top-icon-btn" title="Cẩm nang 6 Vùng" onclick="window.GAME && window.GAME.openAtlasModal()">📖</button>
-            <button type="button" id="btn-mob-top-chat" class="mob-top-icon-btn" title="Chat Phòng" onclick="window.GAME && window.GAME.toggleInMatchChatBox(event)">
+            <button type="button" data-mobile-hud="handbook-btn" class="mob-top-icon-btn" title="Cẩm nang 6 Vùng" onclick="window.GAME && window.GAME.openAtlasModal()">📖</button>
+            <button type="button" id="btn-mob-top-chat" data-mobile-hud="chat-btn" class="mob-top-icon-btn" title="Chat Phòng" onclick="window.GAME && window.GAME.toggleInMatchChatBox(event)">
                 💬<span id="mob-chat-unread-dot" class="mob-unread-dot hidden"></span>
             </button>
-            <button type="button" class="mob-top-icon-btn" title="Cài đặt" onclick="window.GAME && window.GAME.openMobileQuickSettings()">⚙️</button>
-            <button type="button" id="btn-mob-top-fullscreen" class="mob-top-icon-btn hidden" title="Toàn màn hình" onclick="window.DeviceModeManager && window.DeviceModeManager.toggleFullscreen()">⛶</button>
+            <button type="button" data-mobile-hud="settings-btn" class="mob-top-icon-btn" title="Cài đặt" onclick="window.GAME && window.GAME.openMobileQuickSettings()">⚙️</button>
+            <button type="button" id="btn-mob-top-fullscreen" data-mobile-hud="fullscreen-btn" class="mob-top-icon-btn hidden" title="Toàn màn hình" onclick="window.DeviceModeManager && window.DeviceModeManager.toggleFullscreen()">⛶</button>
         </div>
     </header>
 
+    <div id="mob-weather-popover" class="mob-weather-popover hidden" role="dialog" aria-label="Chi tiết Thời tiết Biển Đông">
+        <div class="mob-weather-pop-head">
+            <strong id="mob-weather-pop-title">☀️ Nắng Biển Đông</strong>
+            <button type="button" class="mob-weather-pop-close" aria-label="Đóng" onclick="window.GAME && window.GAME.closeMobileWeatherPopover()">✕</button>
+        </div>
+        <div id="mob-weather-pop-body" class="mob-weather-pop-body"></div>
+    </div>
+
     <!-- CẠNH TRÁI: 3 NÚT THẺ NGĂN KÉO TRƯỢT (KHO, VẬN ĐƠN, BẢNG ĐIỂM) -->
     <nav id="mobile-left-tabs" class="mobile-left-tabs hidden" aria-label="Ngăn kéo thông tin">
-        <button type="button" id="mob-tab-cargo" class="mob-left-tab-btn" onclick="window.GAME && window.GAME.toggleMobileLeftDrawer('cargo')">
+        <button type="button" id="mob-tab-cargo" data-mobile-hud="cargo-tab" class="mob-left-tab-btn" onclick="window.GAME && window.GAME.toggleMobileLeftDrawer('cargo')">
             📦 Kho <span id="mob-tab-cargo-count">(0/12)</span>
         </button>
-        <button type="button" id="mob-tab-quests" class="mob-left-tab-btn" onclick="window.GAME && window.GAME.toggleMobileLeftDrawer('quests')">
+        <button type="button" id="mob-tab-quests" data-mobile-hud="quests-tab" class="mob-left-tab-btn" onclick="window.GAME && window.GAME.toggleMobileLeftDrawer('quests')">
             📜 Vận đơn
         </button>
-        <button type="button" id="mob-tab-ranks" class="mob-left-tab-btn" onclick="window.GAME && window.GAME.toggleMobileLeftDrawer('ranks')">
+        <button type="button" id="mob-tab-ranks" data-mobile-hud="rank-tab" class="mob-left-tab-btn" onclick="window.GAME && window.GAME.toggleMobileLeftDrawer('ranks')">
             👥 Bảng điểm
         </button>
     </nav>
@@ -10788,18 +11306,18 @@ body.device-mobile #inmatch-chat-panel .chat-send-btn {
     <!-- CẠNH PHẢI: NỬA TRÊN (3 NÚT TIỆN ÍCH 42x42) + NỬA DƯỚI (VÙNG NGÓN CÁI: TƯƠNG TÁC, GIAO THƯƠNG, XONG LƯỢT) -->
     <div id="mobile-quick-tools" class="mobile-quick-tools hidden" aria-label="Cụm điều khiển bên phải">
         <div class="mob-right-upper">
-            <button type="button" id="btn-mob-center-ship" class="mob-tool-btn" title="Về vị trí tàu của bạn" onclick="window.GAME && window.GAME.mobileCenterOnShip()">🎯</button>
-            <button type="button" id="btn-mob-storm-toggle" class="mob-tool-btn" title="Bật / Tắt 6 Vùng & Mỏ bão phong tỏa" onclick="window.GAME && window.GAME.mobileToggleStormOverlay()">🌪️</button>
-            <button type="button" id="btn-mob-compass-reset" class="mob-tool-btn" title="Đặt lại góc nhìn chuẩn Bắc–Nam" onclick="window.GAME && window.GAME.mobileResetCompass()">🧭</button>
+            <button type="button" id="btn-mob-center-ship" data-mobile-hud="center-ship-btn" class="mob-tool-btn" title="Về vị trí tàu của bạn" onclick="window.GAME && window.GAME.mobileCenterOnShip()">🎯</button>
+            <button type="button" id="btn-mob-storm-toggle" data-mobile-hud="storm-zones-btn" class="mob-tool-btn" title="Bật / Tắt 6 Vùng & Mỏ bão phong tỏa" onclick="window.GAME && window.GAME.mobileToggleStormOverlay()">🌪️</button>
+            <button type="button" id="btn-mob-compass-reset" data-mobile-hud="compass-btn" class="mob-tool-btn" title="Đặt lại góc nhìn chuẩn Bắc–Nam" onclick="window.GAME && window.GAME.mobileResetCompass()">🧭</button>
         </div>
         <div class="mob-right-lower">
-            <button type="button" id="btn-mob-context-action" class="mob-thumb-btn mob-thumb-context hidden" onclick="window.GAME && window.GAME.triggerContextualActionOnCurrentHex()">
+            <button type="button" id="btn-mob-context-action" data-mobile-hud="context-action-btn" class="mob-thumb-btn mob-thumb-context hidden" onclick="window.GAME && window.GAME.triggerContextualActionOnCurrentHex()">
                 ⚓ Hành động
             </button>
-            <button type="button" id="btn-mob-trade" class="mob-thumb-btn mob-thumb-trade" onclick="window.GAME && window.GAME.openMaritimeMarketModal()">
+            <button type="button" id="btn-mob-trade" data-mobile-hud="trade-btn" class="mob-thumb-btn mob-thumb-trade" onclick="window.GAME && window.GAME.openMaritimeMarketModal()">
                 🤝 Giao thương
             </button>
-            <button type="button" id="btn-mob-end-turn" class="mob-thumb-btn mob-thumb-endturn" onclick="window.GAME && window.GAME.mobileTriggerEndTurn()">
+            <button type="button" id="btn-mob-end-turn" data-mobile-hud="end-turn-btn" class="mob-thumb-btn mob-thumb-endturn" onclick="window.GAME && window.GAME.mobileTriggerEndTurn()">
                 ⏭️ Xong lượt
             </button>
         </div>
@@ -18413,7 +18931,9 @@ class World3D {
         }
         if (meta.isLocked) {
             lines.push({
-                text: "✅ Bấm lại ô này để đi • Chuột phải: Hủy",
+                text: this.isMobileDeviceMode()
+                    ? "Kéo Ghim né đá • Bấm ⛵ Đi"
+                    : "✅ Bấm lại ô này để đi • Chuột phải: Hủy",
                 color: "#86efac",
                 font: "900 23px 'Segoe UI', Roboto, sans-serif"
             });
@@ -21247,30 +21767,49 @@ window.World3D = World3D;
         return typeof document !== "undefined" && document.body && document.body.dataset.deviceMode === "mobile";
     }
 
-    function mapHudSelectorForMobile(selector) {
+    function resolveTutorialTarget(selector) {
         if (!selector || !isMobileTutorialMode()) return selector;
         const parts = String(selector).split(",").map(s => s.trim()).filter(Boolean);
         const mapped = parts.map((sel) => {
-            if (sel.includes("#panel-roster") || sel.includes("#left-hud-panel")) return "#mob-tab-ranks";
-            if (sel.includes("#hud-clock-weather")) return "#mob-top-ticker";
-            if (sel.includes("#btn-open-market")) return "#btn-mob-trade";
-            if (sel.includes("#btn-open-quests")) return "#mob-tab-quests";
-            if (sel.includes("#btn-open-atlas")) return "#mobile-top-bar .mob-top-icon-btn";
-            if (sel.includes("#btn-map-label-mode")) return "#btn-mob-storm-toggle";
-            if (sel.includes("#btn-context-action")) return "#btn-mob-context-action";
-            if (sel.includes("#btn-end-turn")) return "#btn-mob-end-turn";
-            if (sel.includes("#btn-reset-cam")) return "#btn-mob-center-ship";
-            if (sel.includes("ap-pill") || sel.includes("#stat-ap")) return "#mob-top-ap";
-            if (sel.includes("gold-pill") || sel.includes("#stat-coins")) return "#mob-top-coins";
-            if (sel.includes("emerald-pill") || sel.includes("#stat-relics")) return "#mob-top-vp";
-            if (sel.includes("cargo-pill") || sel.includes("#stat-cargo") || sel.includes("horiz-inventory-group")) return "#mob-tab-cargo";
+            if (sel.includes("data-mobile-hud")) return sel;
+            if (sel.includes("#panel-roster") || sel.includes("#left-hud-panel")) return '[data-mobile-hud="rank-tab"]';
+            if (sel.includes("#hud-clock-weather")) return '[data-mobile-hud="sea-clock-weather"]';
+            if (sel.includes("#btn-open-market")) return '[data-mobile-hud="trade-btn"]';
+            if (sel.includes("#btn-open-quests")) return '[data-mobile-hud="quests-tab"]';
+            if (sel.includes("#btn-open-atlas")) return '[data-mobile-hud="handbook-btn"]';
+            if (sel.includes("#btn-map-label-mode")) return '[data-mobile-hud="storm-zones-btn"]';
+            if (sel.includes("#btn-context-action")) return '[data-mobile-hud="context-action-btn"]';
+            if (sel.includes("#btn-end-turn")) return '[data-mobile-hud="end-turn-btn"]';
+            if (sel.includes("#btn-reset-cam")) return '[data-mobile-hud="center-ship-btn"]';
+            if (sel.includes("ap-pill") || sel.includes("#stat-ap")) return '[data-mobile-hud="ap"]';
+            if (sel.includes("rose-pill") || sel.includes("#btn-repair-ship")) return '[data-mobile-hud="cargo-capacity"]';
+            if (sel.includes("gold-pill") || sel.includes("#stat-coins")) return '[data-mobile-hud="gold"]';
+            if (sel.includes("emerald-pill") || sel.includes("#stat-relics")) return '[data-mobile-hud="score"]';
+            if (sel.includes("cargo-pill") || sel.includes("#stat-cargo") || sel.includes("horiz-inventory-group")) return '[data-mobile-hud="cargo-tab"]';
             return sel;
         });
         return Array.from(new Set(mapped)).join(", ");
     }
 
-    function resolveTutorialLineForDevice(rawHtml) {
-        const pcHtml = String(rawHtml || "");
+    function mapHudSelectorForMobile(selector) {
+        return resolveTutorialTarget(selector);
+    }
+
+    function resolveTutorialLineForDevice(rawItem) {
+        if (rawItem && typeof rawItem === "object") {
+            const pcHtml = String(rawItem.text || rawItem.html || "");
+            const mobHtml = String(rawItem.mobileText || pcHtml);
+            if (!isMobileTutorialMode()) {
+                return { displayHtml: pcHtml, voiceKey: pcHtml, isTranslated: false };
+            }
+            const silentIfNoAudio = Boolean(rawItem.silentMobileNew);
+            return {
+                displayHtml: mobHtml,
+                voiceKey: silentIfNoAudio ? null : mobHtml,
+                isTranslated: mobHtml !== pcHtml
+            };
+        }
+        const pcHtml = String(rawItem || "");
         if (!isMobileTutorialMode()) {
             return { displayHtml: pcHtml, voiceKey: pcHtml, isTranslated: false };
         }
@@ -21335,20 +21874,28 @@ window.World3D = World3D;
         const overlayEl = document.getElementById("tut-dialogue-overlay");
         if (!dimEl || !ringEl) return;
 
-        const effectiveSelector = mapHudSelectorForMobile(hudFocusSelector);
+        const effectiveSelector = resolveTutorialTarget(hudFocusSelector);
         let nodes = [];
         try { nodes = Array.from(document.querySelectorAll(effectiveSelector)); } catch (e) { nodes = []; }
         let minL = Infinity, minT = Infinity, maxR = -Infinity, maxB = -Infinity;
         nodes.forEach(el => {
             if (!el || typeof el.getBoundingClientRect !== "function") return;
+            if (typeof window !== "undefined" && typeof window.getComputedStyle === "function") {
+                const cs = window.getComputedStyle(el);
+                if (cs && (cs.display === "none" || cs.visibility === "hidden" || cs.opacity === "0")) return;
+            }
             const r = el.getBoundingClientRect();
-            if (r.width <= 0 && r.height <= 0) return;
+            if (r.width <= 1 || r.height <= 1) return;
             if (r.left < minL) minL = r.left;
             if (r.top < minT) minT = r.top;
             if (r.right > maxR) maxR = r.right;
             if (r.bottom > maxB) maxB = r.bottom;
         });
-        if (!isFinite(minL) || !isFinite(minT) || maxR <= minL || maxB <= minT) return;
+        if (!isFinite(minL) || !isFinite(minT) || maxR <= minL || maxB <= minT) {
+            dimEl.classList.add("hidden");
+            return;
+        }
+        dimEl.classList.remove("hidden", "is-fading");
         const rect = { left: minL, top: minT, right: maxR, bottom: maxB, width: maxR - minL, height: maxB - minT };
 
         // Nếu phần tử đích nằm trong khung cuộn .modal-card và đang bị cuộn khuất -> tự ẩn vòng sáng, hiện lại khi cuộn thấy
@@ -22940,6 +23487,12 @@ class GoldenJourneyGame {
         }
         const topHud = document.getElementById("top-hud-bar");
         if (topHud) topHud.classList.add("hidden-hud");
+        if (typeof document !== "undefined" && document.body && document.body.classList) {
+            document.body.classList.remove("mobile-modal-open");
+            document.body.classList.remove("tut-mobile-drawer-open");
+        }
+        this._tutWaitingDrawerTab = null;
+        this.tutorialDrawerLocked = false;
         this.syncMobileControlsVisibility();
         this.hideMobileInfoCard();
         const leftHud = document.getElementById("left-hud-panel");
@@ -24070,7 +24623,10 @@ class GoldenJourneyGame {
         if (typeof document !== "undefined" && document.body && document.body.classList) {
             const isTut = Boolean(this.state && this.state.isTutorial);
             document.body.classList.toggle("tut-modal-active", isTut);
+            document.body.classList.add("mobile-modal-open");
         }
+        if (typeof this.closeMobileLeftDrawer === "function") this.closeMobileLeftDrawer();
+        if (typeof this.hideMobileInfoCard === "function") this.hideMobileInfoCard();
             overlay.classList.remove("in-match-overlay");
         }
         document.getElementById("top-hud-bar").classList.add("hidden-hud");
@@ -24099,7 +24655,10 @@ class GoldenJourneyGame {
         if (typeof document !== "undefined" && document.body && document.body.classList) {
             const isTut = Boolean(this.state && this.state.isTutorial);
             document.body.classList.toggle("tut-modal-active", isTut);
+            document.body.classList.add("mobile-modal-open");
         }
+        if (typeof this.closeMobileLeftDrawer === "function") this.closeMobileLeftDrawer();
+        if (typeof this.hideMobileInfoCard === "function") this.hideMobileInfoCard();
             overlay.classList.add("in-match-overlay");
         }
         this.renderWaitingScreen();
@@ -26529,15 +27088,21 @@ class GoldenJourneyGame {
                         if (!this.state || !this.state.isTutorial || this.state.tutorialSubStep !== "2A_AP") return;
                         p.ap = 4;
                         this.updateUI();
+                        const mobAp = (typeof document !== "undefined") ? document.querySelector('[data-mobile-hud="ap"]') : null;
+                        if (mobAp && mobAp.classList) mobAp.classList.add("mob-ap-demo-pulse");
                     }, 480));
                     apDemoTimers.push(setTimeout(() => {
                         if (!this.state || !this.state.isTutorial || this.state.tutorialSubStep !== "2A_AP") return;
                         p.ap = 6;
                         this.updateUI();
+                        const mobAp = (typeof document !== "undefined") ? document.querySelector('[data-mobile-hud="ap"]') : null;
+                        if (mobAp && mobAp.classList) mobAp.classList.remove("mob-ap-demo-pulse");
                     }, 1250));
                 },
                 onLeave: () => {
                     clearApDemoTimers();
+                    const mobAp = (typeof document !== "undefined") ? document.querySelector('[data-mobile-hud="ap"]') : null;
+                    if (mobAp && mobAp.classList) mobAp.classList.remove("mob-ap-demo-pulse");
                     const p = this.getActivePlayer();
                     if (p) {
                         p.ap = 6;
@@ -26561,12 +27126,18 @@ class GoldenJourneyGame {
                         p.hp = 4;
                         this.updateUI();
                     }
+                    if (this.isMobileDeviceMode()) {
+                        this.openMobileLeftDrawerForTutorial("cargo");
+                    }
                 },
                 onLeave: () => {
                     const p = this.getActivePlayer();
                     if (p) {
                         p.hp = p.maxHp || 5;
                         this.updateUI();
+                    }
+                    if (this.isMobileDeviceMode()) {
+                        this.releaseMobileTutorialDrawer();
                     }
                 }
             },
@@ -26620,6 +27191,28 @@ class GoldenJourneyGame {
                 }
                 this.state.tutorialSubStep = s.id || "2A";
                 if (typeof s.onEnter === "function") s.onEnter();
+
+                // Mobile Web Phần 2: Luồng tương tác 2 nhịp riêng cho Kho Hàng (2A_CARGO)
+                if (this.isMobileDeviceMode() && s.id === "2A_CARGO") {
+                    this.runMobileDrawerTwoBeatStep({
+                        chTitle,
+                        tabKey: "cargo",
+                        tabHud: "cargo-tab",
+                        drawerHud: "cargo-drawer",
+                        tabLabel: "📦 Chạm mở Kho Hàng",
+                        drawerLabel: "📦 Kho 12→16 Ô • Lúa / Gỗ / Sắt • Chìa Khóa",
+                        beat1Purpose: "📦 CHỈ SỐ 4/5 — MỞ NGĂN KÉO KHO HÀNG",
+                        beat1MobileText: "Trên điện thoại, Kho Hàng được thu gọn ở cạnh trái. Hãy chạm vào nút <strong>📦 Kho</strong> đang phát sáng để mở ra xem Lúa, Gỗ, Sắt nhé!",
+                        beat2Purpose: s.purpose,
+                        beat2Lines: s.lines,
+                        onDone: () => {
+                            if (typeof s.onLeave === "function") s.onLeave();
+                            runSlide(idx + 1);
+                        }
+                    });
+                    return;
+                }
+
                 ui.focusHudRegion(s.selector, s.shape, s.label);
                 ui.showDialogue(chTitle, s.purpose, s.lines, () => {
                     if (typeof s.onLeave === "function") s.onLeave();
@@ -26643,13 +27236,31 @@ class GoldenJourneyGame {
 
         setTimeout(() => {
             if (!this.state || !this.state.isTutorial || this.state.tutorialStep !== 2) return;
+            const chTitle = "Chương 2/6: Giải Mã Bảng Điều Khiển (HUD)";
+            const rankLines = [
+                "Góc trên bên trái là <strong>Bảng Xếp Hạng (Rank)</strong> theo thời gian thực. Bạn có thể liếc nhanh xem ai đang dẫn đầu số <strong>⭐</strong>, tàu đối thủ còn bao nhiêu <strong>HP / Xu</strong> và họ đang đóng quân ở vùng kinh tế nào để lên chiến thuật chặn hoặc giao dịch!"
+            ];
+            if (this.isMobileDeviceMode()) {
+                this.runMobileDrawerTwoBeatStep({
+                    chTitle,
+                    tabKey: "ranks",
+                    tabHud: "rank-tab",
+                    drawerHud: "rank-drawer",
+                    tabLabel: "👥 Chạm mở Bảng Điểm",
+                    drawerLabel: "🏆 Bảng Xếp Hạng (15⭐ Thắng)",
+                    beat1Purpose: "👥 BƯỚC 2B — MỞ BẢNG XẾP HẠNG",
+                    beat1MobileText: "Trên điện thoại, Bảng Xếp Hạng nằm ở nút <strong>👥 Bảng điểm</strong> bên cạnh trái. Hãy chạm vào nút đang phát sáng để mở xem thứ hạng các Thuyền Trưởng nhé!",
+                    beat2Purpose: "🏆 BƯỚC 2B — BẢNG XẾP HẠNG THỜI GIAN THỰC",
+                    beat2Lines: rankLines,
+                    onDone: () => this.startTutorialChapter2C()
+                });
+                return;
+            }
             ui.focusHudRegion("#panel-roster", "rounded", "🏆 Bảng Xếp Hạng (15⭐ Thắng)");
             ui.showDialogue(
-                "Chương 2/6: Giải Mã Bảng Điều Khiển (HUD)",
+                chTitle,
                 "🏆 BƯỚC 2B — BẢNG XẾP HẠNG THỜI GIAN THỰC",
-                [
-                    "Góc trên bên trái là <strong>Bảng Xếp Hạng (Rank)</strong> theo thời gian thực. Bạn có thể liếc nhanh xem ai đang dẫn đầu số <strong>⭐</strong>, tàu đối thủ còn bao nhiêu <strong>HP / Xu</strong> và họ đang đóng quân ở vùng kinh tế nào để lên chiến thuật chặn hoặc giao dịch!"
-                ],
+                rankLines,
                 () => this.startTutorialChapter2C()
             );
         }, 180);
@@ -26667,6 +27278,36 @@ class GoldenJourneyGame {
         this.updateUI();
 
         const chTitle = "Chương 2/6: Giải Mã Bảng Điều Khiển (HUD)";
+        const showToolsAndFinish = () => {
+            if (!this.state || !this.state.isTutorial || this.state.tutorialStep !== 2) return;
+            const toolsSel = this.isMobileDeviceMode()
+                ? '[data-mobile-hud="trade-btn"], [data-mobile-hud="handbook-btn"], [data-mobile-hud="storm-zones-btn"]'
+                : "#btn-open-market, #btn-open-quests, #btn-open-atlas";
+            const toolsLabel = this.isMobileDeviceMode()
+                ? "🤝 Giao thương • 📖 Cẩm Nang • 🌪️ Vùng bão"
+                : "⚖️ Chợ • 📋 Nhiệm Vụ • 🗺️ Cẩm Nang";
+            ui.focusHudRegion(toolsSel, "rounded", toolsLabel);
+            ui.showDialogue(
+                chTitle,
+                "🧰 CÁC CÔNG CỤ CHIẾN THUẬT",
+                [
+                    "<strong>Chợ</strong> dùng để trao đổi hàng giữa người chơi (<strong>0% thuế</strong>); <strong>Nhiệm Vụ</strong> để xem Đơn Mật đang nhận; <strong>Cẩm Nang</strong> là cuốn Atlat Địa lý 6 vùng để bạn tra cứu khi gặp câu khó; còn <strong>Vùng &amp; Bão (phím L)</strong> giúp soi nhanh ranh giới 6 vùng và 6 mỏ đang bị bão phong tỏa!"
+                ],
+                () => {
+                    if (!this.state || !this.state.isTutorial || this.state.tutorialStep !== 2) return;
+                    ui.clearHudFocus();
+                    ui.showDialogue(
+                        "Chương 2/6: Hoàn Thành!",
+                        "✅ ĐÃ NẮM TRỌN BẢNG ĐIỀU KHIỂN (HUD)",
+                        [
+                            "Xong phần giao diện rồi! Giờ bạn đã hiểu mọi con số trên màn hình. Hãy bước sang <strong>Chương 3</strong> để tìm hiểu <strong>Tài Nguyên là gì</strong> và tự tay khai thác mỏ đầu tiên!"
+                        ],
+                        () => this.runTutorialStep(3)
+                    );
+                }
+            );
+        };
+
         setTimeout(() => {
             if (!this.state || !this.state.isTutorial || this.state.tutorialStep !== 2) return;
             ui.focusHudRegion("#hud-clock-weather", "rounded", "⏱️ Thời gian • ☀️ Thời Tiết • ⏳ Reset");
@@ -26680,26 +27321,26 @@ class GoldenJourneyGame {
                 ],
                 () => {
                     if (!this.state || !this.state.isTutorial || this.state.tutorialStep !== 2) return;
-                    ui.focusHudRegion("#btn-open-market, #btn-open-quests, #btn-open-atlas", "rounded", "⚖️ Chợ • 📋 Nhiệm Vụ • 🗺️ Cẩm Nang");
-                    ui.showDialogue(
-                        chTitle,
-                        "🧰 CÁC CÔNG CỤ CHIẾN THUẬT GÓC TRÊN PHẢI",
-                        [
-                            "<strong>Chợ</strong> dùng để trao đổi hàng giữa người chơi (<strong>0% thuế</strong>); <strong>Nhiệm Vụ</strong> để xem Đơn Mật đang nhận; <strong>Cẩm Nang</strong> là cuốn Atlat Địa lý 6 vùng để bạn tra cứu khi gặp câu khó; còn <strong>Vùng &amp; Bão (phím L)</strong> giúp soi nhanh ranh giới 6 vùng và 6 mỏ đang bị bão phong tỏa!"
-                        ],
-                        () => {
-                            if (!this.state || !this.state.isTutorial || this.state.tutorialStep !== 2) return;
-                            ui.clearHudFocus();
-                            ui.showDialogue(
-                                "Chương 2/6: Hoàn Thành!",
-                                "✅ ĐÃ NẮM TRỌN BẢNG ĐIỀU KHIỂN (HUD)",
-                                [
-                                    "Xong phần giao diện rồi! Giờ bạn đã hiểu mọi con số trên màn hình. Hãy bước sang <strong>Chương 3</strong> để tìm hiểu <strong>Tài Nguyên là gì</strong> và tự tay khai thác mỏ đầu tiên!"
-                                ],
-                                () => this.runTutorialStep(3)
-                            );
-                        }
-                    );
+                    if (this.isMobileDeviceMode()) {
+                        this.runMobileDrawerTwoBeatStep({
+                            chTitle,
+                            tabKey: "quests",
+                            tabHud: "quests-tab",
+                            drawerHud: "quests-drawer",
+                            tabLabel: "📜 Chạm mở Vận Đơn",
+                            drawerLabel: "📜 Đơn Hàng Mật & Nhiệm Vụ",
+                            beat1Purpose: "📜 BƯỚC 2C — MỞ NGĂN KÉO VẬN ĐƠN",
+                            beat1MobileText: "Trên điện thoại, các Đơn Hàng Mật và Nhiệm Vụ nằm ở nút <strong>📜 Vận đơn</strong> bên cạnh trái. Hãy chạm vào nút đang phát sáng để mở xem nhé!",
+                            beat2Purpose: "📜 VẬN ĐƠN & PHẦN THƯỞNG ĐIỂM / XU",
+                            beat2Lines: [{
+                                text: "Trong ngăn kéo Vận đơn hiển thị toàn bộ Đơn Hàng Mật và đơn cảng đang mở cùng phần thưởng Sao và Xu.",
+                                mobileText: "Đây là ngăn kéo <strong>Vận đơn</strong> hiển thị Đơn Hàng Mật cùng các đơn cảng đang mở và phần thưởng <strong>⭐ Điểm / 💰 Xu</strong> — bạn có thể bấm mở nhanh bất cứ lúc nào!"
+                            }],
+                            onDone: showToolsAndFinish
+                        });
+                        return;
+                    }
+                    showToolsAndFinish();
                 }
             );
         }, 180);
@@ -35989,7 +36630,10 @@ class GoldenJourneyGame {
         if (typeof document !== "undefined" && document.body && document.body.classList) {
             const isTut = Boolean(this.state && this.state.isTutorial);
             document.body.classList.toggle("tut-modal-active", isTut);
+            document.body.classList.add("mobile-modal-open");
         }
+        if (typeof this.closeMobileLeftDrawer === "function") this.closeMobileLeftDrawer();
+        if (typeof this.hideMobileInfoCard === "function") this.hideMobileInfoCard();
     }
 
     closeAtlasLightbox() {
@@ -36897,7 +37541,10 @@ class GoldenJourneyGame {
         if (typeof document !== "undefined" && document.body && document.body.classList) {
             const isTut = Boolean(this.state && this.state.isTutorial);
             document.body.classList.toggle("tut-modal-active", isTut);
+            document.body.classList.add("mobile-modal-open");
         }
+        if (typeof this.closeMobileLeftDrawer === "function") this.closeMobileLeftDrawer();
+        if (typeof this.hideMobileInfoCard === "function") this.hideMobileInfoCard();
 
         // Auto-toggle 2-column #quiz-side-chat ONLY when showing an active Quiz modal
         const htmlStr = String(innerHTML || "");
@@ -37106,6 +37753,7 @@ class GoldenJourneyGame {
         if (tutOverlayEl) tutOverlayEl.classList.remove("tut-port-compact");
         if (typeof document !== "undefined" && document.body && document.body.classList) {
             document.body.classList.remove("tut-modal-active");
+            document.body.classList.remove("mobile-modal-open");
         }
         const quizChatEl = document.getElementById("quiz-side-chat");
         if (quizChatEl) quizChatEl.classList.add("hidden");
@@ -37202,6 +37850,7 @@ class GoldenJourneyGame {
         if (tutOverlayEl) tutOverlayEl.classList.remove("tut-port-compact");
         if (typeof document !== "undefined" && document.body && document.body.classList) {
             document.body.classList.remove("tut-modal-active");
+            document.body.classList.remove("mobile-modal-open");
         }
         const quizChatEl = document.getElementById("quiz-side-chat");
         if (quizChatEl) quizChatEl.classList.add("hidden");
@@ -37938,6 +38587,7 @@ class GoldenJourneyGame {
 
         if (!showHud) {
             this.closeMobileLeftDrawer();
+            this.closeMobileWeatherPopover();
             const bar = document.getElementById("mobile-move-confirm-bar");
             if (bar && bar.classList) bar.classList.add("hidden");
             if (!isMob) this.hideMobileInfoCard();
@@ -37962,23 +38612,55 @@ class GoldenJourneyGame {
         }
         const clockEl = document.getElementById("mob-top-clock");
         const pcClock = document.getElementById("hud-clock-time");
-        if (clockEl && pcClock) {
-            clockEl.textContent = (pcClock.textContent || "⏱️ 00:00").replace("🕒", "⏱️");
+        const clockRaw = (pcClock && pcClock.textContent ? pcClock.textContent : "00:00").replace(/[^\d:]/g, "") || "00:00";
+        if (clockEl) {
+            clockEl.textContent = clockRaw;
         }
         const apEl = document.getElementById("mob-top-ap");
-        if (apEl) apEl.textContent = `⚡ ${localP.ap || 0}`;
+        if (apEl) apEl.innerHTML = `⚡ ${localP.ap || 0} <small>AP</small>`;
         const coinsEl = document.getElementById("mob-top-coins");
         if (coinsEl) coinsEl.textContent = `💰 ${localP.coins || 0}`;
         const vpEl = document.getElementById("mob-top-vp");
         if (vpEl) vpEl.textContent = `🏆 ${this.getPlayerProsperity(localP)}/15`;
 
-        const tickerEl = document.getElementById("mob-top-ticker");
-        const pcTicker = document.getElementById("live-ticker-track");
-        const pcWeather = document.getElementById("hud-weather-phase");
-        if (tickerEl) {
-            const fullTxt = (pcTicker && pcTicker.textContent ? pcTicker.textContent.trim() : "")
-                || (pcWeather && pcWeather.textContent ? pcWeather.textContent.trim() : "☀️ Nắng Biển Đông");
-            tickerEl.textContent = fullTxt;
+        const extrasEl = document.getElementById("mob-top-extras");
+        if (extrasEl) {
+            const keys = localP.keys || {};
+            const totalKeys = (keys[1] || 0) + (keys[2] || 0) + (keys[3] || 0);
+            const parts = [];
+            if (totalKeys > 0) parts.push(`🔑${totalKeys}`);
+            if (localP.hasSerpentCoin) parts.push("🛡️");
+            extrasEl.textContent = parts.join(" ");
+            if (extrasEl.classList) extrasEl.classList.toggle("hidden", parts.length === 0);
+        }
+
+        // Cụm Giữa: Thẻ 2 ngăn Giờ biển (01:04 / 45:00) | Badge Thời tiết đầy đủ không cắt chữ
+        const seaClockEl = document.getElementById("mob-sea-clock");
+        if (seaClockEl) {
+            seaClockEl.textContent = `⏱️ ${clockRaw} / 45:00`;
+        }
+        const weatherCapsule = document.getElementById("mob-top-weather-capsule");
+        const weatherBadgeEl = document.getElementById("mob-weather-badge");
+        const phaseKey = this.currentWeatherPhase || "sunny";
+        const weatherMap = {
+            sunny: { label: "☀️ Nắng Biển Đông", cls: "weather-sunny", desc: "Biển êm, tầm nhìn sáng rõ • Tốc độ di chuyển chuẩn 1 AP = 2 ô (tối đa 6 ô)." },
+            tropical_rain: { label: "🌧️ Mưa Nhiệt Đới", cls: "weather-rain", desc: "Mưa rào nhiệt đới trên Biển Đông • Di chuyển bình thường, theo dõi gió chuyển mùa." },
+            thunderstorm: { label: "⛈️ Giông Bão", cls: "weather-storm", desc: "6 mỏ tài nguyên bị phong tỏa ngẫu nhiên (1 mỏ/vùng) • Chạm nút 🌪️ bên phải để soi 6 mỏ bị phong tỏa!" },
+            sunset: { label: "🌅 Hoàng Hôn", cls: "weather-sunny", desc: "Chiều tà vàng rực trên Biển Đông • Thuận lợi tăng tốc trả Đơn Mật & chinh phục Di Tích." },
+            night: { label: "🌌 Đêm Sao", cls: "weather-night", desc: "Hải trình đêm yên tĩnh • Đèn hải đăng và vòng sáng mỏ hiện rõ trên mặt biển." },
+            super_typhoon_yagi: { label: "🌪️ Siêu Bão", cls: "weather-typhoon", desc: "BÁO ĐỘNG ĐỎ: 1 AP chỉ đi được 1 ô • Đi hết 4 AP xuất hiện Câu Hỏi Bão (Đúng +1💰 / Sai mất HP lũy tiến)!" }
+        };
+        const wInfo = weatherMap[phaseKey] || weatherMap.sunny;
+        if (weatherBadgeEl) {
+            weatherBadgeEl.textContent = wInfo.label;
+        }
+        if (weatherCapsule && weatherCapsule.classList) {
+            weatherCapsule.classList.remove("weather-sunny", "weather-rain", "weather-storm", "weather-night", "weather-typhoon");
+            weatherCapsule.classList.add(wInfo.cls);
+        }
+        const popEl = document.getElementById("mob-weather-popover");
+        if (popEl && popEl.classList && !popEl.classList.contains("hidden")) {
+            this.renderMobileWeatherPopoverContent(wInfo);
         }
 
         // Chấm đỏ Chat nếu có tin mới chưa đọc
@@ -38019,29 +38701,145 @@ class GoldenJourneyGame {
         }
     }
 
-    showMobileFullTickerInfo() {
+    renderMobileWeatherPopoverContent(wInfo) {
+        if (typeof document === "undefined") return;
+        const titleEl = document.getElementById("mob-weather-pop-title");
+        const bodyEl = document.getElementById("mob-weather-pop-body");
+        if (!titleEl || !bodyEl) return;
+        const pcReset = document.getElementById("hud-port-reset-mini");
+        const resetStr = pcReset && pcReset.textContent ? pcReset.textContent.trim() : "⚓ 08:30";
         const pcTicker = document.getElementById("live-ticker-track");
-        const pcWeather = document.getElementById("hud-weather-phase");
-        const txt = (pcTicker && pcTicker.textContent && pcTicker.textContent.trim())
-            || (pcWeather && pcWeather.textContent && pcWeather.textContent.trim())
-            || "☀️ Thời tiết Biển Đông đang thuận lợi cho hải trình.";
-        this.showMobileInfoCard("📢 Bản Tin & Thời Tiết Biển Đông", txt);
+        const nextMatch = pcTicker && pcTicker.textContent ? pcTicker.textContent.match(/Sắp chuyển sang:[^•]+/i) : null;
+        const nextPhaseTxt = nextMatch ? nextMatch[0].trim() : "Chu kỳ thời tiết Biển Đông tự động luân phiên";
+        titleEl.textContent = wInfo.label;
+        bodyEl.innerHTML = `
+            <div style="margin-bottom:6px">${wInfo.desc}</div>
+            <div style="font-size:12.5px; color:#bae6fd; border-top:1px solid rgba(226,185,96,0.28); padding-top:6px; display:flex; justify-content:space-between; gap:8px; flex-wrap:wrap">
+                <span>⏳ ${nextPhaseTxt}</span>
+                <span>🔄 Reset Cảng: <strong>${resetStr}</strong></span>
+            </div>
+        `;
+    }
+
+    toggleMobileWeatherPopover(ev) {
+        if (ev && typeof ev.stopPropagation === "function") ev.stopPropagation();
+        if (typeof document === "undefined") return;
+        window.SFX && window.SFX.playClick && window.SFX.playClick();
+        const popEl = document.getElementById("mob-weather-popover");
+        if (!popEl || !popEl.classList) return;
+        const willOpen = popEl.classList.contains("hidden");
+        if (!willOpen) {
+            this.closeMobileWeatherPopover();
+            return;
+        }
+        this.closeMobileLeftDrawer();
+        popEl.classList.remove("hidden");
+        this.updateMobileTopBarAndDrawers();
+    }
+
+    closeMobileWeatherPopover() {
+        if (typeof document === "undefined") return;
+        const popEl = document.getElementById("mob-weather-popover");
+        if (popEl && popEl.classList) popEl.classList.add("hidden");
+    }
+
+    showMobileFullTickerInfo() {
+        this.toggleMobileWeatherPopover();
+    }
+
+    openMobileLeftDrawerForTutorial(tabKey) {
+        if (typeof document === "undefined") return;
+        this.tutorialDrawerLocked = true;
+        this.activeMobileLeftDrawer = tabKey;
+        const drawer = document.getElementById("mobile-left-drawer");
+        if (drawer) {
+            const drawerHudMap = { cargo: "cargo-drawer", quests: "quests-drawer", ranks: "rank-drawer" };
+            if (typeof drawer.setAttribute === "function") {
+                drawer.setAttribute("data-mobile-hud", drawerHudMap[tabKey] || "cargo-drawer");
+            }
+            if (drawer.classList) drawer.classList.remove("hidden");
+        }
+        ["cargo", "quests", "ranks"].forEach((k) => {
+            const btn = document.getElementById(`mob-tab-${k}`);
+            if (btn && btn.classList) btn.classList.toggle("is-open", k === tabKey);
+        });
+        if (document.body && document.body.classList) {
+            document.body.classList.add("tut-mobile-drawer-open");
+        }
+        this.renderMobileLeftDrawer(tabKey);
+    }
+
+    releaseMobileTutorialDrawer() {
+        this._tutWaitingDrawerTab = null;
+        this.tutorialDrawerLocked = false;
+        this.closeMobileLeftDrawer();
+        if (typeof document !== "undefined" && document.body && document.body.classList) {
+            document.body.classList.remove("tut-mobile-drawer-open");
+        }
+    }
+
+    runMobileDrawerTwoBeatStep(cfg) {
+        const ui = (typeof window !== "undefined") ? window.TutorialUI : null;
+        if (!ui) return;
+        this.releaseMobileTutorialDrawer();
+        let advanced = false;
+
+        const enterBeat2 = () => {
+            if (advanced) return;
+            advanced = true;
+            this._tutWaitingDrawerTab = null;
+            this.openMobileLeftDrawerForTutorial(cfg.tabKey);
+            setTimeout(() => {
+                if (!this.state || !this.state.isTutorial) return;
+                ui.focusHudRegion(`[data-mobile-hud="${cfg.drawerHud}"]`, "rounded", cfg.drawerLabel || "");
+                ui.showDialogue(cfg.chTitle, cfg.beat2Purpose, cfg.beat2Lines, () => {
+                    this.releaseMobileTutorialDrawer();
+                    if (typeof cfg.onDone === "function") cfg.onDone();
+                });
+            }, 90);
+        };
+
+        // Nhịp 1: Soi nút ngăn kéo cạnh trái — người chơi bấm trực tiếp nút hoặc bấm Tiếp tục đều mở sang Nhịp 2!
+        this._tutWaitingDrawerTab = { tabKey: cfg.tabKey, advanceToBeat2: enterBeat2 };
+        ui.focusHudRegion(`[data-mobile-hud="${cfg.tabHud}"]`, "rounded", cfg.tabLabel || "");
+        ui.showDialogue(
+            cfg.chTitle,
+            cfg.beat1Purpose,
+            [{ text: cfg.beat1MobileText, mobileText: cfg.beat1MobileText }],
+            enterBeat2
+        );
     }
 
     toggleMobileLeftDrawer(tabKey) {
         if (typeof document === "undefined") return;
         window.SFX && window.SFX.playClick && window.SFX.playClick();
+        if (this._tutWaitingDrawerTab && this._tutWaitingDrawerTab.tabKey === tabKey) {
+            const fn = this._tutWaitingDrawerTab.advanceToBeat2;
+            this._tutWaitingDrawerTab = null;
+            if (typeof fn === "function") fn();
+            return;
+        }
         if (this.activeMobileLeftDrawer === tabKey) {
+            if (this.tutorialDrawerLocked) return;
             this.closeMobileLeftDrawer();
             return;
         }
         this.activeMobileLeftDrawer = tabKey;
         const drawer = document.getElementById("mobile-left-drawer");
-        if (drawer && drawer.classList) drawer.classList.remove("hidden");
+        if (drawer) {
+            const drawerHudMap = { cargo: "cargo-drawer", quests: "quests-drawer", ranks: "rank-drawer" };
+            if (typeof drawer.setAttribute === "function") {
+                drawer.setAttribute("data-mobile-hud", drawerHudMap[tabKey] || "cargo-drawer");
+            }
+            if (drawer.classList) drawer.classList.remove("hidden");
+        }
         ["cargo", "quests", "ranks"].forEach((k) => {
             const btn = document.getElementById(`mob-tab-${k}`);
             if (btn && btn.classList) btn.classList.toggle("is-open", k === tabKey);
         });
+        if (this.state && this.state.isTutorial && document.body && document.body.classList) {
+            document.body.classList.add("tut-mobile-drawer-open");
+        }
         this.renderMobileLeftDrawer(tabKey);
     }
 
@@ -38049,11 +38847,17 @@ class GoldenJourneyGame {
         this.activeMobileLeftDrawer = null;
         if (typeof document === "undefined") return;
         const drawer = document.getElementById("mobile-left-drawer");
-        if (drawer && drawer.classList) drawer.classList.add("hidden");
+        if (drawer) {
+            if (drawer.classList) drawer.classList.add("hidden");
+            if (typeof drawer.removeAttribute === "function") drawer.removeAttribute("data-mobile-hud");
+        }
         ["cargo", "quests", "ranks"].forEach((k) => {
             const btn = document.getElementById(`mob-tab-${k}`);
             if (btn && btn.classList) btn.classList.remove("is-open");
         });
+        if (document.body && document.body.classList) {
+            document.body.classList.remove("tut-mobile-drawer-open");
+        }
     }
 
     renderMobileLeftDrawer(tabKey) {
@@ -38073,20 +38877,36 @@ class GoldenJourneyGame {
             const canRepair = Boolean(this.isMyTurn() && localP.hp < (localP.maxHp || 5));
             titleEl.textContent = `📦 Kho Hàng (${curCargo}/${maxCargo})`;
             bodyEl.innerHTML = `
-                <div class="mob-drawer-grid">
-                    <div class="mob-drawer-chip">🌾 Lúa: ${inv.food || 0}</div>
-                    <div class="mob-drawer-chip">🌲 Gỗ: ${inv.wood || 0}</div>
-                    <div class="mob-drawer-chip">⛏️ Sắt: ${inv.iron || 0}</div>
-                    <div class="mob-drawer-chip">❤️ HP: ${localP.hp || 0}/${localP.maxHp || 5}</div>
-                    <div class="mob-drawer-chip">🗝️ K1: ${keys[1] || 0}/1</div>
-                    <div class="mob-drawer-chip">🗝️ K2: ${keys[2] || 0}/1</div>
-                    <div class="mob-drawer-chip">🗝️ K3: ${keys[3] || 0}/1</div>
-                    <div class="mob-drawer-chip">🔥 Chuỗi: ${localP.quizStreak || 0}/5</div>
+                <div class="mob-drawer-section" data-mobile-hud="cargo-capacity">
+                    <div class="mob-drawer-sec-title">📦 Sức Chứa &amp; Độ Bền Tàu</div>
+                    <div class="mob-drawer-grid" style="margin-bottom:6px">
+                        <div class="mob-drawer-chip">📦 Kho: <strong>${curCargo}/${maxCargo} ô</strong></div>
+                        <div class="mob-drawer-chip">❤️ HP: <strong>${localP.hp || 0}/${localP.maxHp || 5}</strong></div>
+                    </div>
+                    <div style="font-size:12px; color:#bae6fd">${maxCargo >= 16 ? "✅ Đã mở rộng vĩnh viễn 16 ô!" : "💡 Chinh phục 1 Di Tích để mở kho lên 16 ô."}</div>
                 </div>
-                ${specs.length > 0 ? `<div class="mob-drawer-card"><strong>🎁 Đặc sản (${specs.length}):</strong><br/>${specs.map(s => `${s.icon || "🎁"} ${s.shortName || s.name || "Đặc sản"}`).join(" • ")}</div>` : ""}
-                <div style="display:flex; gap:8px; margin-top:8px">
-                    <button type="button" class="btn-secondary" style="flex:1; min-height:40px; font-size:14px" ${!canRepair ? "disabled" : ""} onclick="window.GAME && window.GAME.repairActiveShip && window.GAME.repairActiveShip()">🔧 Sửa tàu</button>
-                    <button type="button" class="btn-primary-gold" style="flex:1; min-height:40px; font-size:14px" onclick="window.GAME && window.GAME.closeMobileLeftDrawer(); window.GAME && window.GAME.openMaritimeMarketModal()">⚖️ Mở Chợ</button>
+                <div class="mob-drawer-section" data-mobile-hud="cargo-resources">
+                    <div class="mob-drawer-sec-title">🌾 Tài Nguyên &amp; Đặc Sản</div>
+                    <div class="mob-drawer-grid" style="margin-bottom:${specs.length > 0 ? '6px' : '0'}">
+                        <div class="mob-drawer-chip">🌾 Lúa: ${inv.food || 0}</div>
+                        <div class="mob-drawer-chip">🌲 Gỗ: ${inv.wood || 0}</div>
+                        <div class="mob-drawer-chip">⛏️ Sắt: ${inv.iron || 0}</div>
+                        <div class="mob-drawer-chip">🎁 Đặc sản: ${specs.length}</div>
+                    </div>
+                    ${specs.length > 0 ? `<div style="font-size:12.5px; color:#fde68a">${specs.map(s => `${s.icon || "🎁"} ${s.shortName || s.name || "Đặc sản"}`).join(" • ")}</div>` : ""}
+                </div>
+                <div class="mob-drawer-section" data-mobile-hud="cargo-specials">
+                    <div class="mob-drawer-sec-title">🔑 Vật Phẩm Đặc Biệt</div>
+                    <div class="mob-drawer-grid" style="margin-bottom:0">
+                        <div class="mob-drawer-chip">🔑 K1: ${keys[1] || 0}/1</div>
+                        <div class="mob-drawer-chip">🔑 K2: ${keys[2] || 0}/1</div>
+                        <div class="mob-drawer-chip">🔑 K3: ${keys[3] || 0}/1</div>
+                        <div class="mob-drawer-chip">${localP.hasSerpentCoin ? "🛡️ Có Bảo Hiểm" : `🔥 Chuỗi: ${localP.quizStreak || 0}/5`}</div>
+                    </div>
+                </div>
+                <div style="display:flex; gap:8px; margin-top:6px">
+                    <button type="button" class="btn-secondary" style="flex:1; min-height:38px; font-size:13.5px" ${!canRepair ? "disabled" : ""} onclick="window.GAME && window.GAME.repairActiveShip && window.GAME.repairActiveShip()">🔧 Sửa tàu</button>
+                    <button type="button" class="btn-primary-gold" style="flex:1; min-height:38px; font-size:13.5px" onclick="window.GAME && window.GAME.closeMobileLeftDrawer(); window.GAME && window.GAME.openMaritimeMarketModal()">⚖️ Mở Chợ</button>
                 </div>
             `;
             return;
@@ -38096,7 +38916,7 @@ class GoldenJourneyGame {
             titleEl.textContent = "📜 Vận Đơn & Nhiệm Vụ";
             const mq = localP.mysteryQuest || null;
             const pubList = Array.isArray(this.publicQuests) ? this.publicQuests : [];
-            let html = "";
+            let html = `<div class="mob-drawer-section">`;
             if (mq && !mq.completed) {
                 html += `<div class="mob-drawer-card is-mine">
                     <div style="font-weight:800; color:#fde047; margin-bottom:4px">🕵️ Đơn Hàng Mật (+${mq.rewardPoints || 2}⭐ ${mq.rewardCoins ? `+ ${mq.rewardCoins}💰` : ""})</div>
@@ -38109,12 +38929,12 @@ class GoldenJourneyGame {
             if (pubList.length > 0) {
                 pubList.slice(0, 4).forEach((q) => {
                     html += `<div class="mob-drawer-card">
-                        <strong>📋 ${q.portName || q.title || "Đơn Cảng"}</strong> (+${q.rewardPoints || 1}⭐)<br/>
+                        <strong>📋 ${q.portName || q.title || "Đơn Cảng"}</strong> (+${q.rewardPoints || 1}⭐${q.rewardCoins ? ` + ${q.rewardCoins}💰` : ""})<br/>
                         <span style="font-size:13px; color:#cbd5e1">${q.reqText || ""}</span>
                     </div>`;
                 });
             }
-            html += `<button type="button" class="btn-primary-gold" style="width:100%; min-height:40px; font-size:14px; margin-top:4px" onclick="window.GAME && window.GAME.closeMobileLeftDrawer(); window.GAME && window.GAME.openQuestsModal()">📋 Xem Chi Tiết Nhiệm Vụ</button>`;
+            html += `</div><button type="button" class="btn-primary-gold" style="width:100%; min-height:38px; font-size:13.5px; margin-top:4px" onclick="window.GAME && window.GAME.closeMobileLeftDrawer(); window.GAME && window.GAME.openQuestsModal()">📋 Xem Chi Tiết Nhiệm Vụ</button>`;
             bodyEl.innerHTML = html;
             return;
         }
@@ -38125,7 +38945,7 @@ class GoldenJourneyGame {
             const sorted = Array.isArray(this.players)
                 ? [...this.players].sort((a, b) => this.comparePlayersForRanking(a, b, false))
                 : [];
-            bodyEl.innerHTML = sorted.map((pl, idx) => {
+            bodyEl.innerHTML = `<div class="mob-drawer-section">${sorted.map((pl, idx) => {
                 const isMine = localP && pl.id === localP.id;
                 const isTurn = activeP && pl.id === activeP.id;
                 return `<div class="mob-drawer-card ${isMine ? "is-mine" : ""}">
@@ -38134,10 +38954,10 @@ class GoldenJourneyGame {
                         <strong style="color:#fde047">⭐ ${this.getPlayerProsperity(pl)}</strong>
                     </div>
                     <div style="font-size:13px; color:#cbd5e1; margin-top:3px">
-                        ❤️ ${pl.hp || 0}/${pl.maxHp || 5} • 💰 ${pl.coins || 0} Xu • 🏛️ ${(pl.relics && pl.relics.length) || 0} Di tích
+                        🏛️ ${(pl.relics && pl.relics.length) || 0} Di tích • ❤️ ${pl.hp || 0}/${pl.maxHp || 5} • 💰 ${pl.coins || 0} Xu
                     </div>
                 </div>`;
-            }).join("");
+            }).join("")}</div>`;
         }
     }
 
@@ -38195,7 +39015,16 @@ class GoldenJourneyGame {
         const hasPin = Boolean(isMob && this.isGameStarted && this.lockedMovePath && Array.isArray(this.lockedMovePath.path) && this.lockedMovePath.path.length > 0);
         if (!hasPin) {
             bar.classList.add("hidden");
+            if (bar.classList) bar.classList.remove("is-tut-top");
             return;
+        }
+        const tutOverlay = document.getElementById("tut-dialogue-overlay");
+        const isTutVisible = Boolean(
+            (this.state && this.state.isTutorial) ||
+            (tutOverlay && tutOverlay.classList && typeof tutOverlay.classList.contains === "function" && !tutOverlay.classList.contains("hidden"))
+        );
+        if (bar.classList) {
+            bar.classList.toggle("is-tut-top", isTutVisible);
         }
 
         const p = this.getActivePlayer();
@@ -38336,9 +39165,10 @@ class GoldenJourneyGame {
     }
 
     handleMobileHexTap(tile) {
-        if (this.activeMobileLeftDrawer) {
+        if (this.activeMobileLeftDrawer && !this.tutorialDrawerLocked) {
             this.closeMobileLeftDrawer();
         }
+        this.closeMobileWeatherPopover();
         if (!tile) {
             this.hideMobileInfoCard();
             return;

@@ -3393,7 +3393,9 @@ class World3D {
         }
         if (meta.isLocked) {
             lines.push({
-                text: "✅ Bấm lại ô này để đi • Chuột phải: Hủy",
+                text: this.isMobileDeviceMode()
+                    ? "Kéo Ghim né đá • Bấm ⛵ Đi"
+                    : "✅ Bấm lại ô này để đi • Chuột phải: Hủy",
                 color: "#86efac",
                 font: "900 23px 'Segoe UI', Roboto, sans-serif"
             });
