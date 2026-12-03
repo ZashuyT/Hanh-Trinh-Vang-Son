@@ -5653,31 +5653,23 @@ body, html {
     box-shadow: 0 0 8px rgba(248, 113, 113, 0.75);
 }
 
-/* Bottom-Right: Stepped Mode Selector Dock */
+/* Bottom-Right: Single-Column Stacked Mode Selector Dock */
 .mm-mode-dock {
     display: flex;
     flex-direction: column;
     align-items: stretch;
-    gap: 10px;
+    gap: 11px;
     pointer-events: auto;
-    width: 468px;
-    min-width: fit-content;
+    width: 404px;
     max-width: calc(100vw - 36px);
-}
-
-.mm-secondary-row {
-    display: grid;
-    grid-template-columns: minmax(max-content, 1fr) minmax(max-content, 1fr);
-    align-items: stretch;
-    gap: 10px;
-    width: 100%;
 }
 
 .mm-mode-btn {
     position: relative;
     display: flex;
     align-items: center;
-    gap: 9px;
+    gap: 11px;
+    width: 100%;
     text-align: left;
     cursor: pointer;
     border-radius: 13px;
@@ -5688,27 +5680,25 @@ body, html {
     transform: translateY(-2px);
 }
 
-.mm-mode-code,
 .mm-mode-sandbox {
-    padding: 10px 13px;
-    min-width: fit-content;
-    background: rgba(20, 43, 59, 0.86);
+    min-height: 52px;
+    padding: 10px 16px;
+    background: linear-gradient(135deg, rgba(20, 46, 70, 0.88) 0%, rgba(11, 27, 44, 0.92) 100%);
     backdrop-filter: blur(10px);
     -webkit-backdrop-filter: blur(10px);
-    border: 1.4px solid rgba(156, 196, 212, 0.55);
-    box-shadow: 0 8px 22px rgba(5, 14, 24, 0.48);
+    border: 1.2px solid rgba(226, 185, 96, 0.45);
+    box-shadow: 0 8px 22px rgba(5, 14, 24, 0.48), inset 0 1px 0 rgba(255, 244, 214, 0.12);
     color: #F5E8C7;
 }
 
-.mm-mode-code:hover,
 .mm-mode-sandbox:hover {
     border-color: #F2C96B;
-    background: rgba(30, 96, 122, 0.88);
-    box-shadow: 0 10px 26px rgba(5, 14, 24, 0.56);
+    background: linear-gradient(135deg, rgba(28, 72, 102, 0.92) 0%, rgba(16, 40, 62, 0.94) 100%);
+    box-shadow: 0 10px 26px rgba(5, 14, 24, 0.56), 0 0 16px rgba(242, 201, 107, 0.18);
 }
 
 .mm-sec-icon {
-    font-size: 18px;
+    font-size: 20px;
     line-height: 1;
     flex-shrink: 0;
 }
@@ -5717,22 +5707,42 @@ body, html {
     display: flex;
     flex-direction: column;
     gap: 2px;
-    flex: 1 0 auto;
+    flex: 1 1 auto;
+    min-width: 0;
 }
 
 .mm-sec-text strong {
-    font-size: 12px;
+    font-size: 13px;
     font-weight: 900;
-    letter-spacing: 0.25px;
+    letter-spacing: 0.35px;
     color: #F5E8C7;
     white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
 }
 
 .mm-sec-text small {
-    font-size: 10px;
+    font-size: 11px;
     font-weight: 700;
-    color: #9CC4D4;
+    color: #A7CEDD;
     white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.mm-sec-arrow {
+    margin-left: auto;
+    font-size: 20px;
+    font-weight: 800;
+    line-height: 1;
+    color: rgba(242, 201, 107, 0.85);
+    flex-shrink: 0;
+    transition: transform 0.16s ease, color 0.16s ease;
+}
+
+.mm-mode-sandbox:hover .mm-sec-arrow {
+    color: #FDE68A;
+    transform: translateX(2px);
 }
 
 /* Primary Antique-Gold PvP CTA with Pure CSS GPU Sheen */
@@ -5852,14 +5862,14 @@ body, html {
         padding: 10px 14px;
     }
     .mm-mode-dock {
-        width: 432px;
+        width: 392px;
     }
-    .mm-mode-code,
     .mm-mode-sandbox {
-        padding: 9px 11px;
+        min-height: 49px;
+        padding: 9px 14px;
     }
     .mm-sec-text strong {
-        font-size: 11.5px;
+        font-size: 12.5px;
     }
     .mm-mode-pvp {
         padding: 13px 16px;
@@ -5885,12 +5895,85 @@ body, html {
 
 @media (max-width: 680px) {
     .mm-mode-dock {
-        width: 100%;
+        width: min(326px, calc(100vw - 28px));
         min-width: 0;
     }
-    .mm-secondary-row {
-        grid-template-columns: 1fr;
-    }
+}
+
+/* Căn lề an toàn & kích thước tối ưu cụm 2 nút Sảnh Chính trên Mobile (safe-area iPhone) */
+body.device-mobile .main-menu-screen {
+    padding: max(12px, env(safe-area-inset-top)) max(14px, env(safe-area-inset-right)) max(14px, calc(10px + env(safe-area-inset-bottom))) max(14px, env(safe-area-inset-left));
+}
+body.device-mobile .mm-bottom-bar {
+    justify-content: flex-end;
+}
+body.device-mobile .mm-mode-dock {
+    width: min(326px, calc(100vw - env(safe-area-inset-left) - env(safe-area-inset-right) - 28px));
+    min-width: 0;
+    gap: 10px;
+}
+body.device-mobile .mm-mode-sandbox {
+    min-height: 48px;
+    padding: 8px 13px;
+}
+body.device-mobile .mm-sec-icon {
+    font-size: 18px;
+}
+body.device-mobile .mm-sec-text strong {
+    font-size: 12px;
+}
+body.device-mobile .mm-sec-text small {
+    font-size: 10px;
+}
+body.device-mobile .mm-mode-pvp {
+    padding: 12px 14px;
+}
+body.device-mobile .mm-mode-pvp .mm-mode-icon {
+    font-size: 22px;
+}
+body.device-mobile .mm-mode-pvp strong {
+    font-size: 14.5px;
+    white-space: nowrap;
+}
+body.device-mobile .mm-mode-pvp small {
+    font-size: 10.5px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+/* Mobile Sảnh Chính: Giữ thanh nút trên đúng 1 hàng ngang & dời nút ⚙️ Cài Đặt xuống góc dưới trái */
+body.device-mobile .mm-utility-bar {
+    flex-wrap: nowrap;
+    gap: 6px;
+    max-width: calc(100vw - 150px - env(safe-area-inset-left) - env(safe-area-inset-right));
+}
+body.device-mobile .mm-utility-bar > .mm-util-btn {
+    padding: 7px 10px;
+    font-size: 11.5px;
+    flex-shrink: 0;
+}
+body.device-mobile .mm-settings-wrap {
+    position: fixed;
+    left: calc(16px + env(safe-area-inset-left));
+    bottom: calc(14px + env(safe-area-inset-bottom));
+    z-index: 30;
+    pointer-events: auto;
+}
+body.device-mobile .mm-settings-wrap #btn-mm-settings {
+    padding: 8px 13px;
+    font-size: 12px;
+    border: 1.3px solid rgba(217, 164, 65, 0.65);
+    background: rgba(20, 43, 59, 0.88);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    box-shadow: 0 6px 18px rgba(5, 14, 24, 0.48);
+}
+body.device-mobile .mm-settings-popover {
+    top: auto;
+    bottom: calc(100% + 8px);
+    left: 0;
+    right: auto;
 }
 
 /* ============================================================================
@@ -10566,4 +10649,504 @@ body.device-mobile.tut-mobile-drawer-open #tut-dim-spotlight {
 }
 body.device-mobile.tut-mobile-drawer-open #tut-dialogue-overlay {
     z-index: 320 !important;
+}
+
+/* Fix lỗi bị cắt mất nút Tiếp tục trên Mobile: khóa flex-column ghim đầu & chân khung Tutorial, cuộn riêng phần chữ giữa */
+body.device-mobile #tut-dialogue-overlay .tut-dialogue-card {
+    display: flex !important;
+    flex-direction: row !important;
+    align-items: stretch !important;
+    max-height: 40dvh !important;
+    overflow: hidden !important;
+}
+body.device-mobile #tut-dialogue-overlay .tut-body-col {
+    display: flex !important;
+    flex-direction: column !important;
+    flex: 1 1 auto !important;
+    min-width: 0 !important;
+    min-height: 0 !important;
+    overflow: hidden !important;
+}
+body.device-mobile #tut-dialogue-overlay .tut-top-row,
+body.device-mobile #tut-dialogue-overlay .tut-purpose-label {
+    flex-shrink: 0 !important;
+}
+body.device-mobile #tut-dialogue-overlay .tut-dialogue-text {
+    flex: 1 1 auto !important;
+    min-height: 0 !important;
+    max-height: none !important;
+    overflow-y: auto !important;
+    touch-action: pan-y;
+    -webkit-overflow-scrolling: touch;
+}
+body.device-mobile #tut-dialogue-overlay .tut-bottom-row {
+    flex-shrink: 0 !important;
+    margin-top: 6px !important;
+    padding-top: 4px;
+    border-top: 1px solid rgba(226, 185, 96, 0.22);
+}
+body.device-mobile #tut-dialogue-overlay.mode-dialogue .tut-next-btn {
+    animation: mobTutNextPulse 1.5s ease-in-out infinite;
+}
+@keyframes mobTutNextPulse {
+    0%, 100% { box-shadow: 0 0 0 0 rgba(250, 204, 21, 0.45); }
+    50% { box-shadow: 0 0 0 5px rgba(250, 204, 21, 0); }
+}
+
+/* =========================================================================
+   MOBILE WEB — NÚT HÀNH ĐỘNG Ô NỔI (Z-INDEX 220), NHÃN BẢN ĐỒ GỌN & NÚT SANDBOX
+   ========================================================================= */
+.mob-floating-context-btn {
+    display: none;
+}
+body.device-mobile .mob-floating-context-btn {
+    position: fixed;
+    left: 50%;
+    bottom: calc(12px + env(safe-area-inset-bottom));
+    transform: translateX(-50%);
+    z-index: 220 !important;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    min-height: 44px;
+    padding: 0 20px;
+    border-radius: 999px;
+    border: 1.5px solid #fde047;
+    background: linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%);
+    color: #ffffff;
+    font-size: 15px;
+    font-weight: 800;
+    white-space: nowrap;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.28), 0 8px 24px rgba(29, 78, 216, 0.55);
+    cursor: pointer;
+    transition: opacity 0.14s ease, transform 0.14s ease;
+}
+body.device-mobile .mob-floating-context-btn.hidden {
+    display: none !important;
+}
+body.device-mobile .mob-floating-context-btn.is-tut-top {
+    top: max(52px, calc(env(safe-area-inset-top) + 48px)) !important;
+    bottom: auto !important;
+}
+body.device-mobile .mob-floating-context-btn:disabled {
+    opacity: 0.5;
+    filter: grayscale(0.45);
+}
+body.device-mobile.mobile-modal-open .mob-floating-context-btn {
+    opacity: 0 !important;
+    pointer-events: none !important;
+}
+
+/* Nút mở lại bảng Sáng Tạo (Sandbox) ở mép trái */
+body.device-mobile .mob-sandbox-tab {
+    border-left-color: #38bdf8 !important;
+    color: #bae6fd !important;
+}
+body.device-mobile .mob-sandbox-tab.hidden {
+    display: none !important;
+}
+
+/* Tối ưu cỡ chữ nhãn tên Di tích & Thương Cảng trên bản đồ 3D khi bật nút 🏷️ trên Mobile */
+body.device-mobile #map-labels-layer .map-html-label,
+body.device-mobile #map-labels-layer .map-label-pill {
+    font-size: 10.5px !important;
+    padding: 2px 6px !important;
+    background: rgba(10, 22, 40, 0.76) !important;
+    line-height: 1.25 !important;
+}
+
+/* =========================================================================
+   MOBILE WEB — THANH THÔNG BÁO NỔI 5S & TAB 📰 BẢN TIN BIỂN TRONG KHUNG CHAT
+   (HOÀN TOÀN ẨN TRÊN PC — CHỈ KÍCH HOẠT KHI body.device-mobile)
+   ========================================================================= */
+.mob-event-toast-banner,
+.mob-chat-tabs,
+.mob-news-tab-panel {
+    display: none;
+}
+
+/* 1. Thanh thông báo nổi 5 giây ngay dưới cụm Giờ biển (z-index 210) */
+body.device-mobile .mob-event-toast-banner {
+    position: fixed;
+    top: max(50px, calc(env(safe-area-inset-top) + 46px));
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 210 !important;
+    pointer-events: auto;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    max-width: min(86vw, 440px);
+    padding: 7px 14px;
+    border-radius: 999px;
+    background: linear-gradient(180deg, rgba(16, 36, 62, 0.94), rgba(9, 21, 38, 0.96));
+    border: 1.3px solid rgba(226, 185, 96, 0.78);
+    box-shadow: inset 0 1px 0 rgba(255, 240, 200, 0.22), 0 8px 22px rgba(0, 0, 0, 0.5);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    color: #fef3c7;
+    font-size: 13px;
+    font-weight: 800;
+    line-height: 1.3;
+    text-align: center;
+    cursor: pointer;
+}
+body.device-mobile .mob-event-toast-banner.hidden {
+    display: none !important;
+}
+body.device-mobile.mobile-modal-open .mob-event-toast-banner {
+    opacity: 0 !important;
+    pointer-events: none !important;
+}
+
+/* 2. Thanh 2 Tab (💬 Trò chuyện | 📰 Bản tin biển) trong khung Chat Mobile */
+body.device-mobile .mob-chat-tabs {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px;
+    padding: 6px 8px;
+    background: rgba(11, 26, 44, 0.94);
+    border-bottom: 1px solid rgba(226, 185, 96, 0.32);
+    flex-shrink: 0;
+}
+body.device-mobile .mob-chat-tab {
+    position: relative;
+    min-height: 34px;
+    padding: 4px 8px;
+    border-radius: 9px;
+    border: 1px solid rgba(148, 163, 184, 0.35);
+    background: rgba(16, 36, 62, 0.72);
+    color: #cbd5e1;
+    font-size: 13px;
+    font-weight: 800;
+    cursor: pointer;
+}
+body.device-mobile .mob-chat-tab.active {
+    border-color: #fde047;
+    background: linear-gradient(180deg, rgba(226, 185, 96, 0.28), rgba(180, 130, 40, 0.22));
+    color: #fef3c7;
+}
+body.device-mobile .mob-news-tab-dot {
+    display: inline-block;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: #ef4444;
+    margin-left: 4px;
+    vertical-align: middle;
+}
+body.device-mobile .mob-news-tab-dot.hidden {
+    display: none !important;
+}
+
+body.device-mobile .mob-news-tab-panel {
+    flex: 1 1 auto;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+}
+body.device-mobile .mob-news-tab-panel.hidden {
+    display: none !important;
+}
+body.device-mobile .mob-news-pinned-rare {
+    flex-shrink: 0;
+    padding: 8px 10px;
+    background: linear-gradient(180deg, rgba(22, 48, 78, 0.96), rgba(14, 34, 56, 0.96));
+    border-bottom: 1.2px solid rgba(226, 185, 96, 0.45);
+    font-size: 12.5px;
+    line-height: 1.4;
+    color: #f8fafc;
+}
+body.device-mobile .mob-news-log-list {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+    padding: 8px 10px;
+    touch-action: pan-y;
+    -webkit-overflow-scrolling: touch;
+    font-size: 13px;
+    line-height: 1.4;
+}
+body.device-mobile #inmatch-chat-panel.mob-news-mode #inmatch-chat-messages,
+body.device-mobile #inmatch-chat-panel.mob-news-mode .chat-composer-wrap,
+body.device-mobile #inmatch-chat-panel.mob-news-mode #inmatch-chat-sandbox-note {
+    display: none !important;
+}
+
+/* Nhãn số thứ tự Lượt trên Cụm Top Bar Trái & chống tràn trên màn hình ngang nhỏ (<= 840px, vd iPhone XS 812x375) */
+body.device-mobile .mob-round-pill {
+    padding: 2px 7px;
+    border-radius: 999px;
+    background: rgba(226, 185, 96, 0.18);
+    border: 1px solid rgba(226, 185, 96, 0.52);
+    color: #fef08a;
+    font-size: 12.5px;
+    font-weight: 800;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+body.device-mobile .mob-round-pill.hidden {
+    display: none !important;
+}
+@media (max-width: 840px) {
+    body.device-mobile .mobile-top-bar {
+        gap: 5px !important;
+    }
+    body.device-mobile .mob-top-left {
+        padding: 0 6px 0 4px !important;
+        gap: 4px !important;
+    }
+    body.device-mobile .mob-round-pill {
+        padding: 2px 6px;
+        font-size: 11.5px;
+    }
+    body.device-mobile .mob-turn-pill {
+        padding: 2px 7px !important;
+        font-size: 12px !important;
+        max-width: 116px;
+    }
+    body.device-mobile .mob-clock-pill {
+        font-size: 12px !important;
+    }
+    body.device-mobile .mob-stat-pill {
+        padding: 2px 5px !important;
+        font-size: 12.5px !important;
+    }
+    body.device-mobile .mob-weather-capsule {
+        padding: 0 9px !important;
+        gap: 6px !important;
+    }
+    body.device-mobile .mob-sea-clock,
+    body.device-mobile .mob-weather-badge {
+        font-size: 12px !important;
+    }
+}
+
+/* =========================================================================
+   PC WEB (body.device-desktop ONLY) — PHÓNG TO NHẸ BẢN TIN & NHẬT KÝ GÓC DƯỚI TRÁI
+   (TUYỆT ĐỐI KHÔNG ẢNH HƯỞNG GIAO DIỆN MOBILE body.device-mobile)
+   ========================================================================= */
+body.device-desktop #panel-log {
+    width: clamp(360px, 25vw, 410px);
+    max-width: calc(100vw - 560px);
+    background: linear-gradient(180deg, rgba(16, 36, 62, 0.90), rgba(9, 21, 38, 0.95));
+    border: 1.2px solid rgba(226, 185, 96, 0.52);
+    box-shadow: inset 0 1px 0 rgba(255, 240, 200, 0.14), 0 8px 22px rgba(0, 0, 0, 0.42);
+    backdrop-filter: blur(8px);
+}
+body.device-desktop #panel-log .hud-card-title-text {
+    font-size: 13.5px;
+    font-weight: 800;
+}
+body.device-desktop #panel-log .log-list {
+    max-height: 192px;
+    gap: 6px;
+    font-size: 13px;
+    line-height: 1.42;
+    padding-right: 4px;
+}
+body.device-desktop #panel-log .log-entry {
+    padding: 6px 9px;
+    font-size: 13px;
+    line-height: 1.42;
+    border: 1px solid rgba(226, 185, 96, 0.36);
+    border-left: 3px solid #d9a441;
+}
+body.device-desktop #bottom-live-ticker-wrap {
+    bottom: 10px;
+    left: 12px;
+    gap: 6px;
+    max-width: calc(100vw - 560px);
+}
+body.device-desktop #bottom-live-ticker-wrap .ticker-toggle-btn {
+    padding: 5px 11px;
+    font-size: 12px;
+}
+body.device-desktop #bottom-live-ticker-wrap .live-ticker-viewport {
+    min-width: clamp(360px, 28vw, 440px);
+    padding: 6px 12px;
+    border-radius: 10px;
+    background: linear-gradient(180deg, rgba(16, 36, 62, 0.92), rgba(9, 21, 38, 0.96));
+    border: 1.2px solid rgba(226, 185, 96, 0.55);
+    box-shadow: inset 0 1px 0 rgba(255, 240, 200, 0.16), 0 6px 18px rgba(0, 0, 0, 0.42);
+    backdrop-filter: blur(8px);
+}
+body.device-desktop #bottom-live-ticker-wrap .live-ticker-track {
+    font-size: 13px;
+    line-height: 1.42;
+}
+/* Điểm nhấn màu cho từ khóa săn hàng quan trọng trong Bản tin / Nhật ký */
+.log-hl-key {
+    color: #fde047;
+    font-weight: 800;
+}
+.log-hl-ins {
+    color: #67e8f9;
+    font-weight: 800;
+}
+.log-hl-storm {
+    color: #fca5a5;
+    font-weight: 800;
+}
+.log-hl-port {
+    color: #86efac;
+    font-weight: 800;
+}
+
+/* ============================================================================
+   MOBILE WEB — FIX BẢNG SANDBOX CREATIVE (Z-INDEX 300, KHÓA CHIỀU CAO, CUỘN MƯỢT, 2 CỘT)
+   (Chỉ áp dụng cho body.device-mobile; giữ nguyên 100% bản Máy tính device-desktop)
+   ============================================================================ */
+body.device-mobile #sandbox-creative-panel {
+    position: fixed !important;
+    top: max(8px, env(safe-area-inset-top)) !important;
+    left: 50% !important;
+    right: auto !important;
+    bottom: auto !important;
+    transform: translateX(-50%) !important;
+    width: min(620px, calc(100vw - env(safe-area-inset-left) - env(safe-area-inset-right) - 24px)) !important;
+    max-width: calc(100vw - 24px) !important;
+    max-height: calc(100dvh - 16px - env(safe-area-inset-top) - env(safe-area-inset-bottom)) !important;
+    z-index: 300 !important;
+    display: flex;
+    flex-direction: column;
+}
+body.device-mobile #sandbox-creative-panel.hidden {
+    display: none !important;
+}
+body.device-mobile #sandbox-creative-panel .sandbox-card {
+    display: flex;
+    flex-direction: column;
+    max-height: 100%;
+    height: 100%;
+    overflow: hidden;
+}
+body.device-mobile #sandbox-creative-panel .hud-card-header {
+    flex-shrink: 0;
+    padding: 8px 12px;
+}
+body.device-mobile #sandbox-creative-panel .hud-card-title-text {
+    font-size: 13px;
+}
+body.device-mobile #sandbox-creative-panel .sandbox-body {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+    touch-action: pan-y;
+    overscroll-behavior: contain;
+    padding: 8px 10px 26px 10px;
+}
+body.device-mobile #sandbox-creative-panel .sandbox-toggles-row {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px;
+    margin-bottom: 8px;
+}
+body.device-mobile #sandbox-creative-panel .sandbox-toggles-row .sb-toggle-btn,
+body.device-mobile #sandbox-creative-panel .sandbox-toggles-row .sb-win-btn,
+body.device-mobile #sandbox-creative-panel .sandbox-toggles-row .sb-exit-btn {
+    min-height: 34px;
+    padding: 5px 8px;
+    font-size: 11.5px;
+    line-height: 1.25;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    gap: 4px;
+    white-space: normal;
+}
+body.device-mobile #sandbox-creative-panel .sandbox-toggles-row .sb-exit-btn {
+    grid-column: 1 / -1;
+    min-height: 32px;
+}
+body.device-mobile #sandbox-creative-panel .sandbox-res-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 6px;
+}
+@media (max-width: 560px) {
+    body.device-mobile #sandbox-creative-panel .sandbox-res-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+body.device-mobile #sandbox-creative-panel .sb-res-box {
+    padding: 6px 5px;
+    font-size: 11px;
+}
+body.device-mobile #sandbox-creative-panel .sb-pm-btns {
+    flex-wrap: wrap;
+    gap: 4px;
+}
+body.device-mobile #sandbox-creative-panel .sb-pm-btns button {
+    min-height: 28px;
+    padding: 3px 7px;
+    font-size: 11px;
+}
+
+/* Tự ẩn toàn bộ HUD Mobile khi bảng Sandbox đang mở để không nút nào đè lên bảng */
+body.device-mobile.mobile-sandbox-open .mobile-top-bar,
+body.device-mobile.mobile-sandbox-open .mobile-left-tabs,
+body.device-mobile.mobile-sandbox-open .mobile-left-drawer,
+body.device-mobile.mobile-sandbox-open .mobile-quick-tools,
+body.device-mobile.mobile-sandbox-open .mobile-move-confirm-bar,
+body.device-mobile.mobile-sandbox-open .mobile-tap-info-card,
+body.device-mobile.mobile-sandbox-open .mob-floating-context-btn,
+body.device-mobile.mobile-sandbox-open .mob-weather-popover,
+body.device-mobile.mobile-sandbox-open .mob-event-toast-banner {
+    opacity: 0 !important;
+    pointer-events: none !important;
+}
+/* Nếu mở Modal lớn (Chiến thắng / Quiz / Giao thương) từ trong Sandbox thì tạm ẩn Sandbox */
+body.device-mobile.mobile-modal-open #sandbox-creative-panel {
+    opacity: 0 !important;
+    pointer-events: none !important;
+}
+
+/* ============================================================================
+   MOBILE WEB — NÚT SỬA TÀU CẠNH MÁU (❤️ HP) TRONG NGĂN KÉO KHO
+   (Chỉ áp dụng cho body.device-mobile)
+   ============================================================================ */
+body.device-mobile .mob-hp-repair-chip {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    padding: 5px 8px;
+}
+body.device-mobile #btn-mob-repair-ship.mob-hp-repair-btn {
+    position: relative;
+    z-index: 5;
+    pointer-events: auto !important;
+    cursor: pointer;
+    padding: 3px 9px;
+    min-height: 28px;
+    font-size: 12px;
+    font-weight: 800;
+    border-radius: 7px;
+    border: 1.2px solid rgba(148, 163, 184, 0.45);
+    background: rgba(15, 36, 62, 0.9);
+    color: #e2e8f0;
+    transition: transform 0.12s ease, box-shadow 0.15s ease, border-color 0.15s ease;
+    touch-action: manipulation;
+}
+body.device-mobile #btn-mob-repair-ship.mob-hp-repair-btn.is-ready {
+    border-color: #34d399;
+    background: linear-gradient(135deg, rgba(16, 108, 82, 0.95), rgba(6, 78, 59, 0.98));
+    color: #ecfdf5;
+    box-shadow: 0 0 10px rgba(52, 211, 153, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.22);
+}
+body.device-mobile #btn-mob-repair-ship.mob-hp-repair-btn:active:not(:disabled) {
+    transform: scale(0.95);
+}
+body.device-mobile #btn-mob-repair-ship.mob-hp-repair-btn:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+    border-color: rgba(148, 163, 184, 0.3);
+    background: rgba(15, 23, 42, 0.55);
+    color: #94a3b8;
+    box-shadow: none;
 }

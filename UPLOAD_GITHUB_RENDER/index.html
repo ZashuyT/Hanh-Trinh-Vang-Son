@@ -5671,31 +5671,23 @@ body, html {
     box-shadow: 0 0 8px rgba(248, 113, 113, 0.75);
 }
 
-/* Bottom-Right: Stepped Mode Selector Dock */
+/* Bottom-Right: Single-Column Stacked Mode Selector Dock */
 .mm-mode-dock {
     display: flex;
     flex-direction: column;
     align-items: stretch;
-    gap: 10px;
+    gap: 11px;
     pointer-events: auto;
-    width: 468px;
-    min-width: fit-content;
+    width: 404px;
     max-width: calc(100vw - 36px);
-}
-
-.mm-secondary-row {
-    display: grid;
-    grid-template-columns: minmax(max-content, 1fr) minmax(max-content, 1fr);
-    align-items: stretch;
-    gap: 10px;
-    width: 100%;
 }
 
 .mm-mode-btn {
     position: relative;
     display: flex;
     align-items: center;
-    gap: 9px;
+    gap: 11px;
+    width: 100%;
     text-align: left;
     cursor: pointer;
     border-radius: 13px;
@@ -5706,27 +5698,25 @@ body, html {
     transform: translateY(-2px);
 }
 
-.mm-mode-code,
 .mm-mode-sandbox {
-    padding: 10px 13px;
-    min-width: fit-content;
-    background: rgba(20, 43, 59, 0.86);
+    min-height: 52px;
+    padding: 10px 16px;
+    background: linear-gradient(135deg, rgba(20, 46, 70, 0.88) 0%, rgba(11, 27, 44, 0.92) 100%);
     backdrop-filter: blur(10px);
     -webkit-backdrop-filter: blur(10px);
-    border: 1.4px solid rgba(156, 196, 212, 0.55);
-    box-shadow: 0 8px 22px rgba(5, 14, 24, 0.48);
+    border: 1.2px solid rgba(226, 185, 96, 0.45);
+    box-shadow: 0 8px 22px rgba(5, 14, 24, 0.48), inset 0 1px 0 rgba(255, 244, 214, 0.12);
     color: #F5E8C7;
 }
 
-.mm-mode-code:hover,
 .mm-mode-sandbox:hover {
     border-color: #F2C96B;
-    background: rgba(30, 96, 122, 0.88);
-    box-shadow: 0 10px 26px rgba(5, 14, 24, 0.56);
+    background: linear-gradient(135deg, rgba(28, 72, 102, 0.92) 0%, rgba(16, 40, 62, 0.94) 100%);
+    box-shadow: 0 10px 26px rgba(5, 14, 24, 0.56), 0 0 16px rgba(242, 201, 107, 0.18);
 }
 
 .mm-sec-icon {
-    font-size: 18px;
+    font-size: 20px;
     line-height: 1;
     flex-shrink: 0;
 }
@@ -5735,22 +5725,42 @@ body, html {
     display: flex;
     flex-direction: column;
     gap: 2px;
-    flex: 1 0 auto;
+    flex: 1 1 auto;
+    min-width: 0;
 }
 
 .mm-sec-text strong {
-    font-size: 12px;
+    font-size: 13px;
     font-weight: 900;
-    letter-spacing: 0.25px;
+    letter-spacing: 0.35px;
     color: #F5E8C7;
     white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
 }
 
 .mm-sec-text small {
-    font-size: 10px;
+    font-size: 11px;
     font-weight: 700;
-    color: #9CC4D4;
+    color: #A7CEDD;
     white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.mm-sec-arrow {
+    margin-left: auto;
+    font-size: 20px;
+    font-weight: 800;
+    line-height: 1;
+    color: rgba(242, 201, 107, 0.85);
+    flex-shrink: 0;
+    transition: transform 0.16s ease, color 0.16s ease;
+}
+
+.mm-mode-sandbox:hover .mm-sec-arrow {
+    color: #FDE68A;
+    transform: translateX(2px);
 }
 
 /* Primary Antique-Gold PvP CTA with Pure CSS GPU Sheen */
@@ -5870,14 +5880,14 @@ body, html {
         padding: 10px 14px;
     }
     .mm-mode-dock {
-        width: 432px;
+        width: 392px;
     }
-    .mm-mode-code,
     .mm-mode-sandbox {
-        padding: 9px 11px;
+        min-height: 49px;
+        padding: 9px 14px;
     }
     .mm-sec-text strong {
-        font-size: 11.5px;
+        font-size: 12.5px;
     }
     .mm-mode-pvp {
         padding: 13px 16px;
@@ -5903,12 +5913,85 @@ body, html {
 
 @media (max-width: 680px) {
     .mm-mode-dock {
-        width: 100%;
+        width: min(326px, calc(100vw - 28px));
         min-width: 0;
     }
-    .mm-secondary-row {
-        grid-template-columns: 1fr;
-    }
+}
+
+/* Căn lề an toàn & kích thước tối ưu cụm 2 nút Sảnh Chính trên Mobile (safe-area iPhone) */
+body.device-mobile .main-menu-screen {
+    padding: max(12px, env(safe-area-inset-top)) max(14px, env(safe-area-inset-right)) max(14px, calc(10px + env(safe-area-inset-bottom))) max(14px, env(safe-area-inset-left));
+}
+body.device-mobile .mm-bottom-bar {
+    justify-content: flex-end;
+}
+body.device-mobile .mm-mode-dock {
+    width: min(326px, calc(100vw - env(safe-area-inset-left) - env(safe-area-inset-right) - 28px));
+    min-width: 0;
+    gap: 10px;
+}
+body.device-mobile .mm-mode-sandbox {
+    min-height: 48px;
+    padding: 8px 13px;
+}
+body.device-mobile .mm-sec-icon {
+    font-size: 18px;
+}
+body.device-mobile .mm-sec-text strong {
+    font-size: 12px;
+}
+body.device-mobile .mm-sec-text small {
+    font-size: 10px;
+}
+body.device-mobile .mm-mode-pvp {
+    padding: 12px 14px;
+}
+body.device-mobile .mm-mode-pvp .mm-mode-icon {
+    font-size: 22px;
+}
+body.device-mobile .mm-mode-pvp strong {
+    font-size: 14.5px;
+    white-space: nowrap;
+}
+body.device-mobile .mm-mode-pvp small {
+    font-size: 10.5px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+/* Mobile Sảnh Chính: Giữ thanh nút trên đúng 1 hàng ngang & dời nút ⚙️ Cài Đặt xuống góc dưới trái */
+body.device-mobile .mm-utility-bar {
+    flex-wrap: nowrap;
+    gap: 6px;
+    max-width: calc(100vw - 150px - env(safe-area-inset-left) - env(safe-area-inset-right));
+}
+body.device-mobile .mm-utility-bar > .mm-util-btn {
+    padding: 7px 10px;
+    font-size: 11.5px;
+    flex-shrink: 0;
+}
+body.device-mobile .mm-settings-wrap {
+    position: fixed;
+    left: calc(16px + env(safe-area-inset-left));
+    bottom: calc(14px + env(safe-area-inset-bottom));
+    z-index: 30;
+    pointer-events: auto;
+}
+body.device-mobile .mm-settings-wrap #btn-mm-settings {
+    padding: 8px 13px;
+    font-size: 12px;
+    border: 1.3px solid rgba(217, 164, 65, 0.65);
+    background: rgba(20, 43, 59, 0.88);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    box-shadow: 0 6px 18px rgba(5, 14, 24, 0.48);
+}
+body.device-mobile .mm-settings-popover {
+    top: auto;
+    bottom: calc(100% + 8px);
+    left: 0;
+    right: auto;
 }
 
 /* ============================================================================
@@ -10586,6 +10669,506 @@ body.device-mobile.tut-mobile-drawer-open #tut-dialogue-overlay {
     z-index: 320 !important;
 }
 
+/* Fix lỗi bị cắt mất nút Tiếp tục trên Mobile: khóa flex-column ghim đầu & chân khung Tutorial, cuộn riêng phần chữ giữa */
+body.device-mobile #tut-dialogue-overlay .tut-dialogue-card {
+    display: flex !important;
+    flex-direction: row !important;
+    align-items: stretch !important;
+    max-height: 40dvh !important;
+    overflow: hidden !important;
+}
+body.device-mobile #tut-dialogue-overlay .tut-body-col {
+    display: flex !important;
+    flex-direction: column !important;
+    flex: 1 1 auto !important;
+    min-width: 0 !important;
+    min-height: 0 !important;
+    overflow: hidden !important;
+}
+body.device-mobile #tut-dialogue-overlay .tut-top-row,
+body.device-mobile #tut-dialogue-overlay .tut-purpose-label {
+    flex-shrink: 0 !important;
+}
+body.device-mobile #tut-dialogue-overlay .tut-dialogue-text {
+    flex: 1 1 auto !important;
+    min-height: 0 !important;
+    max-height: none !important;
+    overflow-y: auto !important;
+    touch-action: pan-y;
+    -webkit-overflow-scrolling: touch;
+}
+body.device-mobile #tut-dialogue-overlay .tut-bottom-row {
+    flex-shrink: 0 !important;
+    margin-top: 6px !important;
+    padding-top: 4px;
+    border-top: 1px solid rgba(226, 185, 96, 0.22);
+}
+body.device-mobile #tut-dialogue-overlay.mode-dialogue .tut-next-btn {
+    animation: mobTutNextPulse 1.5s ease-in-out infinite;
+}
+@keyframes mobTutNextPulse {
+    0%, 100% { box-shadow: 0 0 0 0 rgba(250, 204, 21, 0.45); }
+    50% { box-shadow: 0 0 0 5px rgba(250, 204, 21, 0); }
+}
+
+/* =========================================================================
+   MOBILE WEB — NÚT HÀNH ĐỘNG Ô NỔI (Z-INDEX 220), NHÃN BẢN ĐỒ GỌN & NÚT SANDBOX
+   ========================================================================= */
+.mob-floating-context-btn {
+    display: none;
+}
+body.device-mobile .mob-floating-context-btn {
+    position: fixed;
+    left: 50%;
+    bottom: calc(12px + env(safe-area-inset-bottom));
+    transform: translateX(-50%);
+    z-index: 220 !important;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    min-height: 44px;
+    padding: 0 20px;
+    border-radius: 999px;
+    border: 1.5px solid #fde047;
+    background: linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%);
+    color: #ffffff;
+    font-size: 15px;
+    font-weight: 800;
+    white-space: nowrap;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.28), 0 8px 24px rgba(29, 78, 216, 0.55);
+    cursor: pointer;
+    transition: opacity 0.14s ease, transform 0.14s ease;
+}
+body.device-mobile .mob-floating-context-btn.hidden {
+    display: none !important;
+}
+body.device-mobile .mob-floating-context-btn.is-tut-top {
+    top: max(52px, calc(env(safe-area-inset-top) + 48px)) !important;
+    bottom: auto !important;
+}
+body.device-mobile .mob-floating-context-btn:disabled {
+    opacity: 0.5;
+    filter: grayscale(0.45);
+}
+body.device-mobile.mobile-modal-open .mob-floating-context-btn {
+    opacity: 0 !important;
+    pointer-events: none !important;
+}
+
+/* Nút mở lại bảng Sáng Tạo (Sandbox) ở mép trái */
+body.device-mobile .mob-sandbox-tab {
+    border-left-color: #38bdf8 !important;
+    color: #bae6fd !important;
+}
+body.device-mobile .mob-sandbox-tab.hidden {
+    display: none !important;
+}
+
+/* Tối ưu cỡ chữ nhãn tên Di tích & Thương Cảng trên bản đồ 3D khi bật nút 🏷️ trên Mobile */
+body.device-mobile #map-labels-layer .map-html-label,
+body.device-mobile #map-labels-layer .map-label-pill {
+    font-size: 10.5px !important;
+    padding: 2px 6px !important;
+    background: rgba(10, 22, 40, 0.76) !important;
+    line-height: 1.25 !important;
+}
+
+/* =========================================================================
+   MOBILE WEB — THANH THÔNG BÁO NỔI 5S & TAB 📰 BẢN TIN BIỂN TRONG KHUNG CHAT
+   (HOÀN TOÀN ẨN TRÊN PC — CHỈ KÍCH HOẠT KHI body.device-mobile)
+   ========================================================================= */
+.mob-event-toast-banner,
+.mob-chat-tabs,
+.mob-news-tab-panel {
+    display: none;
+}
+
+/* 1. Thanh thông báo nổi 5 giây ngay dưới cụm Giờ biển (z-index 210) */
+body.device-mobile .mob-event-toast-banner {
+    position: fixed;
+    top: max(50px, calc(env(safe-area-inset-top) + 46px));
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 210 !important;
+    pointer-events: auto;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    max-width: min(86vw, 440px);
+    padding: 7px 14px;
+    border-radius: 999px;
+    background: linear-gradient(180deg, rgba(16, 36, 62, 0.94), rgba(9, 21, 38, 0.96));
+    border: 1.3px solid rgba(226, 185, 96, 0.78);
+    box-shadow: inset 0 1px 0 rgba(255, 240, 200, 0.22), 0 8px 22px rgba(0, 0, 0, 0.5);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    color: #fef3c7;
+    font-size: 13px;
+    font-weight: 800;
+    line-height: 1.3;
+    text-align: center;
+    cursor: pointer;
+}
+body.device-mobile .mob-event-toast-banner.hidden {
+    display: none !important;
+}
+body.device-mobile.mobile-modal-open .mob-event-toast-banner {
+    opacity: 0 !important;
+    pointer-events: none !important;
+}
+
+/* 2. Thanh 2 Tab (💬 Trò chuyện | 📰 Bản tin biển) trong khung Chat Mobile */
+body.device-mobile .mob-chat-tabs {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px;
+    padding: 6px 8px;
+    background: rgba(11, 26, 44, 0.94);
+    border-bottom: 1px solid rgba(226, 185, 96, 0.32);
+    flex-shrink: 0;
+}
+body.device-mobile .mob-chat-tab {
+    position: relative;
+    min-height: 34px;
+    padding: 4px 8px;
+    border-radius: 9px;
+    border: 1px solid rgba(148, 163, 184, 0.35);
+    background: rgba(16, 36, 62, 0.72);
+    color: #cbd5e1;
+    font-size: 13px;
+    font-weight: 800;
+    cursor: pointer;
+}
+body.device-mobile .mob-chat-tab.active {
+    border-color: #fde047;
+    background: linear-gradient(180deg, rgba(226, 185, 96, 0.28), rgba(180, 130, 40, 0.22));
+    color: #fef3c7;
+}
+body.device-mobile .mob-news-tab-dot {
+    display: inline-block;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: #ef4444;
+    margin-left: 4px;
+    vertical-align: middle;
+}
+body.device-mobile .mob-news-tab-dot.hidden {
+    display: none !important;
+}
+
+body.device-mobile .mob-news-tab-panel {
+    flex: 1 1 auto;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+}
+body.device-mobile .mob-news-tab-panel.hidden {
+    display: none !important;
+}
+body.device-mobile .mob-news-pinned-rare {
+    flex-shrink: 0;
+    padding: 8px 10px;
+    background: linear-gradient(180deg, rgba(22, 48, 78, 0.96), rgba(14, 34, 56, 0.96));
+    border-bottom: 1.2px solid rgba(226, 185, 96, 0.45);
+    font-size: 12.5px;
+    line-height: 1.4;
+    color: #f8fafc;
+}
+body.device-mobile .mob-news-log-list {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+    padding: 8px 10px;
+    touch-action: pan-y;
+    -webkit-overflow-scrolling: touch;
+    font-size: 13px;
+    line-height: 1.4;
+}
+body.device-mobile #inmatch-chat-panel.mob-news-mode #inmatch-chat-messages,
+body.device-mobile #inmatch-chat-panel.mob-news-mode .chat-composer-wrap,
+body.device-mobile #inmatch-chat-panel.mob-news-mode #inmatch-chat-sandbox-note {
+    display: none !important;
+}
+
+/* Nhãn số thứ tự Lượt trên Cụm Top Bar Trái & chống tràn trên màn hình ngang nhỏ (<= 840px, vd iPhone XS 812x375) */
+body.device-mobile .mob-round-pill {
+    padding: 2px 7px;
+    border-radius: 999px;
+    background: rgba(226, 185, 96, 0.18);
+    border: 1px solid rgba(226, 185, 96, 0.52);
+    color: #fef08a;
+    font-size: 12.5px;
+    font-weight: 800;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+body.device-mobile .mob-round-pill.hidden {
+    display: none !important;
+}
+@media (max-width: 840px) {
+    body.device-mobile .mobile-top-bar {
+        gap: 5px !important;
+    }
+    body.device-mobile .mob-top-left {
+        padding: 0 6px 0 4px !important;
+        gap: 4px !important;
+    }
+    body.device-mobile .mob-round-pill {
+        padding: 2px 6px;
+        font-size: 11.5px;
+    }
+    body.device-mobile .mob-turn-pill {
+        padding: 2px 7px !important;
+        font-size: 12px !important;
+        max-width: 116px;
+    }
+    body.device-mobile .mob-clock-pill {
+        font-size: 12px !important;
+    }
+    body.device-mobile .mob-stat-pill {
+        padding: 2px 5px !important;
+        font-size: 12.5px !important;
+    }
+    body.device-mobile .mob-weather-capsule {
+        padding: 0 9px !important;
+        gap: 6px !important;
+    }
+    body.device-mobile .mob-sea-clock,
+    body.device-mobile .mob-weather-badge {
+        font-size: 12px !important;
+    }
+}
+
+/* =========================================================================
+   PC WEB (body.device-desktop ONLY) — PHÓNG TO NHẸ BẢN TIN & NHẬT KÝ GÓC DƯỚI TRÁI
+   (TUYỆT ĐỐI KHÔNG ẢNH HƯỞNG GIAO DIỆN MOBILE body.device-mobile)
+   ========================================================================= */
+body.device-desktop #panel-log {
+    width: clamp(360px, 25vw, 410px);
+    max-width: calc(100vw - 560px);
+    background: linear-gradient(180deg, rgba(16, 36, 62, 0.90), rgba(9, 21, 38, 0.95));
+    border: 1.2px solid rgba(226, 185, 96, 0.52);
+    box-shadow: inset 0 1px 0 rgba(255, 240, 200, 0.14), 0 8px 22px rgba(0, 0, 0, 0.42);
+    backdrop-filter: blur(8px);
+}
+body.device-desktop #panel-log .hud-card-title-text {
+    font-size: 13.5px;
+    font-weight: 800;
+}
+body.device-desktop #panel-log .log-list {
+    max-height: 192px;
+    gap: 6px;
+    font-size: 13px;
+    line-height: 1.42;
+    padding-right: 4px;
+}
+body.device-desktop #panel-log .log-entry {
+    padding: 6px 9px;
+    font-size: 13px;
+    line-height: 1.42;
+    border: 1px solid rgba(226, 185, 96, 0.36);
+    border-left: 3px solid #d9a441;
+}
+body.device-desktop #bottom-live-ticker-wrap {
+    bottom: 10px;
+    left: 12px;
+    gap: 6px;
+    max-width: calc(100vw - 560px);
+}
+body.device-desktop #bottom-live-ticker-wrap .ticker-toggle-btn {
+    padding: 5px 11px;
+    font-size: 12px;
+}
+body.device-desktop #bottom-live-ticker-wrap .live-ticker-viewport {
+    min-width: clamp(360px, 28vw, 440px);
+    padding: 6px 12px;
+    border-radius: 10px;
+    background: linear-gradient(180deg, rgba(16, 36, 62, 0.92), rgba(9, 21, 38, 0.96));
+    border: 1.2px solid rgba(226, 185, 96, 0.55);
+    box-shadow: inset 0 1px 0 rgba(255, 240, 200, 0.16), 0 6px 18px rgba(0, 0, 0, 0.42);
+    backdrop-filter: blur(8px);
+}
+body.device-desktop #bottom-live-ticker-wrap .live-ticker-track {
+    font-size: 13px;
+    line-height: 1.42;
+}
+/* Điểm nhấn màu cho từ khóa săn hàng quan trọng trong Bản tin / Nhật ký */
+.log-hl-key {
+    color: #fde047;
+    font-weight: 800;
+}
+.log-hl-ins {
+    color: #67e8f9;
+    font-weight: 800;
+}
+.log-hl-storm {
+    color: #fca5a5;
+    font-weight: 800;
+}
+.log-hl-port {
+    color: #86efac;
+    font-weight: 800;
+}
+
+/* ============================================================================
+   MOBILE WEB — FIX BẢNG SANDBOX CREATIVE (Z-INDEX 300, KHÓA CHIỀU CAO, CUỘN MƯỢT, 2 CỘT)
+   (Chỉ áp dụng cho body.device-mobile; giữ nguyên 100% bản Máy tính device-desktop)
+   ============================================================================ */
+body.device-mobile #sandbox-creative-panel {
+    position: fixed !important;
+    top: max(8px, env(safe-area-inset-top)) !important;
+    left: 50% !important;
+    right: auto !important;
+    bottom: auto !important;
+    transform: translateX(-50%) !important;
+    width: min(620px, calc(100vw - env(safe-area-inset-left) - env(safe-area-inset-right) - 24px)) !important;
+    max-width: calc(100vw - 24px) !important;
+    max-height: calc(100dvh - 16px - env(safe-area-inset-top) - env(safe-area-inset-bottom)) !important;
+    z-index: 300 !important;
+    display: flex;
+    flex-direction: column;
+}
+body.device-mobile #sandbox-creative-panel.hidden {
+    display: none !important;
+}
+body.device-mobile #sandbox-creative-panel .sandbox-card {
+    display: flex;
+    flex-direction: column;
+    max-height: 100%;
+    height: 100%;
+    overflow: hidden;
+}
+body.device-mobile #sandbox-creative-panel .hud-card-header {
+    flex-shrink: 0;
+    padding: 8px 12px;
+}
+body.device-mobile #sandbox-creative-panel .hud-card-title-text {
+    font-size: 13px;
+}
+body.device-mobile #sandbox-creative-panel .sandbox-body {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+    touch-action: pan-y;
+    overscroll-behavior: contain;
+    padding: 8px 10px 26px 10px;
+}
+body.device-mobile #sandbox-creative-panel .sandbox-toggles-row {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px;
+    margin-bottom: 8px;
+}
+body.device-mobile #sandbox-creative-panel .sandbox-toggles-row .sb-toggle-btn,
+body.device-mobile #sandbox-creative-panel .sandbox-toggles-row .sb-win-btn,
+body.device-mobile #sandbox-creative-panel .sandbox-toggles-row .sb-exit-btn {
+    min-height: 34px;
+    padding: 5px 8px;
+    font-size: 11.5px;
+    line-height: 1.25;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    gap: 4px;
+    white-space: normal;
+}
+body.device-mobile #sandbox-creative-panel .sandbox-toggles-row .sb-exit-btn {
+    grid-column: 1 / -1;
+    min-height: 32px;
+}
+body.device-mobile #sandbox-creative-panel .sandbox-res-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 6px;
+}
+@media (max-width: 560px) {
+    body.device-mobile #sandbox-creative-panel .sandbox-res-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+body.device-mobile #sandbox-creative-panel .sb-res-box {
+    padding: 6px 5px;
+    font-size: 11px;
+}
+body.device-mobile #sandbox-creative-panel .sb-pm-btns {
+    flex-wrap: wrap;
+    gap: 4px;
+}
+body.device-mobile #sandbox-creative-panel .sb-pm-btns button {
+    min-height: 28px;
+    padding: 3px 7px;
+    font-size: 11px;
+}
+
+/* Tự ẩn toàn bộ HUD Mobile khi bảng Sandbox đang mở để không nút nào đè lên bảng */
+body.device-mobile.mobile-sandbox-open .mobile-top-bar,
+body.device-mobile.mobile-sandbox-open .mobile-left-tabs,
+body.device-mobile.mobile-sandbox-open .mobile-left-drawer,
+body.device-mobile.mobile-sandbox-open .mobile-quick-tools,
+body.device-mobile.mobile-sandbox-open .mobile-move-confirm-bar,
+body.device-mobile.mobile-sandbox-open .mobile-tap-info-card,
+body.device-mobile.mobile-sandbox-open .mob-floating-context-btn,
+body.device-mobile.mobile-sandbox-open .mob-weather-popover,
+body.device-mobile.mobile-sandbox-open .mob-event-toast-banner {
+    opacity: 0 !important;
+    pointer-events: none !important;
+}
+/* Nếu mở Modal lớn (Chiến thắng / Quiz / Giao thương) từ trong Sandbox thì tạm ẩn Sandbox */
+body.device-mobile.mobile-modal-open #sandbox-creative-panel {
+    opacity: 0 !important;
+    pointer-events: none !important;
+}
+
+/* ============================================================================
+   MOBILE WEB — NÚT SỬA TÀU CẠNH MÁU (❤️ HP) TRONG NGĂN KÉO KHO
+   (Chỉ áp dụng cho body.device-mobile)
+   ============================================================================ */
+body.device-mobile .mob-hp-repair-chip {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    padding: 5px 8px;
+}
+body.device-mobile #btn-mob-repair-ship.mob-hp-repair-btn {
+    position: relative;
+    z-index: 5;
+    pointer-events: auto !important;
+    cursor: pointer;
+    padding: 3px 9px;
+    min-height: 28px;
+    font-size: 12px;
+    font-weight: 800;
+    border-radius: 7px;
+    border: 1.2px solid rgba(148, 163, 184, 0.45);
+    background: rgba(15, 36, 62, 0.9);
+    color: #e2e8f0;
+    transition: transform 0.12s ease, box-shadow 0.15s ease, border-color 0.15s ease;
+    touch-action: manipulation;
+}
+body.device-mobile #btn-mob-repair-ship.mob-hp-repair-btn.is-ready {
+    border-color: #34d399;
+    background: linear-gradient(135deg, rgba(16, 108, 82, 0.95), rgba(6, 78, 59, 0.98));
+    color: #ecfdf5;
+    box-shadow: 0 0 10px rgba(52, 211, 153, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.22);
+}
+body.device-mobile #btn-mob-repair-ship.mob-hp-repair-btn:active:not(:disabled) {
+    transform: scale(0.95);
+}
+body.device-mobile #btn-mob-repair-ship.mob-hp-repair-btn:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+    border-color: rgba(148, 163, 184, 0.3);
+    background: rgba(15, 23, 42, 0.55);
+    color: #94a3b8;
+    box-shadow: none;
+}
+
 </style>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
@@ -10676,30 +11259,22 @@ body.device-mobile.tut-mobile-drawer-open #tut-dialogue-overlay {
             </div>
 
             <div class="mm-mode-dock">
-                <div class="mm-secondary-row">
-                    <button type="button" class="mm-mode-btn mm-mode-code" onclick="window.DeviceModeManager && window.DeviceModeManager.ensureMobileFullscreen(); window.GAME && window.GAME.openQuickRoomCodeFromMainMenu()">
-                        <span class="mm-sec-icon">🔑</span>
-                        <span class="mm-sec-text">
-                            <strong>NHẬP MÃ PHÒNG</strong>
-                            <small>Mã 6 ký tự</small>
-                        </span>
-                    </button>
-                    <button type="button" class="mm-mode-btn mm-mode-sandbox" onclick="window.DeviceModeManager && window.DeviceModeManager.ensureMobileFullscreen(); window.GAME && window.GAME.startSoloSandboxMode()">
-                        <span class="mm-sec-icon">🧭</span>
-                        <span class="mm-sec-text">
-                            <strong>SÁNG TẠO (SANDBOX)</strong>
-                            <small>Thử nghiệm tự do</small>
-                        </span>
-                    </button>
-                </div>
+                <button type="button" class="mm-mode-btn mm-mode-sandbox" onclick="window.DeviceModeManager && window.DeviceModeManager.ensureMobileFullscreen(); window.GAME && window.GAME.startSoloSandboxMode()">
+                    <span class="mm-sec-icon">🧭</span>
+                    <span class="mm-sec-text">
+                        <strong>SÁNG TẠO (SANDBOX)</strong>
+                        <small>Thử nghiệm tự do • Mở khóa mọi tính năng</small>
+                    </span>
+                    <span class="mm-sec-arrow" aria-hidden="true">›</span>
+                </button>
 
                 <button type="button" class="mm-mode-btn mm-mode-pvp" onclick="window.DeviceModeManager && window.DeviceModeManager.ensureMobileFullscreen(); window.GAME && window.GAME.openPvpLobbyFromMainMenu()">
                     <span class="mm-mode-icon">⚔️</span>
                     <span class="mm-mode-text">
                         <strong>ĐẤU PVP (2–5 NGƯỜI)</strong>
-                        <small>Tạo Phòng Mới • Phòng Công Khai • Thi Đấu Chiến Thuật</small>
+                        <small>Tạo Phòng • Nhập Mã • Phòng Công Khai</small>
                     </span>
-                    <span class="mm-mode-arrow">▶</span>
+                    <span class="mm-mode-arrow" aria-hidden="true">▶</span>
                 </button>
             </div>
         </div>
@@ -10986,6 +11561,16 @@ body.device-mobile.tut-mobile-drawer-open #tut-dialogue-overlay {
             </div>
             <button type="button" class="inmatch-chat-close-btn" onclick="window.GAME && window.GAME.closeInMatchChatBox()" title="Đóng khung chat (Esc)">✕</button>
         </div>
+        <div id="mob-chat-tabs" class="mob-chat-tabs" role="tablist">
+            <button type="button" id="mob-chat-tab-chat" class="mob-chat-tab active" role="tab" onclick="window.GAME && window.GAME.switchMobileChatTab('chat')">💬 Trò chuyện</button>
+            <button type="button" id="mob-chat-tab-news" class="mob-chat-tab" role="tab" onclick="window.GAME && window.GAME.switchMobileChatTab('news')">
+                📰 Bản tin biển <span id="mob-news-tab-dot" class="mob-news-tab-dot hidden"></span>
+            </button>
+        </div>
+        <div id="mob-news-tab-panel" class="mob-news-tab-panel hidden">
+            <div id="mob-news-pinned-rare" class="mob-news-pinned-rare"></div>
+            <div id="mob-news-log-list" class="mob-news-log-list"></div>
+        </div>
         <div id="inmatch-chat-sandbox-note" class="inmatch-chat-sandbox-note hidden">
             🧭 Chế độ Sáng Tạo — Chat chỉ hiển thị cục bộ
         </div>
@@ -11088,7 +11673,7 @@ body.device-mobile.tut-mobile-drawer-open #tut-dialogue-overlay {
                         <div class="h-inv-chip key-k2" title="Chìa khóa Cấp 2 (Tối đa 1)">K2:<span id="inv-k2">0</span>/1</div>
                         <div class="h-inv-chip key-k3" title="Chìa khóa Cấp 3 (Tối đa 1)">K3:<span id="inv-k3">0</span>/1</div>
                         <div id="stat-streak-chip" class="h-inv-chip streak-chip" title="Chuỗi Thông Thái: Trả lời đúng 5 câu Địa lý liên tiếp nhận +1 AP miễn phí lượt sau!">🔥 0/5</div>
-                        <div id="inv-serpent-chip" class="h-inv-chip serpent-chip hidden" title="Bảo Hiểm Hàng Hải Quốc Tế: Tự động hồi 2 HP khi máu về 0!">🛡️ Bảo Hiểm</div>
+                        <div id="inv-serpent-chip" class="h-inv-chip serpent-chip hidden" title="Bảo Hiểm Hàng Hải Quốc Tế: Tự động hồi 2 HP khi máu về 0! Chỉ mở bán ngẫu nhiên tại Thương cảng sau phút 20 với giá 15 Vàng — theo dõi Bảng tin để biết cảng nào đang có hàng.">🛡️ Bảo Hiểm</div>
                     </div>
 
                     <div class="horiz-bottom-right">
@@ -11242,6 +11827,7 @@ body.device-mobile.tut-mobile-drawer-open #tut-dialogue-overlay {
          ========================================================================= -->
     <header id="mobile-top-bar" class="mobile-top-bar hidden" aria-label="Thanh thông số di động">
         <div class="mob-top-left">
+            <span id="mob-top-round" data-mobile-hud="round-number" class="mob-round-pill">Lượt 1</span>
             <span id="mob-top-turn" data-mobile-hud="turn-status" class="mob-turn-pill">🎯 Lượt bạn</span>
             <span id="mob-top-clock" data-mobile-hud="turn-timer" class="mob-clock-pill">00:00</span>
             <span id="mob-top-ap" data-mobile-hud="ap" class="mob-stat-pill ap">⚡ 5 <small>AP</small></span>
@@ -11274,6 +11860,11 @@ body.device-mobile.tut-mobile-drawer-open #tut-dialogue-overlay {
         <div id="mob-weather-pop-body" class="mob-weather-pop-body"></div>
     </div>
 
+    <!-- THANH THÔNG BÁO NỔI 5 GIÂY (BẢN TIN KEY / BẢO HIỂM / THỜI TIẾT / RESET CẢNG — CHỈ MOBILE) -->
+    <button type="button" id="mob-event-toast-banner" class="mob-event-toast-banner hidden" title="Chạm để mở ngay Bản tin biển" onclick="window.GAME && window.GAME.openMobileNewsTab()">
+        <span id="mob-event-toast-text"></span>
+    </button>
+
     <!-- CẠNH TRÁI: 3 NÚT THẺ NGĂN KÉO TRƯỢT (KHO, VẬN ĐƠN, BẢNG ĐIỂM) -->
     <nav id="mobile-left-tabs" class="mobile-left-tabs hidden" aria-label="Ngăn kéo thông tin">
         <button type="button" id="mob-tab-cargo" data-mobile-hud="cargo-tab" class="mob-left-tab-btn" onclick="window.GAME && window.GAME.toggleMobileLeftDrawer('cargo')">
@@ -11284,6 +11875,9 @@ body.device-mobile.tut-mobile-drawer-open #tut-dialogue-overlay {
         </button>
         <button type="button" id="mob-tab-ranks" data-mobile-hud="rank-tab" class="mob-left-tab-btn" onclick="window.GAME && window.GAME.toggleMobileLeftDrawer('ranks')">
             👥 Bảng điểm
+        </button>
+        <button type="button" id="btn-mob-reopen-sandbox" data-mobile-hud="sandbox-btn" class="mob-left-tab-btn mob-sandbox-tab hidden" onclick="window.GAME && window.GAME.toggleSandboxPanel()">
+            🛠️ Sáng tạo
         </button>
     </nav>
 
@@ -11309,11 +11903,9 @@ body.device-mobile.tut-mobile-drawer-open #tut-dialogue-overlay {
             <button type="button" id="btn-mob-center-ship" data-mobile-hud="center-ship-btn" class="mob-tool-btn" title="Về vị trí tàu của bạn" onclick="window.GAME && window.GAME.mobileCenterOnShip()">🎯</button>
             <button type="button" id="btn-mob-storm-toggle" data-mobile-hud="storm-zones-btn" class="mob-tool-btn" title="Bật / Tắt 6 Vùng & Mỏ bão phong tỏa" onclick="window.GAME && window.GAME.mobileToggleStormOverlay()">🌪️</button>
             <button type="button" id="btn-mob-compass-reset" data-mobile-hud="compass-btn" class="mob-tool-btn" title="Đặt lại góc nhìn chuẩn Bắc–Nam" onclick="window.GAME && window.GAME.mobileResetCompass()">🧭</button>
+            <button type="button" id="btn-mob-labels-toggle" data-mobile-hud="map-labels-btn" class="mob-tool-btn" title="Bật / Tắt tên Di tích & Thương Cảng trên bản đồ" onclick="window.GAME && window.GAME.mobileToggleMapLabels()">🏷️</button>
         </div>
         <div class="mob-right-lower">
-            <button type="button" id="btn-mob-context-action" data-mobile-hud="context-action-btn" class="mob-thumb-btn mob-thumb-context hidden" onclick="window.GAME && window.GAME.triggerContextualActionOnCurrentHex()">
-                ⚓ Hành động
-            </button>
             <button type="button" id="btn-mob-trade" data-mobile-hud="trade-btn" class="mob-thumb-btn mob-thumb-trade" onclick="window.GAME && window.GAME.openMaritimeMarketModal()">
                 🤝 Giao thương
             </button>
@@ -11322,6 +11914,11 @@ body.device-mobile.tut-mobile-drawer-open #tut-dialogue-overlay {
             </button>
         </div>
     </div>
+
+    <!-- NÚT HÀNH ĐỘNG Ô NỔI (KHAI THÁC / VÀO CẢNG / CHINH PHỤC DI TÍCH — HIỆN NGAY KHI TÀU DỪNG) -->
+    <button type="button" id="btn-mob-context-action" data-mobile-hud="context-action-btn" class="mob-floating-context-btn hidden" onclick="window.GAME && window.GAME.triggerContextualActionOnCurrentHex()">
+        ⚓ Hành động
+    </button>
 
     <div id="mobile-move-confirm-bar" class="mobile-move-confirm-bar hidden" role="region" aria-label="Xác nhận hải trình">
         <div id="mobile-move-warning" class="mobile-move-warning hidden"></div>
@@ -21781,7 +22378,7 @@ window.World3D = World3D;
             if (sel.includes("#btn-context-action")) return '[data-mobile-hud="context-action-btn"]';
             if (sel.includes("#btn-end-turn")) return '[data-mobile-hud="end-turn-btn"]';
             if (sel.includes("#btn-reset-cam")) return '[data-mobile-hud="center-ship-btn"]';
-            if (sel.includes("ap-pill") || sel.includes("#stat-ap")) return '[data-mobile-hud="ap"]';
+            if (sel.includes("sky-pill") || sel.includes("ap-pill") || sel.includes("#stat-ap")) return '[data-mobile-hud="ap"]';
             if (sel.includes("rose-pill") || sel.includes("#btn-repair-ship")) return '[data-mobile-hud="cargo-capacity"]';
             if (sel.includes("gold-pill") || sel.includes("#stat-coins")) return '[data-mobile-hud="gold"]';
             if (sel.includes("emerald-pill") || sel.includes("#stat-relics")) return '[data-mobile-hud="score"]';
@@ -22754,11 +23351,13 @@ window.World3D = World3D;
             .replace(/&#39;/gi, "'");
 
         // 2. Từ điển giải nghĩa từ viết tắt & ký hiệu Địa lý / Game (cụm dài trước, giữ ranh giới từ tiếng Việt)
-        const wordBound = (pattern) => {
+        const wordBound = (pattern, caseSensitive = false) => {
+            const flagsU = caseSensitive ? "gu" : "giu";
+            const flagsFallback = caseSensitive ? "g" : "gi";
             try {
-                return new RegExp(`(?<![\\p{L}\\p{N}_])(?:${pattern})(?![\\p{L}\\p{N}_])`, "giu");
+                return new RegExp(`(?<![\\p{L}\\p{N}_])(?:${pattern})(?![\\p{L}\\p{N}_])`, flagsU);
             } catch (e) {
-                return new RegExp(`(^|[^A-Za-z0-9_])(${pattern})(?=$|[^A-Za-z0-9_])`, "gi");
+                return new RegExp(`(^|[^A-Za-z0-9_])(${pattern})(?=$|[^A-Za-z0-9_])`, flagsFallback);
             }
         };
 
@@ -22770,7 +23369,7 @@ window.World3D = World3D;
             [/⭐/g, " điểm vinh quang "],
             [/💰/g, " xu vàng "],
             [/❤️|❤/g, " máu tàu "],
-            [/⚡\s*AP\b/gi, " điểm hành động ây pi "],
+            [/⚡\s*AP\b/g, " điểm hành động ây pi "],
             [/50\s*\/\s*50/g, "năm mươi năm mươi"],
             [/\b5\/5\b/g, "5 trên 5"],
             [/\b6\/6\b/g, "6 trên 6"],
@@ -22824,13 +23423,17 @@ window.World3D = World3D;
             ["Sandbox", "xen bóc"],
             ["PvP", "pi vi pi"],
             ["P2P", "pi tu pi"],
-            ["FDI", "ép đi ai"],
-            ["GRDP", "gi a đi pi"],
-            ["GDP", "gi đi pi"],
-            ["AP", "ây pi"],
-            ["HP", "ết pi"],
-            ["HUD", "ết diu đi"],
-            ["AI", "ây ai"],
+            ["FDI", "ép đi ai", true],
+            ["GRDP", "gi a đi pi", true],
+            ["GDP", "gi đi pi", true],
+            ["AP", "ây pi", true],
+            ["HP", "ết pi", true],
+            ["HUD", "ết diu đi", true],
+            ["AI", "ây ai", true],
+            ["XP", "ếch pi", true],
+            ["PC", "pi xi", true],
+            ["UI", "diu ai", true],
+            ["QR", "kiu a", true],
             ["Key", "ki"],
             ["Bot", "bót"],
             ["Quiz", "quít"],
@@ -22842,8 +23445,8 @@ window.World3D = World3D;
             ["UNESCO", "diu nét cô"],
             ["Karst", "các xtơ"]
         ];
-        for (const [pat, rep] of boundedRules) {
-            const re = wordBound(pat);
+        for (const [pat, rep, caseSens] of boundedRules) {
+            const re = wordBound(pat, Boolean(caseSens));
             text = text.replace(re, rep);
         }
 
@@ -23193,6 +23796,7 @@ class GoldenJourneyGame {
         // 45-Minute In-Game Clock & Automatic Phased Weather Engine
         this.matchElapsedSec = 0;
         this.earlyLockReleased = Boolean(this.sandboxMode);
+        this.insuranceUnlockedNotified = Boolean(this.sandboxMode);
         this.exhaustedTiersNotified = new Set();
         this.blockedMineIds = [];
         this.finalFiveMinNotified = false;
@@ -23488,7 +24092,7 @@ class GoldenJourneyGame {
         const topHud = document.getElementById("top-hud-bar");
         if (topHud) topHud.classList.add("hidden-hud");
         if (typeof document !== "undefined" && document.body && document.body.classList) {
-            document.body.classList.remove("mobile-modal-open");
+            document.body.classList.remove("mobile-modal-open", "mobile-sandbox-open");
             document.body.classList.remove("tut-mobile-drawer-open");
         }
         this._tutWaitingDrawerTab = null;
@@ -24530,6 +25134,24 @@ class GoldenJourneyGame {
         }
         if (typeof this.closeModal === "function") {
             this.closeModal();
+        }
+        if (typeof this.releaseMobileTutorialDrawer === "function") {
+            this.releaseMobileTutorialDrawer();
+        }
+        if (typeof this.closeMobileWeatherPopover === "function") {
+            this.closeMobileWeatherPopover();
+        }
+        if (typeof this.hideMobileInfoCard === "function") {
+            this.hideMobileInfoCard();
+        }
+        if (typeof window !== "undefined" && window.TutorialUI && typeof window.TutorialUI.hideAll === "function") {
+            window.TutorialUI.hideAll();
+        }
+        if (typeof this.clearTutorialHudStaging === "function") {
+            this.clearTutorialHudStaging();
+        }
+        if (typeof document !== "undefined" && document.body && document.body.classList) {
+            document.body.classList.remove("mobile-modal-open", "mobile-sandbox-open", "tut-mobile-drawer-open", "tut-modal-active");
         }
         this.pendingQuiz = null;
         this.pendingFDIManifestContext = null;
@@ -26709,15 +27331,65 @@ class GoldenJourneyGame {
                     () => p && this.world && this.world.focusCameraOnHex(p.q, p.r, 30)
                 );
                 let wheelAccum = 0;
+                let zoomCompleted = false;
+                const triggerZoomDone = () => {
+                    if (zoomCompleted) return;
+                    zoomCompleted = true;
+                    this.completeTutorialCh1A(false);
+                };
                 const onWheel = (e) => {
                     if (!this.state || !this.state.isTutorial || this.state.tutorialSubStep !== "1A") return;
                     wheelAccum += Math.abs(e.deltaY || 0);
-                    if (wheelAccum >= 40) {
-                        this.completeTutorialCh1A(false);
+                    if (wheelAccum >= 40) triggerZoomDone();
+                };
+
+                // Mobile Pinch-to-Zoom detection (chụm/tách 2 ngón tay hoặc thay đổi khoảng cách camera > 8%)
+                let pinchStartDist = null;
+                const getCamDist = () => {
+                    if (!this.world || !this.world.camera || !this.world.controls || !this.world.controls.target) return null;
+                    return this.world.camera.position.distanceTo(this.world.controls.target);
+                };
+                let initialCamDist = getCamDist();
+                setTimeout(() => {
+                    if (this.state && this.state.isTutorial && this.state.tutorialSubStep === "1A") {
+                        initialCamDist = getCamDist();
+                    }
+                }, 650);
+
+                const onTouchStart = (e) => {
+                    if (!this.state || !this.state.isTutorial || this.state.tutorialSubStep !== "1A") return;
+                    if (e.touches && e.touches.length === 2) {
+                        const dx = e.touches[0].clientX - e.touches[1].clientX;
+                        const dy = e.touches[0].clientY - e.touches[1].clientY;
+                        pinchStartDist = Math.hypot(dx, dy);
+                        if (!initialCamDist) initialCamDist = getCamDist();
                     }
                 };
+                const onTouchMove = (e) => {
+                    if (!this.state || !this.state.isTutorial || this.state.tutorialSubStep !== "1A") return;
+                    if (e.touches && e.touches.length === 2) {
+                        const dx = e.touches[0].clientX - e.touches[1].clientX;
+                        const dy = e.touches[0].clientY - e.touches[1].clientY;
+                        const curSpread = Math.hypot(dx, dy);
+                        if (pinchStartDist && pinchStartDist > 10 && Math.abs(curSpread - pinchStartDist) / pinchStartDist > 0.08) {
+                            triggerZoomDone();
+                            return;
+                        }
+                        const curCamDist = getCamDist();
+                        if (initialCamDist && curCamDist && Math.abs(curCamDist - initialCamDist) / initialCamDist > 0.08) {
+                            triggerZoomDone();
+                        }
+                    }
+                };
+                const onTouchEnd = (e) => {
+                    if (!e.touches || e.touches.length < 2) pinchStartDist = null;
+                };
+
                 const canvasEl = (this.world && this.world.renderer && this.world.renderer.domElement) || window;
                 this.registerTutorialInputListener(canvasEl, "wheel", onWheel, { passive: true });
+                this.registerTutorialInputListener(canvasEl, "touchstart", onTouchStart, { passive: true });
+                this.registerTutorialInputListener(canvasEl, "touchmove", onTouchMove, { passive: true });
+                this.registerTutorialInputListener(canvasEl, "touchend", onTouchEnd, { passive: true });
             },
             step1AActionText
         );
@@ -26895,7 +27567,8 @@ class GoldenJourneyGame {
         });
         if (destHex && this.world) {
             if (typeof this.world.setTutorialBeacon === "function") {
-                this.world.setTutorialBeacon(destHex.q, destHex.r, "👇 BẤM 2 LẦN");
+                const ch1cBeaconLabel = this.isMobileDeviceMode() ? "👆 CHẠM CẮM GHIM" : "👇 BẤM 2 LẦN";
+                this.world.setTutorialBeacon(destHex.q, destHex.r, ch1cBeaconLabel);
             }
             if (typeof this.world.zoomFocusTutorialTarget === "function") {
                 this.world.zoomFocusTutorialTarget(destHex, p);
@@ -26905,9 +27578,12 @@ class GoldenJourneyGame {
         }
 
         const step1CActionText = "<strong>Việc cần làm:</strong> Bấm <strong>Chuột Trái 2 lần</strong> vào ô biển có mũi tên <strong>👇 BẤM 2 LẦN</strong> để lái tàu tới! <em>(Chuột Phải để hủy đường)</em>";
+        const ch1cPurpose = this.isMobileDeviceMode()
+            ? "⛵ BƯỚC 1C — LÁI TÀU CÁCH 1 (CHẠM CẮM GHIM)"
+            : "⛵ BƯỚC 1C — LÁI TÀU CÁCH 1 (BẤM CHUỘT TRÁI 2 LẦN)";
         ui.showDialogue(
             "Chương 1/6: Làm Chủ Bản Đồ & Lái Tàu",
-            "⛵ BƯỚC 1C — LÁI TÀU CÁCH 1 (BẤM CHUỘT TRÁI 2 LẦN)",
+            ch1cPurpose,
             [
                 "Bây giờ hãy học <strong>Cách 1: Bấm Chuột Trái 2 Lần</strong>!",
                 "• <strong>Bấm lần 1</strong> vào ô biển có mũi tên vàng để <strong>khóa trước đường đi</strong>.<br>• <strong>Bấm lần 2</strong> vào đúng ô đó để xác nhận cho tàu chạy! (Nếu đổi ý, bấm <strong>Chuột Phải</strong> để hủy đường đi)."
@@ -27090,6 +27766,7 @@ class GoldenJourneyGame {
                         this.updateUI();
                         const mobAp = (typeof document !== "undefined") ? document.querySelector('[data-mobile-hud="ap"]') : null;
                         if (mobAp && mobAp.classList) mobAp.classList.add("mob-ap-demo-pulse");
+                        if (ui && typeof ui.repositionHudFocus === "function") ui.repositionHudFocus();
                     }, 480));
                     apDemoTimers.push(setTimeout(() => {
                         if (!this.state || !this.state.isTutorial || this.state.tutorialSubStep !== "2A_AP") return;
@@ -27097,6 +27774,8 @@ class GoldenJourneyGame {
                         this.updateUI();
                         const mobAp = (typeof document !== "undefined") ? document.querySelector('[data-mobile-hud="ap"]') : null;
                         if (mobAp && mobAp.classList) mobAp.classList.remove("mob-ap-demo-pulse");
+                        // Giữ nguyên vòng khoanh sáng Spotlight quanh ô AP cho đến khi người chơi chủ động bấm Tiếp tục
+                        if (ui && typeof ui.repositionHudFocus === "function") ui.repositionHudFocus();
                     }, 1250));
                 },
                 onLeave: () => {
@@ -27128,6 +27807,14 @@ class GoldenJourneyGame {
                     }
                     if (this.isMobileDeviceMode()) {
                         this.openMobileLeftDrawerForTutorial("cargo");
+                        setTimeout(() => {
+                            if (!this.state || !this.state.isTutorial || this.state.tutorialSubStep !== "2A_HP") return;
+                            const capSec = (typeof document !== "undefined") ? document.querySelector('[data-mobile-hud="cargo-capacity"]') : null;
+                            if (capSec && typeof capSec.scrollIntoView === "function") {
+                                try { capSec.scrollIntoView({ behavior: "smooth", block: "center" }); } catch (e) {}
+                            }
+                            if (ui && typeof ui.repositionHudFocus === "function") ui.repositionHudFocus();
+                        }, 120);
                     }
                 },
                 onLeave: () => {
@@ -30086,6 +30773,7 @@ class GoldenJourneyGame {
 
         this.matchElapsedSec = 0;
         this.earlyLockReleased = Boolean(this.sandboxMode);
+        this.insuranceUnlockedNotified = Boolean(this.sandboxMode);
         this.exhaustedTiersNotified = new Set();
         this.blockedMineIds = [];
         this.finalFiveMinNotified = false;
@@ -30295,7 +30983,7 @@ class GoldenJourneyGame {
             {
                 id: "init_1",
                 round: 1,
-                text: "⚓ 6 Thương Cảng mở bán Đặc sản (2 Xu), Bảo Hiểm Hàng Hải (10 Xu) & Chìa Khóa Di Tích — Lúa/Gỗ/Sắt chỉ khai thác Mỏ hoặc mua Chợ P2P!"
+                text: "⚓ 6 Thương Cảng mở bán Đặc sản (2 Xu), Chìa Khóa Di Tích & 🛡️ Bảo Hiểm Hàng Hải Quốc Tế (mở bán ngẫu nhiên sau phút 20:00, giá 15 Vàng — theo dõi Bảng Tin)!"
             },
             {
                 id: "init_2",
@@ -31998,6 +32686,10 @@ class GoldenJourneyGame {
     //   + Randomized port resource batch deals
     //   + 🛡️ Bảo Hiểm Hàng Hải Quốc Tế (10 Xu: Passive revival to 2 HP when HP hits 0)
     // ------------------------------------------------------------------------
+    isMaritimeInsuranceUnlocked() {
+        return Boolean(this.sandboxMode || (this.matchElapsedSec || 0) >= 20 * 60);
+    }
+
     resetAllPortInventories(notify = true) {
         this.portResetRemainingSec = this.portResetIntervalSec;
         const portNames = [
@@ -32010,11 +32702,19 @@ class GoldenJourneyGame {
         ];
         // KEY-2: Thuật toán phân bổ Key khan hiếm (có nơi bán, nơi trống) mỗi 08:30
         const earlyLocked = this.isEarlyGameMonumentLockActive();
+        const insUnlocked = this.isMaritimeInsuranceUnlocked();
         const portIndices = [0, 1, 2, 3, 4, 5];
         for (let i = portIndices.length - 1; i > 0; i--) {
             const j = Math.floor(Math.random() * (i + 1));
             [portIndices[i], portIndices[j]] = [portIndices[j], portIndices[i]];
         }
+        // Phân bổ ngẫu nhiên Bảo Hiểm Hàng Hải Quốc Tế (chỉ mở bán sau phút 20:00, chọn ngẫu nhiên 2/6 cảng, giá 15 Vàng)
+        const insIndices = [0, 1, 2, 3, 4, 5];
+        for (let i = insIndices.length - 1; i > 0; i--) {
+            const j = Math.floor(Math.random() * (i + 1));
+            [insIndices[i], insIndices[j]] = [insIndices[j], insIndices[i]];
+        }
+        const insStockSet = new Set(insUnlocked ? [insIndices[0], insIndices[1]] : []);
         const keyDistribution = [null, null, null, null, null, null];
 
         if (earlyLocked) {
@@ -32069,6 +32769,8 @@ class GoldenJourneyGame {
                 availableKeyTier: keyTier,
                 keyPrice: keyTier !== null ? keyPrices[keyTier] : 0,
                 keyStock: keyTier !== null ? 1 : 0,
+                insuranceStock: insStockSet.has(regId) ? 1 : 0,
+                insurancePrice: 15,
                 specialtyStock: 3,
                 randomBatches: [
                     { resType: "food", icon: "🌾", name: "Lô Lúa Tiếp Tế", qty: randFoodQty, cost: 1 },
@@ -32081,10 +32783,14 @@ class GoldenJourneyGame {
         if (notify && this.isGameStarted) {
             const shortNames = ["Cái Lân", "Hải Phòng", "Tiên Sa", "Quy Nhơn", "Cái Mép", "Cần Thơ"];
             const stockedEntries = [];
+            const insStockedNames = [];
             for (let rId = 0; rId < 6; rId++) {
                 const kt = this.portInventories[rId].availableKeyTier;
                 if (kt !== null && kt !== undefined) {
                     stockedEntries.push(`${shortNames[rId]} (Key ${kt})`);
+                }
+                if ((this.portInventories[rId].insuranceStock || 0) > 0) {
+                    insStockedNames.push(shortNames[rId]);
                 }
             }
             let intelText = "";
@@ -32094,6 +32800,11 @@ class GoldenJourneyGame {
                 intelText = earlyLocked
                     ? "📡 Tin cảng: Toàn bộ Di tích Cấp 1 đã được chinh phục — cả 6 Thương Cảng tạm trống Chìa Khóa!"
                     : "📡 Tin cảng: Toàn bộ 9 Di tích đã được chinh phục — cả 6 Thương Cảng ngừng nhập Chìa Khóa!";
+            }
+            if (insStockedNames.length > 0) {
+                const insIntel = `🛡️ Tin Bảo Hiểm (15 Vàng): Thương Cảng ${insStockedNames.join(", ")} vừa nhập Bảo Hiểm Hàng Hải Quốc Tế (giá 15 Vàng — số lượng giới hạn)!`;
+                this.logEvent(`🔄 [Chu kỳ 08:30] ${insIntel}`);
+                this.addTradeBulletinNotice(insIntel);
             }
             this.logEvent(`🔄 [Chu kỳ 08:30] ${intelText}`);
             this.addTradeBulletinNotice(intelText);
@@ -32454,9 +33165,27 @@ class GoldenJourneyGame {
                         </div>
                         <div class="port-ki-card ins-card">
                             <div class="port-ki-title">🛡️ Bảo Hiểm Hàng Hải Quốc Tế</div>
-                            <div class="port-ki-sub">Tự cứu đắm &amp; hồi <strong>2 ❤️ HP</strong> khi máu về 0</div>
-                            <button class="btn-trade-action gold" ${p.hasSerpentCoin ? 'disabled' : ''} onclick="window.GAME.buySerpentCoinAtPort()">
-                                ${p.hasSerpentCoin ? '✅ Đã Sở Hữu' : '🛡️ Mua Bảo Hiểm (10 💰 Xu)'}
+                            <div class="port-ki-sub">${
+                                !this.isMaritimeInsuranceUnlocked()
+                                    ? "🔒 Mở bán ngẫu nhiên tại Thương Cảng sau phút <strong>20:00</strong> (giá <strong>15 💰 Vàng</strong>)"
+                                    : ((portInv && (portInv.insuranceStock || 0) > 0)
+                                        ? "Tự cứu đắm &amp; hồi <strong>2 ❤️ HP</strong> khi máu về 0 • Còn: <strong style='color:#4ade80'>1 suất</strong>"
+                                        : "⏳ Cảng này hiện chưa nhập hàng — theo dõi <strong>Bảng Tin</strong> để biết cảng đang bán!")
+                            }</div>
+                            <button class="btn-trade-action gold" ${
+                                (p.hasSerpentCoin || !this.isMaritimeInsuranceUnlocked() || !(portInv && (portInv.insuranceStock || 0) > 0))
+                                    ? 'disabled'
+                                    : ''
+                            } onclick="window.GAME.buySerpentCoinAtPort()">
+                                ${
+                                    p.hasSerpentCoin
+                                        ? '✅ Đã Sở Hữu'
+                                        : (!this.isMaritimeInsuranceUnlocked()
+                                            ? '🔒 Mở bán sau phút 20:00'
+                                            : ((portInv && (portInv.insuranceStock || 0) > 0)
+                                                ? '🛡️ Mua Bảo Hiểm (15 💰 Vàng)'
+                                                : '⏳ Hết hàng tại cảng này'))
+                                }
                             </button>
                         </div>
                     </div>
@@ -33607,17 +34336,31 @@ class GoldenJourneyGame {
             this.showToast("🛡️ Bạn đang sở hữu Bảo Hiểm Hàng Hải Quốc Tế trên tàu rồi!");
             return;
         }
-        if (p.coins < 10) {
-            this.showToast("Không đủ Xu! Cần 10 Xu để mua 🛡️ Bảo Hiểm Hàng Hải Quốc Tế.");
+        if (!this.isMaritimeInsuranceUnlocked()) {
+            this.showToast("🔒 Bảo Hiểm Hàng Hải Quốc Tế chỉ mở bán ngẫu nhiên tại Thương Cảng sau phút 20:00!");
+            return;
+        }
+        const portRegId = this.currentPortTile ? this.currentPortTile.regionId : null;
+        const portInv = (portRegId !== null && this.portInventories) ? this.portInventories[portRegId] : null;
+        if (!portInv || (portInv.insuranceStock || 0) <= 0) {
+            this.showToast("⏳ Thương Cảng này hiện không có Bảo Hiểm Hàng Hải! Hãy theo dõi Bảng Tin để biết cảng đang mở bán.");
+            return;
+        }
+        const price = 15;
+        if (p.coins < price) {
+            this.showToast("Không đủ Vàng! Cần 15 Vàng (Xu) để mua 🛡️ Bảo Hiểm Hàng Hải Quốc Tế.");
             return;
         }
         this.ensurePortApDeducted();
-        p.coins -= 10;
+        p.coins -= price;
+        portInv.insuranceStock = Math.max(0, (portInv.insuranceStock || 1) - 1);
         p.hasSerpentCoin = true;
         window.SFX.playRelicFanfare();
         this.world.triggerBurstAnimation(p.q, p.r, 0x38bdf8, 28);
-        this.logEvent(`🛡️ ${p.name} đã mua [Bảo Hiểm Hàng Hải Quốc Tế] với giá 10 Xu! (Tự động hồi 2 HP khi máu về 0).`);
-        this.showToast("🛡️ Đã trang bị Bảo Hiểm Hàng Hải Quốc Tế! Tự động hồi 2 HP nếu máu giảm về 0!");
+        const msg = `🛡️ ${p.name} đã mua [Bảo Hiểm Hàng Hải Quốc Tế] tại ${portInv.portName || "Thương Cảng"} với giá 15 Vàng!`;
+        this.logEvent(msg);
+        this.addTradeBulletinNotice(msg);
+        this.showToast("🛡️ Đã trang bị Bảo Hiểm Hàng Hải Quốc Tế (15 Vàng)! Tự động hồi 2 HP nếu máu giảm về 0!");
         this.updateUI();
         this.syncMultiplayerGameState();
         this.openTradePortModal(this.currentPortTile);
@@ -34721,6 +35464,34 @@ class GoldenJourneyGame {
             this.portResResetRemainingSec = this.portResResetIntervalSec || 300;
             if (!this.roomState.code || this.roomState.isHost) {
                 this.resetAllPortResourceStocks(true);
+                this.syncMultiplayerGameState();
+            }
+        }
+
+        // Đúng phút 20:00 (1200s): Mở bán ngẫu nhiên Bảo Hiểm Hàng Hải Quốc Tế (giá 15 Vàng) & phát thông báo lên Bảng Tin!
+        if (!this.insuranceUnlockedNotified && this.matchElapsedSec >= 20 * 60) {
+            this.insuranceUnlockedNotified = true;
+            if (!this.roomState.code || this.roomState.isHost) {
+                const shortNames = ["Cái Lân", "Hải Phòng", "Tiên Sa", "Quy Nhơn", "Cái Mép", "Cần Thơ"];
+                const insIndices = [0, 1, 2, 3, 4, 5];
+                for (let i = insIndices.length - 1; i > 0; i--) {
+                    const j = Math.floor(Math.random() * (i + 1));
+                    [insIndices[i], insIndices[j]] = [insIndices[j], insIndices[i]];
+                }
+                const picked = [insIndices[0], insIndices[1]];
+                if (this.portInventories) {
+                    for (let rId = 0; rId < 6; rId++) {
+                        if (this.portInventories[rId]) {
+                            this.portInventories[rId].insuranceStock = picked.includes(rId) ? 1 : 0;
+                            this.portInventories[rId].insurancePrice = 15;
+                        }
+                    }
+                }
+                const pickedNames = picked.map(id => shortNames[id]).join(", ");
+                const insUnlockMsg = `🛡️ [20:00] BẢO HIỂM HÀNG HẢI QUỐC TẾ CHÍNH THỨC MỞ BÁN! Hiện đang có hàng tại Thương Cảng ${pickedNames} — Giá 15 Vàng (số lượng giới hạn)!`;
+                this.logEvent(insUnlockMsg);
+                this.addTradeBulletinNotice(insUnlockMsg);
+                this.showToast(insUnlockMsg);
                 this.syncMultiplayerGameState();
             }
         }
@@ -36182,6 +36953,9 @@ class GoldenJourneyGame {
                 `;
             }).join("");
         }
+
+        // Đồng bộ HUD Mobile CUỐI updateUI() để nút Hành động ô (#btn-mob-context-action) và các chỉ số luôn khớp 100% ngay lập tức!
+        this.syncMobileControlsVisibility();
     }
 
     // ------------------------------------------------------------------------
@@ -36330,7 +37104,12 @@ class GoldenJourneyGame {
                     ? `<strong>🗝️ Key ${portInv.availableKeyTier} (${portInv.keyStock}/1)</strong>`
                     : `<strong>🗝️ Tạm trống Chìa Khóa</strong>`;
             title = `⚓ ${tile.portName} (${tile.region.name})`;
-            details = `Mua Đặc sản: ${tile.region.specialty.icon} ${tile.region.specialty.shortName} (2 Xu) • 🛡️ Bảo Hiểm Hàng Hải (10 Xu)<br/>📦 Tình trạng Key: ${keyInfoHtml}`;
+            const insTip = !this.isMaritimeInsuranceUnlocked()
+                ? "🛡️ Bảo Hiểm: Mở ngẫu nhiên sau phút 20:00 (15 Vàng)"
+                : ((portInv && (portInv.insuranceStock || 0) > 0)
+                    ? "🛡️ Bảo Hiểm Hàng Hải: <strong style='color:#4ade80'>Đang bán (15 Vàng)</strong>"
+                    : "🛡️ Bảo Hiểm: Tạm trống (xem Bảng Tin)");
+            details = `Mua Đặc sản: ${tile.region.specialty.icon} ${tile.region.specialty.shortName} (2 Xu) • ${insTip}<br/>📦 Tình trạng Key: ${keyInfoHtml}`;
         } else if (tile.resourceType) {
             const cdInfoMap = { food: "Hồi 2 vòng", wood: "Hồi 3 vòng", iron: "Hồi 4 vòng" };
             const defaultNameMap = { food: "🌾 Vựa Lúa / Ngư Trường", wood: "🌲 Lâm Trường Gỗ", iron: "⛏️ Mỏ Khoáng Sản Sắt" };
@@ -37110,7 +37889,7 @@ class GoldenJourneyGame {
                         <ul class="rule-formula-list">
                             <li>🧭 <strong>Cụm nút cạnh phải:</strong> <strong>🎯</strong> Về tàu • <strong>🌪️</strong> Bật/tắt 6 Vùng &amp; Mỏ bão phong tỏa • <strong>🧭</strong> Đặt lại hướng Bắc–Nam • <strong>🤝 Giao thương</strong> &amp; <strong>⏭️ Xong lượt</strong>.</li>
                             <li>📦 <strong>Ngăn kéo cạnh trái &amp; Chạm xem:</strong> Mở nhanh <strong>📦 Kho</strong>, <strong>📜 Vận đơn</strong>, <strong>👥 Bảng điểm</strong>; chạm 1 lần vào Cảng/Di tích/Đá ngầm để xem thông tin; Modal Quiz &amp; Giao thương tự chia <strong>2 cột ngang</strong>.</li>
-                            <li>🛠️ <strong>Sửa tàu:</strong> <span class="hl-gold">1 AP + 1 💰 + 1 🌲 = +1 ❤️ HP</span> • <strong>🛡️ Bảo Hiểm Hàng Hải</strong> (<span class="hl-gold">10 💰</span>): Tự hồi <span class="hl-mint">+2 ❤️ HP</span> khi máu về 0 (<span class="hl-mint">0 ô kho</span>).</li>
+                            <li>🛠️ <strong>Sửa tàu:</strong> <span class="hl-gold">1 AP + 1 💰 + 1 🌲 = +1 ❤️ HP</span> • <strong>🛡️ Bảo Hiểm Hàng Hải</strong> (<span class="hl-gold">15 💰 Vàng</span>): Tự hồi <span class="hl-mint">+2 ❤️ HP</span> khi máu về 0 (<span class="hl-mint">0 ô kho</span>) — <em>chỉ mở bán ngẫu nhiên tại Thương cảng sau phút 20, theo dõi Bảng tin để biết cảng nào đang có hàng</em>.</li>
                         </ul>
                     </div>
                 ` : `
@@ -37121,7 +37900,7 @@ class GoldenJourneyGame {
                         </div>
                         <ul class="rule-formula-list">
                             <li>🏷️ Phím <span class="rule-kbd">L</span>: Xoay 4 chế độ nhãn bản đồ (<span class="hl-sky">Gọn → Đầy đủ → Vùng &amp; Bão → Ẩn</span>) • <span class="rule-kbd">Esc</span>: Đóng cửa sổ / hủy đường.</li>
-                            <li>🛠️ <strong>Sửa tàu:</strong> <span class="hl-gold">1 AP + 1 💰 + 1 🌲 = +1 ❤️ HP</span> • <strong>🛡️ Bảo Hiểm Hàng Hải</strong> (<span class="hl-gold">10 💰</span>): Tự hồi <span class="hl-mint">+2 ❤️ HP</span> khi máu về 0 (<span class="hl-mint">0 ô kho</span>).</li>
+                            <li>🛠️ <strong>Sửa tàu:</strong> <span class="hl-gold">1 AP + 1 💰 + 1 🌲 = +1 ❤️ HP</span> • <strong>🛡️ Bảo Hiểm Hàng Hải</strong> (<span class="hl-gold">15 💰 Vàng</span>): Tự hồi <span class="hl-mint">+2 ❤️ HP</span> khi máu về 0 (<span class="hl-mint">0 ô kho</span>) — <em>chỉ mở bán ngẫu nhiên tại Thương cảng sau phút 20, theo dõi Bảng tin để biết cảng nào đang có hàng</em>.</li>
                         </ul>
                     </div>
                 `
@@ -37934,6 +38713,9 @@ class GoldenJourneyGame {
         if (openRoomBtn) openRoomBtn.classList.remove("hidden");
         const sbPanel = document.getElementById("sandbox-creative-panel");
         if (sbPanel) sbPanel.classList.add("hidden");
+        if (typeof document !== "undefined" && document.body && document.body.classList) {
+            document.body.classList.remove("mobile-sandbox-open");
+        }
     }
 
     enableSandboxCreativeMode(openPanel = true) {
@@ -37952,7 +38734,22 @@ class GoldenJourneyGame {
         }
         const sbPanel = document.getElementById("sandbox-creative-panel");
         if (sbPanel && openPanel) {
+            if (typeof this.isMobileDeviceMode === "function" && this.isMobileDeviceMode()) {
+                if (this.activeMobileLeftDrawer && typeof this.closeMobileLeftDrawer === "function") {
+                    this.closeMobileLeftDrawer();
+                }
+                if (sbPanel.style) {
+                    sbPanel.style.left = "";
+                    sbPanel.style.top = "";
+                    sbPanel.style.right = "";
+                    sbPanel.style.bottom = "";
+                    sbPanel.style.transform = "";
+                }
+            }
             sbPanel.classList.remove("hidden");
+            if (typeof document !== "undefined" && document.body && document.body.classList) {
+                document.body.classList.add("mobile-sandbox-open");
+            }
         }
         if (this.isTutorialActive()) {
             this.ensureTutorialSoftLockGuard();
@@ -37968,9 +38765,28 @@ class GoldenJourneyGame {
         if (!sbPanel) return;
         const willOpen = forceState !== undefined ? Boolean(forceState) : sbPanel.classList.contains("hidden");
         if (willOpen) {
+            if (typeof this.isMobileDeviceMode === "function" && this.isMobileDeviceMode()) {
+                if (this.activeMobileLeftDrawer && typeof this.closeMobileLeftDrawer === "function") {
+                    this.closeMobileLeftDrawer();
+                }
+                if (sbPanel.style) {
+                    sbPanel.style.left = "";
+                    sbPanel.style.top = "";
+                    sbPanel.style.right = "";
+                    sbPanel.style.bottom = "";
+                    sbPanel.style.transform = "";
+                }
+            }
             sbPanel.classList.remove("hidden");
         } else {
             sbPanel.classList.add("hidden");
+        }
+        if (typeof document !== "undefined" && document.body && document.body.classList) {
+            document.body.classList.toggle("mobile-sandbox-open", willOpen);
+        }
+        const mobSbBtn = document.getElementById("btn-mob-reopen-sandbox");
+        if (mobSbBtn && mobSbBtn.classList) {
+            mobSbBtn.classList.toggle("is-open", willOpen);
         }
     }
 
@@ -38209,9 +39025,42 @@ class GoldenJourneyGame {
             catClass = " log-trade";
         }
         const roundLabel = (opts && opts.roundOverride != null) ? opts.roundOverride : this.roundNumber;
+        const formattedMsg = String(msg || "")
+            .replace(/(Bảo Hiểm Hàng Hải(?: Quốc Tế)?|15 Vàng)/gi, '<span class="log-hl-ins">$1</span>')
+            .replace(/(Chìa Khóa|Key\s*[123])/gi, '<span class="log-hl-key">$1</span>')
+            .replace(/(Siêu Bão|Giông Bão)/gi, '<span class="log-hl-storm">$1</span>')
+            .replace(/(Cái Lân|Hải Phòng|Tiên Sa|Quy Nhơn|Cái Mép|Cần Thơ)/g, '<span class="log-hl-port">$1</span>');
         item.className = `log-entry${catClass}`;
-        item.innerHTML = `<span class="log-turn">[V${roundLabel}]</span> ${msg}`;
+        item.innerHTML = `<span class="log-turn">[V${roundLabel}]</span> ${formattedMsg}`;
         logBox.prepend(item);
+
+        // Mobile Web: đồng bộ ngay sang tab 📰 Bản tin biển + hiện thanh thông báo nổi 5s cho tin quan trọng (Key / Bảo hiểm / Thời tiết / Reset cảng)
+        if (!Array.isArray(this.mobileNewsHistory)) this.mobileNewsHistory = [];
+        this.mobileNewsHistory.unshift({ round: roundLabel, html: msg, catClass });
+        if (this.mobileNewsHistory.length > 60) this.mobileNewsHistory.pop();
+
+        const isRareAlert = /Chìa Khóa|Key\s*[123]|Bảo Hiểm|Tin Bảo Hiểm|Tin cảng/i.test(txt);
+        const isMajorNews = isRareAlert || /Chu kỳ 08:30|Thời tiết|Siêu Bão|Giông Bão|Mưa Nhiệt Đới|Reset|làm mới/i.test(txt);
+        if (this.isMobileDeviceMode && this.isMobileDeviceMode() && this.isGameStarted) {
+            if (isMajorNews && typeof this.showMobileEventToast === "function") {
+                this.showMobileEventToast(txt.replace(/<[^>]+>/g, ""));
+            }
+            if (isRareAlert) {
+                const panelEl = document.getElementById("inmatch-chat-panel");
+                const isViewingNews = Boolean(
+                    panelEl && panelEl.classList &&
+                    !panelEl.classList.contains("hidden") &&
+                    this.activeMobileChatTab === "news"
+                );
+                if (!isViewingNews) {
+                    this.hasUnreadMobileRareNews = true;
+                    this.syncMobileNewsUnreadBadge();
+                }
+            }
+            if (this.activeMobileChatTab === "news" && typeof this.renderMobileNewsTab === "function") {
+                this.renderMobileNewsTab();
+            }
+        }
     }
 
     showToast(msg, opts = null) {
@@ -38566,9 +39415,47 @@ class GoldenJourneyGame {
     syncMobileStormToggleBtn() {
         if (typeof document === "undefined") return;
         const btn = document.getElementById("btn-mob-storm-toggle");
-        if (!btn || !btn.classList) return;
-        const isStormView = Boolean(this.world && this.world.htmlLabelMode === "regions-blockade");
-        btn.classList.toggle("is-active", isStormView);
+        if (btn && btn.classList) {
+            const isStormView = Boolean(this.world && this.world.htmlLabelMode === "regions-blockade");
+            btn.classList.toggle("is-active", isStormView);
+        }
+        const lblBtn = document.getElementById("btn-mob-labels-toggle");
+        if (lblBtn && lblBtn.classList) {
+            const isFullLabels = Boolean(this.world && this.world.htmlLabelMode === "full");
+            lblBtn.classList.toggle("is-active", isFullLabels);
+        }
+    }
+
+    mobileToggleMapLabels() {
+        if (!this.world || typeof this.world.setHtmlLabelMode !== "function") return;
+        window.SFX && window.SFX.playClick && window.SFX.playClick();
+        const isFull = this.world.htmlLabelMode === "full";
+        const nextMode = isFull ? "compact" : "full";
+        this.world.setHtmlLabelMode(nextMode);
+        const pcBtn = document.getElementById("btn-map-label-mode");
+        if (pcBtn) {
+            pcBtn.textContent = nextMode === "full" ? "🏷️ Đầy đủ" : "🏷️ Gọn";
+        }
+        this.syncMobileStormToggleBtn();
+        this.showToast(nextMode === "full"
+            ? "🏷️ Đã BẬT tên Di tích & Thương Cảng trên bản đồ!"
+            : "🏷️ Đã TẮT nhãn tên để thoáng bản đồ.");
+    }
+
+    mobileExitToMainMenu() {
+        window.SFX && window.SFX.playClick && window.SFX.playClick();
+        this.closeModal();
+        this.releaseMobileTutorialDrawer();
+        this.closeMobileWeatherPopover();
+        if (this.state && this.state.isTutorial) {
+            this.confirmExitTutorialMode();
+            return;
+        }
+        if (this.sandboxMode) {
+            this.returnToMainMenu({ confirmIfPlaying: false });
+            return;
+        }
+        this.returnToMainMenu({ confirmIfPlaying: true });
     }
 
     syncMobileControlsVisibility() {
@@ -38590,6 +39477,10 @@ class GoldenJourneyGame {
             this.closeMobileWeatherPopover();
             const bar = document.getElementById("mobile-move-confirm-bar");
             if (bar && bar.classList) bar.classList.add("hidden");
+            const ctxBtn = document.getElementById("btn-mob-context-action");
+            if (ctxBtn && ctxBtn.classList) ctxBtn.classList.add("hidden");
+            const sbBtn = document.getElementById("btn-mob-reopen-sandbox");
+            if (sbBtn && sbBtn.classList) sbBtn.classList.add("hidden");
             if (!isMob) this.hideMobileInfoCard();
         } else {
             this.syncMobileStormToggleBtn();
@@ -38605,9 +39496,19 @@ class GoldenJourneyGame {
         if (!localP) return;
         const myTurn = this.isMyTurn();
 
+        const roundNum = this.roundNumber || 1;
+        const isNarrowScreen = (typeof window !== "undefined" && window.innerWidth && window.innerWidth < 760);
+        const roundEl = document.getElementById("mob-top-round");
+        if (roundEl) {
+            roundEl.textContent = `Lượt ${roundNum}`;
+            if (roundEl.classList) roundEl.classList.toggle("hidden", Boolean(isNarrowScreen));
+        }
         const turnEl = document.getElementById("mob-top-turn");
         if (turnEl) {
-            turnEl.textContent = myTurn ? "🎯 Lượt bạn" : `👁️ ${(activeP && activeP.name) || "..."}`;
+            const who = myTurn ? "Lượt bạn" : ((activeP && activeP.name) || "...");
+            turnEl.textContent = isNarrowScreen
+                ? `Lượt ${roundNum} • ${who}`
+                : (myTurn ? "🎯 Lượt bạn" : `👁️ ${who}`);
             if (turnEl.classList) turnEl.classList.toggle("is-other", !myTurn);
         }
         const clockEl = document.getElementById("mob-top-clock");
@@ -38663,12 +39564,20 @@ class GoldenJourneyGame {
             this.renderMobileWeatherPopoverContent(wInfo);
         }
 
-        // Chấm đỏ Chat nếu có tin mới chưa đọc
+        // Chấm đỏ Chat nếu có tin mới chưa đọc (hoặc tin Key / Bảo hiểm mới chưa mở tab Bản tin biển)
         const unreadDot = document.getElementById("mob-chat-unread-dot");
         const pcChatBadge = document.getElementById("hud-chat-unread-badge") || document.getElementById("inmatch-chat-unread-badge");
         if (unreadDot && unreadDot.classList) {
-            const hasUnread = Boolean((this.unreadChatCount || 0) > 0 || (pcChatBadge && pcChatBadge.classList && !pcChatBadge.classList.contains("hidden")));
+            const hasUnread = Boolean(
+                (this.unreadChatCount || 0) > 0 ||
+                this.hasUnreadMobileRareNews ||
+                (pcChatBadge && pcChatBadge.classList && !pcChatBadge.classList.contains("hidden"))
+            );
             unreadDot.classList.toggle("hidden", !hasUnread);
+        }
+        const newsTabDot = document.getElementById("mob-news-tab-dot");
+        if (newsTabDot && newsTabDot.classList) {
+            newsTabDot.classList.toggle("hidden", !Boolean(this.hasUnreadMobileRareNews));
         }
 
         // Cập nhật nút Kho (x/y) ở cạnh trái
@@ -38683,12 +39592,26 @@ class GoldenJourneyGame {
         const pcCtx = document.getElementById("btn-context-action");
         const mobCtx = document.getElementById("btn-mob-context-action");
         if (mobCtx && pcCtx) {
-            const ctxHidden = Boolean(pcCtx.classList && pcCtx.classList.contains("hidden"));
+            const hasPinBar = Boolean(this.lockedMovePath && Array.isArray(this.lockedMovePath.path) && this.lockedMovePath.path.length > 0);
+            const ctxHidden = Boolean(!this.isGameStarted || (pcCtx.classList && pcCtx.classList.contains("hidden")) || hasPinBar);
             mobCtx.classList.toggle("hidden", ctxHidden);
             if (!ctxHidden) {
                 mobCtx.textContent = (pcCtx.textContent || "⚓ Hành động").trim();
                 mobCtx.disabled = Boolean(pcCtx.disabled);
+                const tutOverlay = document.getElementById("tut-dialogue-overlay");
+                const isTutVis = Boolean(
+                    (this.state && this.state.isTutorial) ||
+                    (tutOverlay && tutOverlay.classList && typeof tutOverlay.classList.contains === "function" && !tutOverlay.classList.contains("hidden"))
+                );
+                if (mobCtx.classList) mobCtx.classList.toggle("is-tut-top", isTutVis);
             }
+        }
+        const mobSbBtn = document.getElementById("btn-mob-reopen-sandbox");
+        if (mobSbBtn && mobSbBtn.classList) {
+            mobSbBtn.classList.toggle("hidden", !Boolean(this.sandboxMode && this.isGameStarted));
+            const sbPanel = document.getElementById("sandbox-creative-panel");
+            const sbOpen = Boolean(sbPanel && sbPanel.classList && !sbPanel.classList.contains("hidden"));
+            mobSbBtn.classList.toggle("is-open", sbOpen);
         }
         const mobEndBtn = document.getElementById("btn-mob-end-turn");
         const pcEndBtn = document.getElementById("btn-end-turn");
@@ -38874,14 +39797,43 @@ class GoldenJourneyGame {
             const inv = localP.inventory || {};
             const keys = localP.keys || {};
             const specs = Array.isArray(localP.specialties) ? localP.specialties : [];
-            const canRepair = Boolean(this.isMyTurn() && localP.hp < (localP.maxHp || 5));
+            const maxHp = localP.maxHp || 5;
+            const curHp = localP.hp || 0;
+            const isTutRepair = Boolean(this.state && this.state.isTutorial && this.state.tutorialStep === 2 && this.state.tutorialSubStep === "2A_HP");
+            const isFullHp = curHp >= maxHp;
+            const hasRepairRes = Boolean(
+                isTutRepair ||
+                ((typeof this.canSpendInteractiveAP === "function" ? this.canSpendInteractiveAP(localP) : (localP.ap || 0) >= 1) &&
+                 (localP.coins || 0) >= 1 &&
+                 (localP.wood || 0) >= 1 &&
+                 (localP.repairedThisTurn || 0) < 2)
+            );
+            const canClickRepair = Boolean(!isFullHp && (isTutRepair || this.isMyTurn()));
+            const isReadyRepair = Boolean(canClickRepair && hasRepairRes);
             titleEl.textContent = `📦 Kho Hàng (${curCargo}/${maxCargo})`;
+            if (!bodyEl._mobRepairDelegated && typeof bodyEl.addEventListener === "function") {
+                bodyEl._mobRepairDelegated = true;
+                bodyEl.addEventListener("click", (e) => {
+                    const btn = e && e.target && typeof e.target.closest === "function"
+                        ? e.target.closest("#btn-mob-repair-ship")
+                        : null;
+                    if (!btn || btn.disabled) return;
+                    if (typeof e.preventDefault === "function") e.preventDefault();
+                    if (typeof e.stopPropagation === "function") e.stopPropagation();
+                    if (typeof this.actionRepairShip === "function") {
+                        this.actionRepairShip();
+                    }
+                });
+            }
             bodyEl.innerHTML = `
                 <div class="mob-drawer-section" data-mobile-hud="cargo-capacity">
                     <div class="mob-drawer-sec-title">📦 Sức Chứa &amp; Độ Bền Tàu</div>
                     <div class="mob-drawer-grid" style="margin-bottom:6px">
                         <div class="mob-drawer-chip">📦 Kho: <strong>${curCargo}/${maxCargo} ô</strong></div>
-                        <div class="mob-drawer-chip">❤️ HP: <strong>${localP.hp || 0}/${localP.maxHp || 5}</strong></div>
+                        <div class="mob-drawer-chip mob-hp-repair-chip">
+                            <span>❤️ <strong>${curHp}/${maxHp}</strong></span>
+                            <button type="button" id="btn-mob-repair-ship" class="btn-secondary mob-hp-repair-btn ${isReadyRepair ? "is-ready" : ""}" ${!canClickRepair ? "disabled" : ""} title="${isFullHp ? "Tàu đã đầy máu" : "Sửa tàu (+1 HP = 1 AP + 1 Xu + 1 Gỗ)"}">🔧 Sửa</button>
+                        </div>
                     </div>
                     <div style="font-size:12px; color:#bae6fd">${maxCargo >= 16 ? "✅ Đã mở rộng vĩnh viễn 16 ô!" : "💡 Chinh phục 1 Di Tích để mở kho lên 16 ô."}</div>
                 </div>
@@ -38903,10 +39855,6 @@ class GoldenJourneyGame {
                         <div class="mob-drawer-chip">🔑 K3: ${keys[3] || 0}/1</div>
                         <div class="mob-drawer-chip">${localP.hasSerpentCoin ? "🛡️ Có Bảo Hiểm" : `🔥 Chuỗi: ${localP.quizStreak || 0}/5`}</div>
                     </div>
-                </div>
-                <div style="display:flex; gap:8px; margin-top:6px">
-                    <button type="button" class="btn-secondary" style="flex:1; min-height:38px; font-size:13.5px" ${!canRepair ? "disabled" : ""} onclick="window.GAME && window.GAME.repairActiveShip && window.GAME.repairActiveShip()">🔧 Sửa tàu</button>
-                    <button type="button" class="btn-primary-gold" style="flex:1; min-height:38px; font-size:13.5px" onclick="window.GAME && window.GAME.closeMobileLeftDrawer(); window.GAME && window.GAME.openMaritimeMarketModal()">⚖️ Mở Chợ</button>
                 </div>
             `;
             return;
@@ -38993,8 +39941,8 @@ class GoldenJourneyGame {
                 <button type="button" class="btn-secondary" style="min-height:44px; font-size:14.5px" onclick="window.GAME.closeModal(); window.DeviceModeManager && window.DeviceModeManager.openModal(true)">
                     📱 Đổi Thiết Bị (PC/Mobile)
                 </button>
-                <button type="button" class="btn-secondary" style="min-height:44px; font-size:14.5px; border-color:rgba(248,113,113,0.65); color:#fecaca" onclick="window.GAME.closeModal(); window.GAME.isSandboxMode ? window.GAME.returnToMainMenu() : window.GAME.openInMatchLobbyOverlay()">
-                    🚪 Phòng Chờ / Thoát
+                <button type="button" class="btn-secondary" style="min-height:44px; font-size:14.5px; border-color:rgba(248,113,113,0.75); color:#fecaca" onclick="window.GAME.mobileExitToMainMenu()">
+                    🚪 Thoát Về Sảnh Chính
                 </button>
             </div>
             <div class="modal-actions">
@@ -39355,6 +40303,113 @@ class GoldenJourneyGame {
         if (this.world && typeof this.world.resetCompassNorthSouth === "function") {
             this.world.resetCompassNorthSouth();
             this.showToast("🧭 Đã đặt lại góc nhìn chuẩn Bắc–Nam!");
+        }
+    }
+
+    syncMobileNewsUnreadBadge() {
+        if (typeof document === "undefined") return;
+        const unreadDot = document.getElementById("mob-chat-unread-dot");
+        if (unreadDot && unreadDot.classList) {
+            const hasUnread = Boolean((this.unreadChatCount || 0) > 0 || this.hasUnreadMobileRareNews);
+            unreadDot.classList.toggle("hidden", !hasUnread);
+        }
+        const newsTabDot = document.getElementById("mob-news-tab-dot");
+        if (newsTabDot && newsTabDot.classList) {
+            newsTabDot.classList.toggle("hidden", !Boolean(this.hasUnreadMobileRareNews));
+        }
+    }
+
+    showMobileEventToast(plainText) {
+        if (typeof document === "undefined" || !this.isMobileDeviceMode()) return;
+        const banner = document.getElementById("mob-event-toast-banner");
+        const textEl = document.getElementById("mob-event-toast-text");
+        if (!banner || !textEl) return;
+        const clean = String(plainText || "").trim();
+        if (!clean) return;
+        textEl.textContent = clean.length > 110 ? (clean.slice(0, 107) + "...") : clean;
+        banner.classList.remove("hidden");
+        if (this._mobEventToastTimer) clearTimeout(this._mobEventToastTimer);
+        this._mobEventToastTimer = setTimeout(() => {
+            if (banner && banner.classList) banner.classList.add("hidden");
+        }, 5000);
+    }
+
+    switchMobileChatTab(tabKey) {
+        if (typeof document === "undefined") return;
+        const next = (tabKey === "news") ? "news" : "chat";
+        this.activeMobileChatTab = next;
+        const panel = document.getElementById("inmatch-chat-panel");
+        const newsPanel = document.getElementById("mob-news-tab-panel");
+        const chatTabBtn = document.getElementById("mob-chat-tab-chat");
+        const newsTabBtn = document.getElementById("mob-chat-tab-news");
+
+        if (panel && panel.classList) panel.classList.toggle("mob-news-mode", next === "news");
+        if (newsPanel && newsPanel.classList) newsPanel.classList.toggle("hidden", next !== "news");
+        if (chatTabBtn && chatTabBtn.classList) chatTabBtn.classList.toggle("active", next === "chat");
+        if (newsTabBtn && newsTabBtn.classList) newsTabBtn.classList.toggle("active", next === "news");
+
+        if (next === "news") {
+            this.hasUnreadMobileRareNews = false;
+            this.syncMobileNewsUnreadBadge();
+            this.renderMobileNewsTab();
+        }
+    }
+
+    openMobileNewsTab() {
+        if (typeof document === "undefined") return;
+        const banner = document.getElementById("mob-event-toast-banner");
+        if (banner && banner.classList) banner.classList.add("hidden");
+        const panel = document.getElementById("inmatch-chat-panel");
+        if (panel && panel.classList && panel.classList.contains("hidden")) {
+            this.toggleInMatchChatBox();
+        }
+        this.switchMobileChatTab("news");
+    }
+
+    renderMobileNewsTab() {
+        if (typeof document === "undefined") return;
+        const pinnedEl = document.getElementById("mob-news-pinned-rare");
+        const listEl = document.getElementById("mob-news-log-list");
+        if (!pinnedEl || !listEl) return;
+
+        const shortNames = ["Cái Lân", "Hải Phòng", "Tiên Sa", "Quy Nhơn", "Cái Mép", "Cần Thơ"];
+        const keyPorts = [];
+        const insPorts = [];
+        if (this.portInventories) {
+            for (let rId = 0; rId < 6; rId++) {
+                const inv = this.portInventories[rId];
+                if (!inv) continue;
+                if (inv.availableKeyTier !== null && inv.availableKeyTier !== undefined && (inv.keyStock || 0) > 0) {
+                    keyPorts.push(`<strong>${shortNames[rId]}</strong> (K${inv.availableKeyTier})`);
+                }
+                if ((inv.insuranceStock || 0) > 0) {
+                    insPorts.push(`<strong>${shortNames[rId]}</strong>`);
+                }
+            }
+        }
+
+        const keyLine = keyPorts.length > 0
+            ? `🔑 Chìa khóa: ${keyPorts.join(" • ")}`
+            : "🔑 Chìa khóa: Tạm trống (chờ Reset cảng)";
+        const insLine = !this.isMaritimeInsuranceUnlocked()
+            ? "🛡️ Bảo hiểm: <span style='color:#fde68a'>Mở bán ngẫu nhiên sau 20:00 (15 Vàng)</span>"
+            : (insPorts.length > 0
+                ? `🛡️ Bảo hiểm (15 Vàng): <span style='color:#4ade80'>${insPorts.join(" • ")}</span>`
+                : "🛡️ Bảo hiểm (15 Vàng): Tạm hết đợt này — chờ Reset cảng");
+
+        pinnedEl.innerHTML = `
+            <div style="font-size:11.5px; font-weight:800; color:#fde68a; letter-spacing:0.4px; margin-bottom:4px">📌 HÀNG HIẾM ĐANG MỞ BÁN TẠI CẢNG</div>
+            <div style="margin-bottom:3px">${keyLine}</div>
+            <div>${insLine}</div>
+        `;
+
+        const history = Array.isArray(this.mobileNewsHistory) ? this.mobileNewsHistory : [];
+        if (history.length === 0) {
+            listEl.innerHTML = `<div style="color:#94a3b8; text-align:center; padding:12px 0">Chưa có bản tin biển nào.</div>`;
+        } else {
+            listEl.innerHTML = history.map(entry =>
+                `<div class="log-entry${entry.catClass || ""}" style="margin-bottom:6px"><span class="log-turn">[V${entry.round}]</span> ${entry.html}</div>`
+            ).join("");
         }
     }
 }
