@@ -41,10 +41,14 @@ body, html {
     width: 100%;
     height: 100%;
     overflow: hidden;
-    font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+    font-family: 'Be Vietnam Pro', system-ui, -apple-system, sans-serif;
     background: var(--bg-deep);
     color: var(--text-primary);
     -webkit-font-smoothing: antialiased;
+}
+
+button, input, select, textarea {
+    font-family: inherit;
 }
 
 #canvas-container {
@@ -151,7 +155,7 @@ body, html {
 }
 
 .lobby-hero h1 {
-    font-family: 'Palatino Linotype', 'Book Antiqua', Georgia, serif;
+    font-family: 'Be Vietnam Pro', system-ui, -apple-system, sans-serif;
     font-size: 26px;
     font-weight: 900;
     color: var(--ink-primary);
@@ -258,7 +262,7 @@ body, html {
 }
 
 .btn-lobby-main .btn-title {
-    font-family: 'Palatino Linotype', 'Segoe UI', serif;
+    font-family: 'Be Vietnam Pro', system-ui, -apple-system, sans-serif;
     font-size: 15.5px;
     font-weight: 800;
     color: #f9efd8;
@@ -388,7 +392,7 @@ body, html {
 
 .browse-top-bar h3 {
     color: var(--ink-primary) !important;
-    font-family: 'Palatino Linotype', 'Segoe UI', serif;
+    font-family: 'Be Vietnam Pro', system-ui, -apple-system, sans-serif;
 }
 
 .quick-code-bar {
@@ -624,7 +628,7 @@ body, html {
 }
 
 .brand-name {
-    font-family: 'Palatino Linotype', 'Segoe UI', serif;
+    font-family: 'Be Vietnam Pro', system-ui, -apple-system, sans-serif;
     font-size: 11.5px;
     font-weight: 800;
     color: var(--ink-primary);
@@ -808,7 +812,7 @@ body, html {
 }
 
 .hud-card-title-text {
-    font-family: 'Palatino Linotype', 'Segoe UI', serif;
+    font-family: 'Be Vietnam Pro', system-ui, -apple-system, sans-serif;
     font-size: 12px;
     font-weight: 800;
     color: var(--ink-primary);
@@ -1087,7 +1091,7 @@ body, html {
 }
 
 .captain-name {
-    font-family: 'Palatino Linotype', 'Segoe UI', serif;
+    font-family: 'Be Vietnam Pro', system-ui, -apple-system, sans-serif;
     font-size: 13px;
     font-weight: 900;
     color: var(--ink-primary);
@@ -1407,7 +1411,7 @@ body, html {
 }
 
 .tt-title {
-    font-family: 'Palatino Linotype', 'Segoe UI', serif;
+    font-family: 'Be Vietnam Pro', system-ui, -apple-system, sans-serif;
     font-size: 12.5px;
     font-weight: 800;
     color: var(--ink-primary);
@@ -1718,7 +1722,7 @@ body, html {
 }
 
 .modal-title {
-    font-family: 'Palatino Linotype', 'Book Antiqua', Georgia, serif;
+    font-family: 'Be Vietnam Pro', system-ui, -apple-system, sans-serif;
     font-size: 20px;
     font-weight: 900;
     color: var(--ink-primary);
@@ -2029,7 +2033,7 @@ body, html {
 }
 
 .port-box h3 {
-    font-family: 'Palatino Linotype', 'Segoe UI', serif;
+    font-family: 'Be Vietnam Pro', system-ui, -apple-system, sans-serif;
     font-size: 13px;
     font-weight: 800;
     color: #fde68a;
@@ -2928,7 +2932,7 @@ body, html {
 }
 
 .atlas-region-title {
-    font-family: 'Palatino Linotype', 'Segoe UI', serif;
+    font-family: 'Be Vietnam Pro', system-ui, -apple-system, sans-serif;
     font-size: 17px;
     font-weight: 900;
     letter-spacing: 0.2px;
@@ -3091,7 +3095,7 @@ body, html {
 }
 
 .rule-card-head h4 {
-    font-family: 'Palatino Linotype', 'Segoe UI', serif;
+    font-family: 'Be Vietnam Pro', system-ui, -apple-system, sans-serif;
     color: #fde68a;
     font-size: 15px;
     font-weight: 800;
@@ -3630,7 +3634,7 @@ body, html {
 }
 
 .atlas-ov-name {
-    font-family: 'Palatino Linotype', 'Segoe UI', serif;
+    font-family: 'Be Vietnam Pro', system-ui, -apple-system, sans-serif;
     font-size: 14.5px;
     font-weight: 900;
     color: #fde68a;
@@ -3694,7 +3698,7 @@ body, html {
 
 .atlas-hero-title {
     margin: 0;
-    font-family: 'Palatino Linotype', 'Segoe UI', serif;
+    font-family: 'Be Vietnam Pro', system-ui, -apple-system, sans-serif;
     font-size: 18px;
     font-weight: 900;
     color: #fde68a;
@@ -4115,7 +4119,7 @@ body, html {
 }
 
 .atlas-lb-title {
-    font-family: 'Palatino Linotype', 'Segoe UI', serif;
+    font-family: 'Be Vietnam Pro', system-ui, -apple-system, sans-serif;
     font-size: 16px;
     font-weight: 900;
     color: #F2C96B;
@@ -4246,7 +4250,7 @@ body, html {
 }
 
 .victory-ribbon-title {
-    font-family: 'Palatino Linotype', 'Book Antiqua', Georgia, serif;
+    font-family: 'Be Vietnam Pro', system-ui, -apple-system, sans-serif;
     font-size: 20px;
     font-weight: 900;
     color: #fde68a;
@@ -4709,7 +4713,7 @@ body, html {
 }
 
 .pregame-countdown-card h2 {
-    font-family: 'Palatino Linotype', 'Segoe UI', serif;
+    font-family: 'Be Vietnam Pro', system-ui, -apple-system, sans-serif;
     font-size: 20px;
     font-weight: 900;
     color: var(--ink-primary);
@@ -10925,34 +10929,117 @@ body.device-mobile .mob-round-pill.hidden {
 }
 
 /* =========================================================================
-   PC WEB (body.device-desktop ONLY) — PHÓNG TO NHẸ BẢN TIN & NHẬT KÝ GÓC DƯỚI TRÁI
+   PC WEB (body.device-desktop ONLY) — BẢNG NHẬT KÝ GÓC DƯỚI TRÁI GỌN ĐẸP & BẢN TIN
    (TUYỆT ĐỐI KHÔNG ẢNH HƯỞNG GIAO DIỆN MOBILE body.device-mobile)
    ========================================================================= */
 body.device-desktop #panel-log {
-    width: clamp(360px, 25vw, 410px);
+    width: 312px;
     max-width: calc(100vw - 560px);
-    background: linear-gradient(180deg, rgba(16, 36, 62, 0.90), rgba(9, 21, 38, 0.95));
-    border: 1.2px solid rgba(226, 185, 96, 0.52);
-    box-shadow: inset 0 1px 0 rgba(255, 240, 200, 0.14), 0 8px 22px rgba(0, 0, 0, 0.42);
+    max-height: 170px;
+    display: flex;
+    flex-direction: column;
+    background: rgba(11, 26, 42, 0.78);
+    border: 1px solid rgba(226, 185, 96, 0.35);
+    border-radius: 10px;
+    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.38);
     backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    overflow: hidden;
+}
+body.device-desktop #panel-log .hud-card-header {
+    height: 30px;
+    min-height: 30px;
+    padding: 0 9px;
+    background: rgba(14, 34, 56, 0.72);
+    border-bottom: 1px solid rgba(226, 185, 96, 0.25);
+    flex-shrink: 0;
 }
 body.device-desktop #panel-log .hud-card-title-text {
-    font-size: 13.5px;
+    color: #f4d06f !important;
+    font-size: 12.5px;
     font-weight: 800;
+    letter-spacing: 0.2px;
+    text-shadow: 0 1px 2px rgba(0, 0, 0, 0.55);
+}
+body.device-desktop #panel-log .panel-collapse-btn,
+body.device-desktop #panel-log .panel-top-close-btn {
+    width: 20px;
+    height: 20px;
+    min-width: 20px;
+    padding: 0;
+    font-size: 11px;
+    line-height: 1;
+    color: #f4d06f;
+    background: rgba(255, 255, 255, 0.06);
+    border: 1px solid rgba(226, 185, 96, 0.38);
+    border-radius: 5px;
+}
+body.device-desktop #panel-log .panel-collapse-btn:hover,
+body.device-desktop #panel-log .panel-top-close-btn:hover {
+    background: rgba(244, 208, 111, 0.2);
+    color: #fef3c7;
+}
+body.device-desktop #panel-log .hud-card-body {
+    padding: 5px 6px;
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow: hidden;
 }
 body.device-desktop #panel-log .log-list {
-    max-height: 192px;
-    gap: 6px;
-    font-size: 13px;
-    line-height: 1.42;
-    padding-right: 4px;
+    max-height: 128px;
+    gap: 0;
+    font-size: 11.8px;
+    line-height: 1.38;
+    padding-right: 3px;
+    overflow-y: auto;
+    scrollbar-width: thin;
+    scrollbar-color: rgba(244, 208, 111, 0.38) transparent;
+}
+body.device-desktop #panel-log .log-list::-webkit-scrollbar {
+    width: 4px;
+}
+body.device-desktop #panel-log .log-list::-webkit-scrollbar-track {
+    background: transparent;
+}
+body.device-desktop #panel-log .log-list::-webkit-scrollbar-thumb {
+    background: rgba(244, 208, 111, 0.38);
+    border-radius: 999px;
+}
+body.device-desktop #panel-log .log-list::-webkit-scrollbar-thumb:hover {
+    background: rgba(244, 208, 111, 0.65);
 }
 body.device-desktop #panel-log .log-entry {
-    padding: 6px 9px;
-    font-size: 13px;
-    line-height: 1.42;
-    border: 1px solid rgba(226, 185, 96, 0.36);
-    border-left: 3px solid #d9a441;
+    padding: 5px 8px;
+    margin-bottom: 4px;
+    font-size: 11.8px;
+    line-height: 1.38;
+    color: #e2e8f0;
+    background: rgba(255, 255, 255, 0.04);
+    border: none;
+    border-left: 2.5px solid #2dd4bf;
+    border-radius: 0 5px 5px 0;
+    box-shadow: none;
+}
+body.device-desktop #panel-log .log-entry:last-child {
+    margin-bottom: 0;
+}
+body.device-desktop #panel-log .log-entry.log-rare,
+body.device-desktop #panel-log .log-entry.log-monument,
+body.device-desktop #panel-log .log-entry.log-mystery-reveal {
+    border-left-color: #f4d06f;
+    background: rgba(244, 208, 111, 0.06);
+}
+body.device-desktop #panel-log .log-entry.log-trade {
+    border-left-color: #2dd4bf;
+}
+body.device-desktop #panel-log .log-entry.log-storm {
+    border-left-color: #f97316;
+    background: rgba(249, 115, 22, 0.07);
+}
+body.device-desktop #panel-log .log-turn {
+    color: #f4d06f;
+    font-weight: 800;
+    margin-right: 3px;
 }
 body.device-desktop #bottom-live-ticker-wrap {
     bottom: 10px;
@@ -11149,4 +11236,174 @@ body.device-mobile #btn-mob-repair-ship.mob-hp-repair-btn:disabled {
     background: rgba(15, 23, 42, 0.55);
     color: #94a3b8;
     box-shadow: none;
+}
+
+/* ============================================================================
+   MOBILE WEB — TOP BAR ICON CHUỖI (🔥 X/5), ĐẶC SẢN TRONG KHO & TOAST BÉ CÁT
+   (Chỉ áp dụng cho body.device-mobile; giữ nguyên 100% bản Máy tính)
+   ============================================================================ */
+body.device-mobile .mob-stat-pill.streak {
+    cursor: pointer;
+    color: #fdba74;
+    border: 1px solid rgba(251, 146, 60, 0.35);
+    background: rgba(15, 37, 54, 0.85);
+    font-weight: 800;
+    line-height: 1.1;
+    transition: box-shadow 0.16s ease, border-color 0.16s ease, background 0.16s ease;
+}
+body.device-mobile .mob-stat-pill.streak.is-lit {
+    color: #ffedd5;
+    border-color: rgba(251, 146, 60, 0.9);
+    background: linear-gradient(135deg, rgba(154, 52, 18, 0.72), rgba(124, 45, 18, 0.82));
+    box-shadow: 0 0 10px rgba(251, 146, 60, 0.48), inset 0 1px 0 rgba(255, 237, 213, 0.22);
+}
+
+/* Lưới 3 cột Lúa/Gỗ/Sắt & Khung con Đặc Sản Đang Sở Hữu trong Kho Mobile */
+body.device-mobile .mob-drawer-grid.mob-res-3col {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+body.device-mobile .mob-spec-box {
+    background: rgba(8, 22, 38, 0.62);
+    border: 1px solid rgba(226, 185, 96, 0.3);
+    border-radius: 9px;
+    padding: 6px 8px;
+}
+body.device-mobile .mob-spec-title {
+    font-size: 11px;
+    font-weight: 800;
+    color: #fde68a;
+    letter-spacing: 0.25px;
+    margin-bottom: 5px;
+}
+body.device-mobile .mob-spec-empty {
+    font-size: 11.5px;
+    font-style: italic;
+    color: rgba(186, 230, 253, 0.68);
+}
+body.device-mobile .mob-spec-pills {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px;
+}
+body.device-mobile .mob-spec-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+    padding: 3px 7px;
+    border-radius: 999px;
+    background: linear-gradient(135deg, rgba(30, 58, 95, 0.92), rgba(17, 37, 64, 0.96));
+    border: 1px solid rgba(242, 201, 107, 0.55);
+    color: #fef3c7;
+    font-size: 11.5px;
+    font-weight: 700;
+    white-space: nowrap;
+}
+body.device-mobile .mob-spec-pill small {
+    color: #fde047;
+    font-weight: 900;
+    font-size: 11px;
+}
+
+/* Thông báo nhắc từ Bé Cát khi kéo ghim sai ô mục tiêu Tutorial (Chỉ Mobile) */
+.mob-tut-wrong-hex-toast {
+    display: none;
+}
+body.device-mobile .mob-tut-wrong-hex-toast {
+    display: block;
+    position: fixed;
+    left: 50%;
+    bottom: calc(min(38dvh, 162px) + 14px + env(safe-area-inset-bottom));
+    transform: translateX(-50%);
+    z-index: 265;
+    max-width: min(500px, calc(100vw - 32px));
+    padding: 8px 14px;
+    border-radius: 12px;
+    background: linear-gradient(135deg, rgba(16, 38, 66, 0.96), rgba(9, 23, 42, 0.98));
+    border: 1.5px solid #fbbf24;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.55), 0 0 14px rgba(251, 191, 36, 0.35);
+    color: #fef3c7;
+    font-size: 12.5px;
+    font-weight: 800;
+    text-align: center;
+    line-height: 1.35;
+    pointer-events: none;
+}
+body.device-mobile .mob-tut-wrong-hex-toast.hidden {
+    display: none !important;
+}
+
+/* ============================================================================
+   PC + MOBILE — CHẾ ĐỘ ẨN TOÀN BỘ HUD NGẮM BẢN ĐỒ 3D (body.hud-hidden)
+   ============================================================================ */
+.hud-hide-eye-btn {
+    min-width: 30px;
+    padding: 4px 8px !important;
+    border-radius: 999px !important;
+    justify-content: center;
+}
+
+.restore-hud-floating-btn {
+    display: none;
+}
+
+body.hud-hidden .restore-hud-floating-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    position: fixed;
+    top: max(10px, env(safe-area-inset-top));
+    right: max(12px, env(safe-area-inset-right));
+    z-index: 400;
+    padding: 7px 13px;
+    border-radius: 999px;
+    border: 1.3px solid rgba(242, 201, 107, 0.72);
+    background: rgba(12, 28, 48, 0.84);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    color: #fef3c7;
+    font-size: 12.5px;
+    font-weight: 800;
+    cursor: pointer;
+    opacity: 0.45;
+    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45);
+    transition: opacity 0.18s ease, transform 0.14s ease, box-shadow 0.18s ease;
+    pointer-events: auto;
+}
+
+body.hud-hidden .restore-hud-floating-btn:hover,
+body.hud-hidden .restore-hud-floating-btn:active,
+body.hud-hidden .restore-hud-floating-btn:focus-visible {
+    opacity: 1;
+    transform: translateY(-1px);
+    box-shadow: 0 8px 22px rgba(0, 0, 0, 0.55), 0 0 12px rgba(242, 201, 107, 0.4);
+}
+
+/* Ẩn mượt toàn bộ giao diện nổi trên cả PC & Mobile, chỉ giữ bản đồ 3D + nút Hiện HUD */
+body.hud-hidden #top-hud-bar,
+body.hud-hidden #left-hud-panel,
+body.hud-hidden #right-hud-panel,
+body.hud-hidden #bottom-live-ticker-wrap,
+body.hud-hidden #sandbox-creative-panel,
+body.hud-hidden #inmatch-chat-box,
+body.hud-hidden #yagi-red-alert-banner,
+body.hud-hidden #afk-warning-banner,
+body.hud-hidden #reopen-quiz-btn,
+body.hud-hidden #hex-tooltip,
+body.hud-hidden #toast-container,
+body.hud-hidden #tut-dialogue-overlay,
+body.hud-hidden #tut-spotlight-ring,
+body.hud-hidden #tut-spotlight-backdrop,
+body.hud-hidden #mobile-top-bar,
+body.hud-hidden #mobile-left-tabs,
+body.hud-hidden #mobile-left-drawer,
+body.hud-hidden #mobile-quick-tools,
+body.hud-hidden #mobile-move-confirm-bar,
+body.hud-hidden #mobile-tap-info-card,
+body.hud-hidden #btn-mob-context-action,
+body.hud-hidden #mob-weather-popover,
+body.hud-hidden #mob-event-toast-banner,
+body.hud-hidden #mob-tut-wrong-hex-toast {
+    opacity: 0 !important;
+    pointer-events: none !important;
+    transition: opacity 0.2s ease;
 }

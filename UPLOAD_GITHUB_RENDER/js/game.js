@@ -1973,7 +1973,7 @@ class GoldenJourneyGame {
         const topHud = document.getElementById("top-hud-bar");
         if (topHud) topHud.classList.add("hidden-hud");
         if (typeof document !== "undefined" && document.body && document.body.classList) {
-            document.body.classList.remove("mobile-modal-open", "mobile-sandbox-open");
+            document.body.classList.remove("mobile-modal-open", "mobile-sandbox-open", "hud-hidden");
             document.body.classList.remove("tut-mobile-drawer-open");
         }
         this._tutWaitingDrawerTab = null;
@@ -2658,7 +2658,7 @@ class GoldenJourneyGame {
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <title>Phiếu Ôn Tập Địa Lý 6 Vùng — ${this.escapeHtmlText(prof.name)}</title>
 <style>
-  body { font-family: "Segoe UI", Arial, sans-serif; background: #f8f3e6; color: #142B3B; margin: 0; padding: 24px; line-height: 1.5; }
+  body { font-family: 'Be Vietnam Pro', system-ui, -apple-system, sans-serif; background: #f8f3e6; color: #142B3B; margin: 0; padding: 24px; line-height: 1.5; }
   .sheet { max-width: 840px; margin: 0 auto; background: #fffdf7; border: 2px solid #D9A441; border-radius: 14px; padding: 24px 28px; box-shadow: 0 8px 24px rgba(20,43,59,0.12); }
   h1 { margin: 0 0 4px; color: #142B3B; font-size: 22px; }
   .sub { color: #52687a; font-size: 13px; margin-bottom: 18px; }
@@ -2857,19 +2857,18 @@ class GoldenJourneyGame {
         const supported = Boolean(v && v.isSupported());
         const enabled = Boolean(v && v.isEnabled());
         const rate = v ? v.getRate() : 1.0;
-        const tone = v ? v.getTone() : "becat_cute";
 
         const html = `
             <div class="modal-header-badge" style="background:#142B3B; border-color:#F2C96B; color:#fde68a">
-                <span>🔊 TỰ ĐỌC (GIỌNG NAM AI TIẾNG VIỆT — BÉ CÁT)</span>
+                <span>🐱 GIỌNG BÉ CÁT (MP3 OFFLINE)</span>
                 <span class="badge-tag">${supported ? (enabled ? "Đang Bật" : "Đang Tắt") : "Không hỗ trợ"}</span>
             </div>
             <div class="voice-settings-box">
                 <div class="voice-setting-row">
                     <div class="voice-toggle-head">
                         <div>
-                            <div class="voice-toggle-title">🔊 Tự đọc lời thoại &amp; hướng dẫn Bé Cát (Tutorial)</div>
-                            <div class="voice-toggle-sub">Chỉ dùng cho Hướng Dẫn 6 Chương (kho MP3 offline 100%, phát tức thì — không đọc trong bảng Quiz để bạn tự do suy nghĩ).</div>
+                            <div class="voice-toggle-title">🐱 Giọng Bé Cát: Bật / Tắt</div>
+                            <div class="voice-toggle-sub">Tự đọc lời thoại &amp; hướng dẫn Tutorial bằng bộ giọng MP3 offline chuẩn (không đọc trong bảng Quiz).</div>
                         </div>
                         <button type="button" id="voice-auto-switch" class="voice-switch-btn ${enabled ? "is-on" : ""}" ${!supported ? "disabled" : ""} onclick="window.GAME && window.GAME.toggleVoiceAutoFromModal()">
                             ${enabled ? "✅ ĐANG BẬT" : "🔇 ĐANG TẮT"}
@@ -2888,15 +2887,6 @@ class GoldenJourneyGame {
                         <span>Vừa 1.00x</span>
                         <span>Nhanh 1.25x</span>
                     </div>
-                </div>
-
-                <div class="voice-setting-row">
-                    <div class="voice-toggle-title">🎙️ Tông giọng Nam Bé Cát (AI Tiếng Việt)</div>
-                    <select id="voice-tone-select" class="voice-select-input" ${!supported ? "disabled" : ""} onchange="window.GAME && window.GAME.updateVoiceToneFromModal(this.value)">
-                        <option value="becat_cute" ${tone === "becat_cute" ? "selected" : ""}>🐱 Bé Cát Lanh Lợi (Nam thiếu niên, tươi vui)</option>
-                        <option value="becat" ${tone === "becat" ? "selected" : ""}>✨ Nam Trẻ Năng Động (Sáng rõ, vừa phải)</option>
-                        <option value="standard" ${tone === "standard" ? "selected" : ""}>🎙️ Nam Chuẩn Trầm Ấm (Rõ ràng, điềm đạm)</option>
-                    </select>
                 </div>
             </div>
 
@@ -3032,7 +3022,7 @@ class GoldenJourneyGame {
             this.clearTutorialHudStaging();
         }
         if (typeof document !== "undefined" && document.body && document.body.classList) {
-            document.body.classList.remove("mobile-modal-open", "mobile-sandbox-open", "tut-mobile-drawer-open", "tut-modal-active");
+            document.body.classList.remove("mobile-modal-open", "mobile-sandbox-open", "hud-hidden", "tut-mobile-drawer-open", "tut-modal-active");
         }
         this.pendingQuiz = null;
         this.pendingFDIManifestContext = null;
@@ -16900,6 +16890,8 @@ class GoldenJourneyGame {
             catClass = " log-mystery-reveal";
         } else if (/⛈️|🌀|💥|⚡|☠️|Bão|Sét|Đá Ngầm|Bẫy/i.test(txt)) {
             catClass = " log-storm";
+        } else if (/🔑|🛡️|Chìa Khóa|Key\s*[123]|Bảo Hiểm/i.test(txt)) {
+            catClass = " log-rare";
         } else if (/⭐|👑|🏛️|⛵|🚢|🕵️|Di tích|Thịnh Vượng|Thuận Buồm|FDI/i.test(txt)) {
             catClass = " log-monument";
         } else if (/🤝|🛒|📦|💰|⚓|📋|Cảng|Giao dịch|Đặc sản|Nhiệm Vụ/i.test(txt)) {
@@ -17186,8 +17178,22 @@ class GoldenJourneyGame {
         }
         if (typeof document !== "undefined" && typeof document.addEventListener === "function") {
             document.addEventListener("keydown", (e) => {
-                if ((e.key === "Escape" || e.code === "Escape") && this.isInMatchLobbyOverlayOpen) {
-                    this.closeInMatchLobbyOverlay();
+                if (e.key === "Escape" || e.code === "Escape") {
+                    if (document.body && document.body.classList && document.body.classList.contains("hud-hidden")) {
+                        this.toggleHideHudMode(false);
+                        return;
+                    }
+                    if (this.isInMatchLobbyOverlayOpen) {
+                        this.closeInMatchLobbyOverlay();
+                    }
+                    return;
+                }
+                if ((e.key === "h" || e.key === "H") && !e.ctrlKey && !e.metaKey && !e.altKey) {
+                    const tag = e.target && e.target.tagName ? e.target.tagName.toUpperCase() : "";
+                    if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT" || (e.target && e.target.isContentEditable)) return;
+                    if (!this.isGameStarted || this.isInMatchLobbyOverlayOpen) return;
+                    if (typeof this.isModalOpen === "function" && this.isModalOpen()) return;
+                    this.toggleHideHudMode();
                 }
             });
         }
@@ -17404,6 +17410,12 @@ class GoldenJourneyGame {
         if (coinsEl) coinsEl.textContent = `💰 ${localP.coins || 0}`;
         const vpEl = document.getElementById("mob-top-vp");
         if (vpEl) vpEl.textContent = `🏆 ${this.getPlayerProsperity(localP)}/15`;
+        const streakEl = document.getElementById("mob-top-streak");
+        if (streakEl) {
+            const st = localP.quizStreak || 0;
+            streakEl.textContent = `🔥 ${st}/5`;
+            if (streakEl.classList) streakEl.classList.toggle("is-lit", st > 0);
+        }
 
         const extrasEl = document.getElementById("mob-top-extras");
         if (extrasEl) {
@@ -17706,6 +17718,24 @@ class GoldenJourneyGame {
                     }
                 });
             }
+            const specGroups = [];
+            const specMap = new Map();
+            specs.forEach((s) => {
+                if (!s) return;
+                const label = s.shortName || s.name || "Đặc sản";
+                const icon = s.icon || "🎁";
+                const mapKey = `${icon}|${label}`;
+                if (specMap.has(mapKey)) {
+                    specMap.get(mapKey).count += 1;
+                } else {
+                    const entry = { icon, label, count: 1 };
+                    specMap.set(mapKey, entry);
+                    specGroups.push(entry);
+                }
+            });
+            const specListHtml = specGroups.length > 0
+                ? `<div class="mob-spec-pills">${specGroups.map(g => `<span class="mob-spec-pill">${g.icon} ${g.label} <small>×${g.count}</small></span>`).join("")}</div>`
+                : `<div class="mob-spec-empty">Chưa sở hữu đặc sản nào</div>`;
             bodyEl.innerHTML = `
                 <div class="mob-drawer-section" data-mobile-hud="cargo-capacity">
                     <div class="mob-drawer-sec-title">📦 Sức Chứa &amp; Độ Bền Tàu</div>
@@ -17720,13 +17750,15 @@ class GoldenJourneyGame {
                 </div>
                 <div class="mob-drawer-section" data-mobile-hud="cargo-resources">
                     <div class="mob-drawer-sec-title">🌾 Tài Nguyên &amp; Đặc Sản</div>
-                    <div class="mob-drawer-grid" style="margin-bottom:${specs.length > 0 ? '6px' : '0'}">
-                        <div class="mob-drawer-chip">🌾 Lúa: ${inv.food || 0}</div>
-                        <div class="mob-drawer-chip">🌲 Gỗ: ${inv.wood || 0}</div>
-                        <div class="mob-drawer-chip">⛏️ Sắt: ${inv.iron || 0}</div>
-                        <div class="mob-drawer-chip">🎁 Đặc sản: ${specs.length}</div>
+                    <div class="mob-drawer-grid mob-res-3col" style="margin-bottom:6px">
+                        <div class="mob-drawer-chip">🌾 Lúa: ${localP.food ?? inv.food ?? 0}</div>
+                        <div class="mob-drawer-chip">🌲 Gỗ: ${localP.wood ?? inv.wood ?? 0}</div>
+                        <div class="mob-drawer-chip">⛏️ Sắt: ${localP.iron ?? inv.iron ?? 0}</div>
                     </div>
-                    ${specs.length > 0 ? `<div style="font-size:12.5px; color:#fde68a">${specs.map(s => `${s.icon || "🎁"} ${s.shortName || s.name || "Đặc sản"}`).join(" • ")}</div>` : ""}
+                    <div class="mob-spec-box">
+                        <div class="mob-spec-title">🎁 Đặc Sản Đang Sở Hữu</div>
+                        ${specListHtml}
+                    </div>
                 </div>
                 <div class="mob-drawer-section" data-mobile-hud="cargo-specials">
                     <div class="mob-drawer-sec-title">🔑 Vật Phẩm Đặc Biệt</div>
@@ -17734,7 +17766,7 @@ class GoldenJourneyGame {
                         <div class="mob-drawer-chip">🔑 K1: ${keys[1] || 0}/1</div>
                         <div class="mob-drawer-chip">🔑 K2: ${keys[2] || 0}/1</div>
                         <div class="mob-drawer-chip">🔑 K3: ${keys[3] || 0}/1</div>
-                        <div class="mob-drawer-chip">${localP.hasSerpentCoin ? "🛡️ Có Bảo Hiểm" : `🔥 Chuỗi: ${localP.quizStreak || 0}/5`}</div>
+                        <div class="mob-drawer-chip">${localP.hasSerpentCoin ? "🛡️ Có Bảo Hiểm" : "🛡️ Chưa có BH"}</div>
                     </div>
                 </div>
             `;
@@ -17898,12 +17930,78 @@ class GoldenJourneyGame {
         bar.classList.remove("hidden");
     }
 
+    toggleHideHudMode(forceState = undefined) {
+        if (typeof document === "undefined" || !document.body || !document.body.classList) return;
+        const nextHidden = forceState !== undefined
+            ? Boolean(forceState)
+            : !document.body.classList.contains("hud-hidden");
+        if (nextHidden && !this.isGameStarted) return;
+        window.SFX && window.SFX.playClick && window.SFX.playClick();
+        document.body.classList.toggle("hud-hidden", nextHidden);
+        if (nextHidden) {
+            const settingsMenu = document.getElementById("hud-settings-menu");
+            if (settingsMenu && settingsMenu.classList) settingsMenu.classList.add("hidden");
+            if (typeof this.closeMobileWeatherPopover === "function") {
+                this.closeMobileWeatherPopover();
+            }
+        }
+    }
+
+    showMobileStreakTooltip(ev) {
+        if (ev && typeof ev.stopPropagation === "function") ev.stopPropagation();
+        window.SFX && window.SFX.playClick && window.SFX.playClick();
+        const localP = this.getLocalPlayer() || this.getActivePlayer();
+        const st = (localP && localP.quizStreak) || 0;
+        this.showToast(`🔥 Chuỗi Thông Thái: ${st}/5 — Đạt 5/5 câu đúng liên tiếp nhận +1 AP lượt sau (6 AP)!`);
+    }
+
+    getTutorialRequiredMoveHex() {
+        if (this.state && this.state.isTutorial && this.tutorialGuards && this.tutorialGuards.allowedHex) {
+            return this.tutorialGuards.allowedHex;
+        }
+        return null;
+    }
+
+    showBeCatTutorialWrongHexToast() {
+        if (typeof document === "undefined") return;
+        const msg = '🐱 Bé Cát: "Bạn cần kéo và đi đúng vào ô mục tiêu đang phát sáng nhé!"';
+        const el = document.getElementById("mob-tut-wrong-hex-toast");
+        if (el && this.isMobileDeviceMode()) {
+            el.textContent = msg;
+            if (el.classList) el.classList.remove("hidden");
+            if (this._mobTutWrongHexTimer) clearTimeout(this._mobTutWrongHexTimer);
+            this._mobTutWrongHexTimer = setTimeout(() => {
+                if (el && el.classList) el.classList.add("hidden");
+                this._mobTutWrongHexTimer = null;
+            }, 2500);
+        } else {
+            this.showToast(msg);
+        }
+        if (window.SFX && typeof window.SFX.playError === "function") {
+            window.SFX.playError();
+        } else if (window.SFX && typeof window.SFX.playClick === "function") {
+            window.SFX.playClick();
+        }
+    }
+
     confirmMobilePinnedMove() {
         if (!this.isGameStarted || this.isBusy || !this.isMyTurn()) return;
         if (!this.lockedMovePath || !this.lockedMovePath.destTile || this.mobilePreviewBlocked) return;
         const p = this.getActivePlayer();
         if (!p) return;
         const confirmed = this.lockedMovePath;
+        if (this.state && this.state.isTutorial && this.tutorialGuards) {
+            if (this.tutorialGuards.allowMoveMode === "none") {
+                this.cancelLockedMovePath(false);
+                return;
+            }
+            const reqHex = this.getTutorialRequiredMoveHex();
+            if (reqHex && (confirmed.destTile.q !== reqHex.q || confirmed.destTile.r !== reqHex.r)) {
+                this.cancelLockedMovePath(false);
+                this.showBeCatTutorialWrongHexToast();
+                return;
+            }
+        }
         this.cancelLockedMovePath(false);
         this.hideMobileInfoCard();
         this.movePlayerAlongRoute(p, confirmed.destTile, confirmed.path.length, confirmed.path);
@@ -18046,6 +18144,7 @@ class GoldenJourneyGame {
             const tg = this.tutorialGuards;
             if (tg.allowMoveMode === "none") return;
             if (tg.allowedHex && (tile.q !== tg.allowedHex.q || tile.r !== tg.allowedHex.r)) {
+                this.showBeCatTutorialWrongHexToast();
                 return;
             }
         }
@@ -18151,6 +18250,16 @@ class GoldenJourneyGame {
     }
 
     handleMobilePinDragEnd() {
+        // Trong Tutorial: nếu kéo ghim thả sai ô mục tiêu đang phát sáng -> hủy ngay tuyến sai & nhắc Bé Cát
+        const reqHex = this.getTutorialRequiredMoveHex();
+        if (reqHex && this.lockedMovePath && this.lockedMovePath.destTile) {
+            const dest = this.lockedMovePath.destTile;
+            if (dest.q !== reqHex.q || dest.r !== reqHex.r) {
+                this.cancelLockedMovePath(false);
+                this.showBeCatTutorialWrongHexToast();
+                return;
+            }
+        }
         // Nhấc tay ra vẫn giữ nguyên đường dự kiến & Ghim để người chơi quan sát kỹ đá ngầm rồi mới bấm ⛵ Đi
         this.updateMobileMoveConfirmBar();
     }
