@@ -613,8 +613,47 @@
         const on = Boolean(v && v.isEnabled());
         btn.textContent = on ? "🔊" : "🔇";
         btn.classList.toggle("is-muted", !on);
-        btn.title = on ? "Giọng Bé Cát: ĐANG BẬT (bấm để tắt)" : "Giọng Bé Cát: ĐANG TẮT (bấm để bật)";
+        btn.title = on ? "Giọng Bé Nghé: ĐANG BẬT (bấm để tắt)" : "Giọng Bé Nghé: ĐANG TẮT (bấm để bật)";
     }
+
+    const MASCOT_IMAGES = {
+        default: "assets/mascots/be_nghe_default.png",
+        hang_hai: "assets/mascots/be_nghe_hang_hai.png",
+        lanh_loi: "assets/mascots/be_nghe_lanh_loi.png",
+        to_mo: "assets/mascots/be_nghe_to_mo.png",
+        vui_ve: "assets/mascots/be_nghe_vui_ve.png"
+    };
+
+    function setMascotMood(mood = "default") {
+        if (typeof document === "undefined") return;
+        const img = document.getElementById("tut-mascot-img");
+        if (!img) return;
+        const nextSrc = MASCOT_IMAGES[mood] || MASCOT_IMAGES.default;
+        if (img.getAttribute("src") !== nextSrc) {
+            img.setAttribute("src", nextSrc);
+        }
+    }
+
+    function inferMascotMood(stepLabel = "", purposeTitle = "", bodyHtml = "", curMode = "dialogue") {
+        if (curMode === "praise") return "vui_ve";
+        const combined = `${stepLabel} ${purposeTitle} ${bodyHtml}`.replace(/<[^>]+>/g, " ");
+        if (/hoàn thành|tuyệt vời|xuất sắc|chúc mừng|tốt nghiệp|chinh phục thành công|đã khen/i.test(combined)) {
+            return "vui_ve";
+        }
+        if (/đá ngầm|siêu bão|giông bão|bão|cẩm nang|atlas|zoom|lia camera|soi bản đồ|quan sát|phóng to|thu nhỏ|bản tin/i.test(combined)) {
+            return "lanh_loi";
+        }
+        if (/giao thương|chợ|quiz|câu hỏi|trả lời|thương cảng|mua|bán|bảo hiểm|giải mã|chỉ số|hud|kho hàng|vận đơn|bảng điểm/i.test(combined)) {
+            return "to_mo";
+        }
+        if (/lái tàu|di chuyển|kéo ghim|khai thác|cắm cờ|nộp đơn|ra khơi|mỏ tài nguyên|di tích|thực hành/i.test(combined)) {
+            return "hang_hai";
+        }
+        return "default";
+    }
+
+    let currentStepLabelForMood = "";
+    let currentPurposeForMood = "";
 
     function advanceDialogue() {
         if (mode === "praise") {
@@ -644,6 +683,7 @@
         lineIdx++;
         if (lineIdx < lines.length) {
             const resolved = resolveTutorialLineForDevice(lines[lineIdx]);
+            setMascotMood(inferMascotMood(currentStepLabelForMood, currentPurposeForMood, resolved.displayHtml, "dialogue"));
             startTypingHtml(resolved.displayHtml);
             if (resolved.voiceKey) speakTutorialLine(resolved.voiceKey);
             updatePrevButtonVisibility();
@@ -663,6 +703,7 @@
             lineIdx--;
             lastFastForwardAt = 0;
             const resolved = resolveTutorialLineForDevice(lines[lineIdx]);
+            setMascotMood(inferMascotMood(currentStepLabelForMood, currentPurposeForMood, resolved.displayHtml, "dialogue"));
             startTypingHtml(resolved.displayHtml);
             if (resolved.voiceKey) speakTutorialLine(resolved.voiceKey);
             updatePrevButtonVisibility();
@@ -736,7 +777,7 @@
                         window.GAME.syncVoiceSettingsLabels();
                     }
                     if (window.GAME && typeof window.GAME.showToast === "function") {
-                        window.GAME.showToast(next ? "🐱 Đã BẬT giọng đọc Hoa Tiêu Bé Cát!" : "🔇 Đã TẮT giọng đọc Bé Cát.");
+                        window.GAME.showToast(next ? "🐃 Đã BẬT giọng đọc Hoa Tiêu Bé Nghé!" : "🔇 Đã TẮT giọng đọc Bé Nghé.");
                     }
                 }
             });
@@ -880,7 +921,10 @@
             stopTutorialVoice();
             syncTutorialVoiceBtn();
             updatePrevButtonVisibility();
+            currentStepLabelForMood = stepLabel || "";
+            currentPurposeForMood = purposeTitle || "";
             const resolved0 = resolveTutorialLineForDevice(lines[0] || "");
+            setMascotMood(inferMascotMood(currentStepLabelForMood, currentPurposeForMood, resolved0.displayHtml, "dialogue"));
             startTypingHtml(resolved0.displayHtml);
             if (resolved0.voiceKey) {
                 speakTutorialLine(resolved0.voiceKey);
@@ -921,8 +965,11 @@
             const silent = Boolean(opts && opts.silent);
             if (!silent) stopTutorialVoice();
             syncTutorialVoiceBtn();
+            currentStepLabelForMood = stepLabel || "";
+            currentPurposeForMood = "";
             lastRawActionTaskHtml = taskHtml || "";
             const resolvedTask = resolveTutorialLineForDevice(lastRawActionTaskHtml);
+            setMascotMood(inferMascotMood(currentStepLabelForMood, "", resolvedTask.displayHtml, "action"));
             startTypingHtml(resolvedTask.displayHtml);
             if (!silent && resolvedTask.voiceKey) speakTutorialLine(resolvedTask.voiceKey);
         },
@@ -955,13 +1002,14 @@
             if (prevBtn) prevBtn.classList.add("hidden");
             // Ẩn nút Tiếp tục trong khi đang gõ chữ, chỉ hiện khi ký tự cuối cùng đã xuất hiện
             if (nextBtn) nextBtn.classList.add("hidden");
-            if (keyHint) keyHint.textContent = "Hoa Tiêu Bé Cát đang khen...";
+            if (keyHint) keyHint.textContent = "Hoa Tiêu Bé Nghé đang khen...";
 
             overlay.classList.remove("hidden", "mode-dialogue", "mode-action");
             overlay.classList.add("mode-action", "mode-praise");
 
             stopTutorialVoice();
             syncTutorialVoiceBtn();
+            setMascotMood("vui_ve");
             startTypingHtml(praiseHtml || "", () => {
                 if (mode !== "praise") return;
                 if (nextBtn) {
@@ -975,6 +1023,7 @@
         },
 
         syncVoiceBtn: syncTutorialVoiceBtn,
+        setMascotMood,
 
         setSpotlight(cssSelector, hintText = "👇 Bấm vào đây") {
             this.clearSpotlight();
@@ -1614,7 +1663,7 @@
             return speakQueue([text], options);
         },
         speakSample() {
-            const sample = "Meo meo! Chào Thuyền Trưởng! Bé Cát sẽ cùng bạn khám phá ĐBSCL, ĐBSH và TD & MN Bắc Bộ để chinh phục 15 ⭐ Vinh Quang nhé!";
+            const sample = "Chào Thuyền Trưởng! Bé Nghé sẽ cùng bạn khám phá ĐBSCL, ĐBSH và TD & MN Bắc Bộ để chinh phục 15 ⭐ Vinh Quang nhé!";
             return speakQueue([sample], { force: true });
         },
         isSpeaking() { return isSpeaking; },
@@ -1677,6 +1726,9 @@ class GoldenJourneyGame {
         // 45-Minute In-Game Clock & Automatic Phased Weather Engine
         this.matchElapsedSec = 0;
         this.earlyLockReleased = Boolean(this.sandboxMode);
+        if (typeof this.resetMatchLogsAndNews === "function") {
+            this.resetMatchLogsAndNews();
+        }
         this.insuranceUnlockedNotified = Boolean(this.sandboxMode);
         this.exhaustedTiersNotified = new Set();
         this.blockedMineIds = [];
@@ -1999,6 +2051,9 @@ class GoldenJourneyGame {
         const pop = document.getElementById("mm-settings-popover");
         if (pop) pop.classList.add("hidden");
 
+        if (typeof this.resetMatchLogsAndNews === "function") {
+            this.resetMatchLogsAndNews();
+        }
         this.hideAfkWarningBanner();
         this.hideAfkAutoNotice();
         this.syncMainMenuUI();
@@ -2022,16 +2077,15 @@ class GoldenJourneyGame {
         if (typeof document === "undefined" || !document.getElementById("modal-overlay")) return;
         this._tutorialInviteShownThisSession = true;
 
-        const catSvgEl = (typeof document.querySelector === "function") ? document.querySelector("#tut-cat-portrait svg") : null;
-        const catSvgHtml = catSvgEl ? catSvgEl.outerHTML : `<div style="font-size:44px; text-align:center">🐱</div>`;
+        const mascotHtml = `<img src="assets/mascots/be_nghe_default.png" class="tut-mascot-img" alt="Hoa Tiêu Bé Nghé" />`;
 
         const html = `
             <div class="tut-welcome-card">
-                <div class="tut-cat-portrait" style="width:76px; height:76px">${catSvgHtml}</div>
+                <div class="tut-cat-portrait" style="width:86px; height:86px">${mascotHtml}</div>
                 <div class="tut-welcome-body">
-                    <h3 class="tut-welcome-title">🧭 Chào Mừng Thuyền Trưởng Mới!</h3>
+                    <h3 class="tut-welcome-title">🐃 Chào Mừng Thuyền Trưởng Mới!</h3>
                     <p class="tut-welcome-desc">
-                        Đừng lo phải đọc luật dài dòng! Hãy cùng <strong>Hoa Tiêu Bé Cát</strong> ra khơi thực hành 2 phút ngay trên bản đồ 3D để nắm trọn cách kiếm <strong>15 ⭐ Vinh Quang</strong>.
+                        Đừng lo phải đọc luật dài dòng! Hãy cùng <strong>Hoa Tiêu Bé Nghé</strong> ra khơi thực hành 2 phút ngay trên bản đồ 3D để nắm trọn cách kiếm <strong>15 ⭐ Vinh Quang</strong>.
                     </p>
                 </div>
             </div>
@@ -2839,8 +2893,8 @@ class GoldenJourneyGame {
         const on = Boolean(v && v.isEnabled());
         const mmBtn = (typeof document !== "undefined") ? document.getElementById("btn-mm-voice") : null;
         const hudBtn = (typeof document !== "undefined") ? document.getElementById("btn-hud-voice-settings") : null;
-        if (mmBtn) mmBtn.textContent = on ? "🐱 Tự Đọc Bé Cát: Bật" : "🔇 Tự Đọc Bé Cát: Tắt";
-        if (hudBtn) hudBtn.textContent = on ? "🐱 Tự Đọc: Bật" : "🔇 Tự Đọc: Tắt";
+        if (mmBtn) mmBtn.textContent = on ? "🐃 Tự Đọc Bé Nghé: Bật" : "🔇 Tự Đọc Bé Nghé: Tắt";
+        if (hudBtn) hudBtn.textContent = on ? "🐃 Tự Đọc: Bật" : "🔇 Tự Đọc: Tắt";
         if (typeof window !== "undefined" && window.TutorialUI && typeof window.TutorialUI.syncVoiceBtn === "function") {
             window.TutorialUI.syncVoiceBtn();
         }
@@ -2860,14 +2914,14 @@ class GoldenJourneyGame {
 
         const html = `
             <div class="modal-header-badge" style="background:#142B3B; border-color:#F2C96B; color:#fde68a">
-                <span>🐱 GIỌNG BÉ CÁT (MP3 OFFLINE)</span>
+                <span>🐃 GIỌNG BÉ NGHÉ (MP3 OFFLINE)</span>
                 <span class="badge-tag">${supported ? (enabled ? "Đang Bật" : "Đang Tắt") : "Không hỗ trợ"}</span>
             </div>
             <div class="voice-settings-box">
                 <div class="voice-setting-row">
                     <div class="voice-toggle-head">
                         <div>
-                            <div class="voice-toggle-title">🐱 Giọng Bé Cát: Bật / Tắt</div>
+                            <div class="voice-toggle-title">🐃 Giọng Bé Nghé: Bật / Tắt</div>
                             <div class="voice-toggle-sub">Tự đọc lời thoại &amp; hướng dẫn Tutorial bằng bộ giọng MP3 offline chuẩn (không đọc trong bảng Quiz).</div>
                         </div>
                         <button type="button" id="voice-auto-switch" class="voice-switch-btn ${enabled ? "is-on" : ""}" ${!supported ? "disabled" : ""} onclick="window.GAME && window.GAME.toggleVoiceAutoFromModal()">
@@ -2892,7 +2946,7 @@ class GoldenJourneyGame {
 
             <div class="modal-actions" style="justify-content:space-between; flex-wrap:wrap; gap:8px">
                 <button type="button" class="btn-secondary" ${!supported ? "disabled" : ""} onclick="window.BeCatVoice && window.BeCatVoice.speakSample()">
-                    🐱 Nghe thử giọng Bé Cát
+                    🐃 Nghe thử giọng Bé Nghé
                 </button>
                 <div style="display:flex; gap:8px">
                     <button type="button" class="btn-secondary" onclick="window.BeCatVoice && window.BeCatVoice.stop()">⏹️ Dừng đọc</button>
@@ -2917,7 +2971,7 @@ class GoldenJourneyGame {
             btn.classList.toggle("is-on", next);
             btn.textContent = next ? "✅ ĐANG BẬT" : "🔇 ĐANG TẮT";
         }
-        this.showToast(next ? "🐱 Đã BẬT giọng đọc hướng dẫn Bé Cát (Tutorial)!" : "🔇 Đã TẮT giọng đọc Bé Cát.");
+        this.showToast(next ? "🐃 Đã BẬT giọng đọc hướng dẫn Bé Nghé (Tutorial)!" : "🔇 Đã TẮT giọng đọc Bé Nghé.");
     }
 
     updateVoiceRateFromModal(val) {
@@ -2997,6 +3051,9 @@ class GoldenJourneyGame {
         }
         this.resetRoomChatState();
         this.closeAtlasLightbox();
+        if (typeof this.resetMatchLogsAndNews === "function") {
+            this.resetMatchLogsAndNews();
+        }
         this.hideAfkWarningBanner();
         this.hideAfkAutoNotice();
         this.closeInMatchLobbyOverlay();
@@ -4573,7 +4630,7 @@ class GoldenJourneyGame {
             p.moveApSpent = 0;
             this.refreshReachableHexes();
             this.updateUI();
-            this.showToast("🧭 Bé Cát: Hoa tiêu tiếp thêm gió cho tàu (+5 ⚡ AP) — hãy bấm vào ô đang có vòng sáng vàng nhé!");
+            this.showToast("🐃 Bé Nghé: Hoa tiêu tiếp thêm gió cho tàu (+5 ⚡ AP) — hãy bấm vào ô đang có vòng sáng vàng nhé!");
         }
     }
 
@@ -4584,7 +4641,7 @@ class GoldenJourneyGame {
                 <span>🧭 THOÁT CHẾ ĐỘ HƯỚNG DẪN?</span>
             </div>
             <p style="font-size:13.5px; color:var(--ink-primary); margin:8px 0 14px 0; line-height:1.5">
-                Bạn có chắc muốn dừng buổi thực hành cùng <strong>Hoa Tiêu Bé Cát</strong> và quay về Sảnh Chính không? Bạn có thể bấm nút <strong>🎓 Hướng Dẫn</strong> ngoài Sảnh để tập lại bất cứ lúc nào.
+                Bạn có chắc muốn dừng buổi thực hành cùng <strong>Hoa Tiêu Bé Nghé</strong> và quay về Sảnh Chính không? Bạn có thể bấm nút <strong>🎓 Hướng Dẫn</strong> ngoài Sảnh để tập lại bất cứ lúc nào.
             </p>
             <div class="modal-actions" style="justify-content:space-between">
                 <button type="button" class="btn-secondary" onclick="window.GAME && window.GAME.closeModal()">Tiếp Tục Tập</button>
@@ -4628,6 +4685,9 @@ class GoldenJourneyGame {
         clearInterval(this.matchClockInterval);
         this.matchClockInterval = null;
         this.currentWeatherPhase = "sunny";
+        if (typeof this.resetMatchLogsAndNews === "function") {
+            this.resetMatchLogsAndNews();
+        }
         this.hideAfkWarningBanner();
         this.hideAfkAutoNotice();
         if (this.world && typeof this.world.setWeatherMode === "function") {
@@ -5100,10 +5160,7 @@ class GoldenJourneyGame {
         this.clearTutorialHudStaging();
         window.SFX && window.SFX.playRelicFanfare && window.SFX.playRelicFanfare();
 
-        const catSvgEl = (typeof document !== "undefined" && typeof document.querySelector === "function")
-            ? document.querySelector("#tut-cat-portrait svg")
-            : null;
-        const catSvgHtml = catSvgEl ? catSvgEl.outerHTML : `<div style="font-size:44px">🏆</div>`;
+        const gradMascotHtml = `<img src="assets/mascots/be_nghe_vui_ve.png" class="tut-mascot-img" alt="Hoa Tiêu Bé Nghé" />`;
 
         const html = `
             <div class="modal-header-badge" style="background:#142B3B; border-color:#F2C96B; color:#fde68a">
@@ -5111,13 +5168,13 @@ class GoldenJourneyGame {
                 <span class="badge-tag">🎓 Đã Tốt Nghiệp</span>
             </div>
             <div class="tut-grad-hero">
-                <div class="tut-cat-portrait" style="width:74px; height:74px">${catSvgHtml}</div>
+                <div class="tut-cat-portrait" style="width:86px; height:86px">${gradMascotHtml}</div>
                 <div style="flex:1; min-width:0">
                     <div style="font-size:16px; font-weight:900; color:#fde68a; margin-bottom:4px">
                         Chúc Mừng Thuyền Trưởng ${this.escapeHtmlText(this.roomState.localPlayerName || "Thuyền Trưởng")}!
                     </div>
                     <div style="font-size:13px; line-height:1.5; color:#F5E8C7">
-                        Bạn đã vượt qua trọn vẹn 6 chặng thực hành cùng <strong>Hoa Tiêu Bé Cát</strong> và nhận huy hiệu <strong>🎓 Đã Tốt Nghiệp</strong> trong Hồ Sơ!
+                        Bạn đã vượt qua trọn vẹn 6 chặng thực hành cùng <strong>Hoa Tiêu Bé Nghé</strong> và nhận huy hiệu <strong>🎓 Đã Tốt Nghiệp</strong> trong Hồ Sơ!
                     </div>
                 </div>
             </div>
@@ -6702,6 +6759,9 @@ class GoldenJourneyGame {
         }
         if (state.portInventories && typeof state.portInventories === "object") {
             this.portInventories = state.portInventories;
+            if (this.isGameStarted && !this.isTutorial && typeof this.announcePortKeyAndInsuranceNews === "function") {
+                this.announcePortKeyAndInsuranceNews("Tin Cảng");
+            }
         }
         if (typeof state.portResetRemainingSec === "number") {
             this.portResetRemainingSec = state.portResetRemainingSec;
@@ -8252,6 +8312,9 @@ class GoldenJourneyGame {
             this.closeInMatchChatBox();
             return;
         }
+        if (typeof this.closeMobileNewsDrawer === "function") {
+            this.closeMobileNewsDrawer();
+        }
         this.isInMatchChatOpen = true;
         this.roomChatUnreadCount = 0;
         this.updateChatUnreadBadgeUI();
@@ -8644,6 +8707,9 @@ class GoldenJourneyGame {
 
         this.matchElapsedSec = 0;
         this.earlyLockReleased = Boolean(this.sandboxMode);
+        if (typeof this.resetMatchLogsAndNews === "function") {
+            this.resetMatchLogsAndNews();
+        }
         this.insuranceUnlockedNotified = Boolean(this.sandboxMode);
         this.exhaustedTiersNotified = new Set();
         this.blockedMineIds = [];
@@ -8770,6 +8836,9 @@ class GoldenJourneyGame {
         const charterSummary = this.players.map(pl => `${pl.name} (${pl.vesselTitle}): ${this.getRegionShortName(pl.charterRegionId)}`).join(" • ");
         this.logEvent(`⚓ Khởi tạo bản đồ chung${roomTag} (${totalPlayers} Hải đội • Vốn 3 Xu • Kho 12→16 ô • Trần 30 Xu)!`);
         this.logEvent(`📜 Thương quyền 5+1: ${charterSummary} | 🌐 Đông Nam Bộ luôn là Vùng Tự Do (Thuế 0 Xu)!`);
+        if (!this.isTutorial && typeof this.announcePortKeyAndInsuranceNews === "function") {
+            this.announcePortKeyAndInsuranceNews("Đầu trận");
+        }
         this.updateUI();
     }
 
@@ -9683,7 +9752,7 @@ class GoldenJourneyGame {
             if (!dest || dest.q !== ah.q || dest.r !== ah.r) {
                 this.customDrawnPath = [];
                 this.cancelLockedMovePath(false);
-                this.showToast("🧭 Bé Cát: Hãy kéo đường đi dừng đúng vào ô đang có mũi tên vàng nhé!");
+                this.showToast("🐃 Bé Nghé: Hãy kéo đường đi dừng đúng vào ô đang có mũi tên vàng nhé!");
                 return;
             }
         }
@@ -10353,7 +10422,7 @@ class GoldenJourneyGame {
             const shortHint = (ctx.quiz && ctx.quiz.explanation)
                 ? String(ctx.quiz.explanation).split(/[.!?]/)[0]
                 : "Hãy bấm nút 📖 Tra Cẩm Nang để đối chiếu Vùng 1 (Bắc Bộ)!";
-            ctx.rookieRetryNotice = `🧭 Bé Cát gợi ý: ${shortHint}. Bạn hãy thử chọn lại nhé (không mất AP)!`;
+            ctx.rookieRetryNotice = `🐃 Bé Nghé gợi ý: ${shortHint}. Bạn hãy thử chọn lại nhé (không mất AP)!`;
             const html = this.buildResourceQuizModalHtml();
             if (this.pendingQuiz) this.pendingQuiz.html = html;
             this.showModal(html);
@@ -12427,7 +12496,7 @@ class GoldenJourneyGame {
                 const hintLine = m.isValid
                     ? "Cả 4 dòng trên phiếu này đều đúng sự thật Địa lý — hãy thử bấm ✅ Duyệt Thông Quan nhé!"
                     : `${m.explanation || "Có 1 dòng sai thực tế Địa lý"} — Hãy bấm vào Dòng #${m.errorFieldIndex + 1} rồi bấm 🚨 Bắt Lỗi nhé!`;
-                this.showToast(`🧭 Bé Cát gợi ý: ${hintLine}`, { duration: 6000 });
+                this.showToast(`🐃 Bé Nghé gợi ý: ${hintLine}`, { duration: 6000 });
                 return;
             }
         }
@@ -13045,7 +13114,7 @@ class GoldenJourneyGame {
             const shortHint = (ctx.quiz && ctx.quiz.explanation)
                 ? String(ctx.quiz.explanation).split(/[.!?]/)[0]
                 : "Hãy bấm 📖 Tra Cẩm Nang Vùng 1 (Bắc Bộ) để kiểm tra lại nhé!";
-            ctx.rookieRetryNotice = `🧭 Bé Cát gợi ý: ${shortHint}. Hãy thử chọn lại nhé (không bị kích hoạt bẫy)!`;
+            ctx.rookieRetryNotice = `🐃 Bé Nghé gợi ý: ${shortHint}. Hãy thử chọn lại nhé (không bị kích hoạt bẫy)!`;
             const html = this.buildMonumentQuizModalHtml();
             if (this.activePendingQuiz) this.activePendingQuiz.html = html;
             this.showModal(html);
@@ -13627,6 +13696,9 @@ class GoldenJourneyGame {
         }
         if (weatherPhaseEl) weatherPhaseEl.textContent = meta.label;
         if (portResetMiniEl) portResetMiniEl.textContent = `⚓ Reset: ${portResetStr}`;
+        if (typeof this.syncLiveWeatherPopoverTick === "function") {
+            this.syncLiveWeatherPopoverTick();
+        }
 
         const tickerTrack = document.getElementById("live-ticker-track");
         if (tickerTrack) {
@@ -13908,6 +13980,12 @@ class GoldenJourneyGame {
     // VIII. PHASE 3: END OF TURN & RARE NPC SPAWNING (4-5 ROUNDS)
     // ------------------------------------------------------------------------
     endPlayerTurn(isAuto = false) {
+        if (this.isTutorial || (this.state && this.state.isTutorial) || (typeof this.isTutorialActive === "function" && this.isTutorialActive())) {
+            if (!isAuto) {
+                this.showToast("Không thể kết thúc lượt khi đang trong Tutorial", { duration: 2500 });
+            }
+            return;
+        }
         clearTimeout(this.autoEndTurnTimer);
         this.clearZeroApAutoPassCountdown();
         this.hideAfkWarningBanner();
@@ -13927,11 +14005,7 @@ class GoldenJourneyGame {
             return;
         }
 
-        if (p.ap > 0 && !isAuto) {
-            this.logEvent(`⏭️ ${p.name} chủ động kết thúc lượt (hủy ${p.ap} AP còn dư).`);
-        } else if (isAuto) {
-            this.logEvent(`⏭️ ${p.name} đã dùng hết AP và hoàn tất lượt đi.`);
-        }
+        // Không ghi log kết thúc / chuyển lượt vào Nhật ký & Bản tin (giữ sạch log cho các sự kiện quan trọng)
         p.ap = 0;
         p.hexMoveCredits = 0;
         this.liveQuizState = null;
@@ -16880,11 +16954,91 @@ class GoldenJourneyGame {
         }
     }
 
+    resetMatchLogsAndNews() {
+        this.mobileNewsHistory = [];
+        this.hasUnreadMobileRareNews = false;
+        this._lastPortRareSignature = "";
+        this._mobEventToastPortName = null;
+        if (typeof document !== "undefined") {
+            const pcLogBox = document.getElementById("game-log-list");
+            if (pcLogBox) pcLogBox.innerHTML = "";
+            const pcLogPanel = document.getElementById("panel-log");
+            if (pcLogPanel) {
+                if (pcLogPanel.dataset) {
+                    pcLogPanel.dataset.dragX = "0";
+                    pcLogPanel.dataset.dragY = "0";
+                }
+                if (pcLogPanel.style) {
+                    pcLogPanel.style.transform = "";
+                    pcLogPanel.style.top = "";
+                    pcLogPanel.style.left = "";
+                }
+            }
+            const mobPopList = document.getElementById("mob-news-pop-list");
+            if (mobPopList) mobPopList.innerHTML = "";
+            const mobTabList = document.getElementById("mob-news-log-list");
+            if (mobTabList) mobTabList.innerHTML = "";
+            const toastBanner = document.getElementById("mob-event-toast-banner");
+            if (toastBanner && toastBanner.classList) toastBanner.classList.add("hidden");
+        }
+        if (typeof this.syncMobileNewsUnreadBadge === "function") {
+            this.syncMobileNewsUnreadBadge();
+        }
+        if (typeof this.closeMobileNewsDrawer === "function") {
+            this.closeMobileNewsDrawer();
+        }
+    }
+
+    announcePortKeyAndInsuranceNews(tagLabel = "Tin Cảng") {
+        if (!this.portInventories || this.isTutorial) return;
+        const shortNames = ["Cái Lân", "Hải Phòng", "Tiên Sa", "Quy Nhơn", "Cái Mép", "Cần Thơ"];
+        const keyParts = [];
+        const insParts = [];
+        const sigParts = [];
+        for (let rId = 0; rId < 6; rId++) {
+            const inv = this.portInventories[rId];
+            if (!inv) continue;
+            const kt = (inv.availableKeyTier !== null && inv.availableKeyTier !== undefined && (inv.keyStock || 0) > 0)
+                ? inv.availableKeyTier
+                : null;
+            const hasIns = (inv.insuranceStock || 0) > 0;
+            sigParts.push(`${rId}:${kt || 0}:${hasIns ? 1 : 0}`);
+            if (kt !== null) {
+                keyParts.push(`Cảng ${shortNames[rId]} (Key ${kt})`);
+            }
+            if (hasIns) {
+                insParts.push(`Cảng ${shortNames[rId]}`);
+            }
+        }
+        const sig = sigParts.join("|");
+        if (!sig || sig === this._lastPortRareSignature) return;
+        this._lastPortRareSignature = sig;
+
+        if (keyParts.length > 0) {
+            const keyMsg = `🔑 [${tagLabel}] Mở bán Chìa Khóa: ${keyParts.join(" • ")}!`;
+            this.logEvent(keyMsg);
+            if (typeof this.addTradeBulletinNotice === "function") {
+                this.addTradeBulletinNotice(keyMsg);
+            }
+        }
+        if (insParts.length > 0) {
+            const insMsg = `🛡️ [${tagLabel}] ${insParts.join(", ")} vừa mở bán Bảo Hiểm Hàng Hải Quốc Tế (15 Vàng)!`;
+            this.logEvent(insMsg);
+            if (typeof this.addTradeBulletinNotice === "function") {
+                this.addTradeBulletinNotice(insMsg);
+            }
+        }
+    }
+
     logEvent(msg, opts = null) {
         const logBox = document.getElementById("game-log-list");
         if (!logBox) return;
-        const item = document.createElement("div");
         const txt = String(msg || "");
+        // Chặn tuyệt đối các dòng thông báo kết thúc / chuyển lượt khỏi Nhật Ký PC, Bản Tin Mobile & chấm đỏ
+        if (/(?:chủ động\s+)?kết thúc lượt|hoàn tất lượt đi|tự động chuyển lượt|đến lượt của/i.test(txt)) {
+            return;
+        }
+        const item = document.createElement("div");
         let catClass = "";
         if (opts && opts.isMysteryReveal) {
             catClass = " log-mystery-reveal";
@@ -16906,29 +17060,36 @@ class GoldenJourneyGame {
         item.className = `log-entry${catClass}`;
         item.innerHTML = `<span class="log-turn">[V${roundLabel}]</span> ${formattedMsg}`;
         logBox.prepend(item);
+        if (typeof logBox.scrollTop === "number") logBox.scrollTop = 0;
 
-        // Mobile Web: đồng bộ ngay sang tab 📰 Bản tin biển + hiện thanh thông báo nổi 5s cho tin quan trọng (Key / Bảo hiểm / Thời tiết / Reset cảng)
+        // Mobile Web: đồng bộ ngay sang Bản tin biển + hiện thanh thông báo nổi 4.5s + chấm đỏ cam nút 📜
         if (!Array.isArray(this.mobileNewsHistory)) this.mobileNewsHistory = [];
-        this.mobileNewsHistory.unshift({ round: roundLabel, html: msg, catClass });
+        this.mobileNewsHistory.unshift({ round: roundLabel, html: formattedMsg, rawText: txt, catClass });
         if (this.mobileNewsHistory.length > 60) this.mobileNewsHistory.pop();
 
-        const isRareAlert = /Chìa Khóa|Key\s*[123]|Bảo Hiểm|Tin Bảo Hiểm|Tin cảng/i.test(txt);
-        const isMajorNews = isRareAlert || /Chu kỳ 08:30|Thời tiết|Siêu Bão|Giông Bão|Mưa Nhiệt Đới|Reset|làm mới/i.test(txt);
+        const isRareAlert = /🔑|🛡️|Chìa Khóa|Key\s*[123]|Bảo Hiểm|Tin Bảo Hiểm|Tin cảng/i.test(txt);
+        const isImportantAlert = isRareAlert || /Siêu Bão|Giông Bão|Tàu FDI|Thương Đoàn Quốc Tế|Chu kỳ 08:30|Reset|làm mới/i.test(txt);
+        const isMajorNews = isImportantAlert || /Thời tiết|Mưa Nhiệt Đới/i.test(txt);
         if (this.isMobileDeviceMode && this.isMobileDeviceMode() && this.isGameStarted) {
             if (isMajorNews && typeof this.showMobileEventToast === "function") {
                 this.showMobileEventToast(txt.replace(/<[^>]+>/g, ""));
             }
-            if (isRareAlert) {
+            const newsPopup = document.getElementById("mob-news-popup");
+            const isPopupOpen = Boolean(newsPopup && newsPopup.classList && !newsPopup.classList.contains("hidden"));
+            if (isImportantAlert) {
                 const panelEl = document.getElementById("inmatch-chat-panel");
-                const isViewingNews = Boolean(
+                const isViewingNewsTab = Boolean(
                     panelEl && panelEl.classList &&
                     !panelEl.classList.contains("hidden") &&
                     this.activeMobileChatTab === "news"
                 );
-                if (!isViewingNews) {
+                if (!isPopupOpen && !isViewingNewsTab) {
                     this.hasUnreadMobileRareNews = true;
                     this.syncMobileNewsUnreadBadge();
                 }
+            }
+            if (isPopupOpen && typeof this.renderMobileNewsPopup === "function") {
+                this.renderMobileNewsPopup();
             }
             if (this.activeMobileChatTab === "news" && typeof this.renderMobileNewsTab === "function") {
                 this.renderMobileNewsTab();
@@ -16986,8 +17147,22 @@ class GoldenJourneyGame {
             if (!activeTarget) return;
             const dx = e.clientX - startPointerX;
             const dy = e.clientY - startPointerY;
-            const nextX = initialOffsetX + dx;
-            const nextY = initialOffsetY + dy;
+            let nextX = initialOffsetX + dx;
+            let nextY = initialOffsetY + dy;
+            if (typeof activeTarget.getBoundingClientRect === "function" && typeof window !== "undefined") {
+                const rect = activeTarget.getBoundingClientRect();
+                const curX = parseFloat(activeTarget.dataset.dragX || "0") || 0;
+                const curY = parseFloat(activeTarget.dataset.dragY || "0") || 0;
+                const baseLeft = rect.left - curX;
+                const baseTop = rect.top - curY;
+                const margin = 8;
+                const minX = margin - baseLeft;
+                const maxX = Math.max(minX, (window.innerWidth - margin - rect.width) - baseLeft);
+                const minY = margin - baseTop;
+                const maxY = Math.max(minY, (window.innerHeight - margin - rect.height) - baseTop);
+                nextX = Math.max(minX, Math.min(maxX, nextX));
+                nextY = Math.max(minY, Math.min(maxY, nextY));
+            }
             activeTarget.dataset.dragX = String(nextX);
             activeTarget.dataset.dragY = String(nextY);
             activeTarget.style.transform = `translate(${nextX}px, ${nextY}px)`;
@@ -17362,6 +17537,7 @@ class GoldenJourneyGame {
         if (!showHud) {
             this.closeMobileLeftDrawer();
             this.closeMobileWeatherPopover();
+            if (typeof this.closeMobileNewsDrawer === "function") this.closeMobileNewsDrawer();
             const bar = document.getElementById("mobile-move-confirm-bar");
             if (bar && bar.classList) bar.classList.add("hidden");
             const ctxBtn = document.getElementById("btn-mob-context-action");
@@ -17428,29 +17604,26 @@ class GoldenJourneyGame {
             if (extrasEl.classList) extrasEl.classList.toggle("hidden", parts.length === 0);
         }
 
-        // Cụm Giữa: Thẻ 2 ngăn Giờ biển (01:04 / 45:00) | Badge Thời tiết đầy đủ không cắt chữ
+        // Cụm Giữa: Thẻ 2 ngăn Giờ biển (01:04 / 45:00) | Chỉ hiện Icon Thời tiết trên Mobile (chạm để xem chi tiết)
         const seaClockEl = document.getElementById("mob-sea-clock");
         if (seaClockEl) {
             seaClockEl.textContent = `⏱️ ${clockRaw} / 45:00`;
         }
         const weatherCapsule = document.getElementById("mob-top-weather-capsule");
+        const weatherIconEl = document.getElementById("mob-weather-icon");
+        const weatherLabelEl = document.getElementById("mob-weather-label-text");
         const weatherBadgeEl = document.getElementById("mob-weather-badge");
-        const phaseKey = this.currentWeatherPhase || "sunny";
-        const weatherMap = {
-            sunny: { label: "☀️ Nắng Biển Đông", cls: "weather-sunny", desc: "Biển êm, tầm nhìn sáng rõ • Tốc độ di chuyển chuẩn 1 AP = 2 ô (tối đa 6 ô)." },
-            tropical_rain: { label: "🌧️ Mưa Nhiệt Đới", cls: "weather-rain", desc: "Mưa rào nhiệt đới trên Biển Đông • Di chuyển bình thường, theo dõi gió chuyển mùa." },
-            thunderstorm: { label: "⛈️ Giông Bão", cls: "weather-storm", desc: "6 mỏ tài nguyên bị phong tỏa ngẫu nhiên (1 mỏ/vùng) • Chạm nút 🌪️ bên phải để soi 6 mỏ bị phong tỏa!" },
-            sunset: { label: "🌅 Hoàng Hôn", cls: "weather-sunny", desc: "Chiều tà vàng rực trên Biển Đông • Thuận lợi tăng tốc trả Đơn Mật & chinh phục Di Tích." },
-            night: { label: "🌌 Đêm Sao", cls: "weather-night", desc: "Hải trình đêm yên tĩnh • Đèn hải đăng và vòng sáng mỏ hiện rõ trên mặt biển." },
-            super_typhoon_yagi: { label: "🌪️ Siêu Bão", cls: "weather-typhoon", desc: "BÁO ĐỘNG ĐỎ: 1 AP chỉ đi được 1 ô • Đi hết 4 AP xuất hiện Câu Hỏi Bão (Đúng +1💰 / Sai mất HP lũy tiến)!" }
-        };
-        const wInfo = weatherMap[phaseKey] || weatherMap.sunny;
-        if (weatherBadgeEl) {
-            weatherBadgeEl.textContent = wInfo.label;
+        const wInfo = this.getMobileWeatherPhaseInfo(this.currentWeatherPhase || "sunny");
+        if (weatherIconEl && weatherLabelEl) {
+            weatherIconEl.textContent = wInfo.icon;
+            weatherLabelEl.textContent = wInfo.name;
+        } else if (weatherBadgeEl) {
+            weatherBadgeEl.textContent = wInfo.icon;
         }
         if (weatherCapsule && weatherCapsule.classList) {
             weatherCapsule.classList.remove("weather-sunny", "weather-rain", "weather-storm", "weather-night", "weather-typhoon");
             weatherCapsule.classList.add(wInfo.cls);
+            weatherCapsule.title = `${wInfo.label} — Chạm để xem chi tiết thời tiết & Reset Cảng`;
         }
         const popEl = document.getElementById("mob-weather-popover");
         if (popEl && popEl.classList && !popEl.classList.contains("hidden")) {
@@ -17517,24 +17690,60 @@ class GoldenJourneyGame {
         }
     }
 
+    getMobileWeatherPhaseInfo(phaseKey = "sunny") {
+        const weatherMap = {
+            sunny: { icon: "☀️", name: "Nắng Biển Đông", label: "☀️ Nắng Biển Đông", cls: "weather-sunny", desc: "Biển êm, tầm nhìn sáng rõ • Tốc độ di chuyển chuẩn 1 AP = 2 ô (tối đa 6 ô)." },
+            tropical_rain: { icon: "🌧️", name: "Mưa Nhiệt Đới", label: "🌧️ Mưa Nhiệt Đới", cls: "weather-rain", desc: "Mưa rào nhiệt đới trên Biển Đông • Di chuyển bình thường, theo dõi gió chuyển mùa." },
+            thunderstorm: { icon: "⛈️", name: "Giông Bão", label: "⛈️ Giông Bão", cls: "weather-storm", desc: "6 mỏ tài nguyên bị phong tỏa ngẫu nhiên (1 mỏ/vùng) • Chạm nút 🌪️ bên phải để soi 6 mỏ bị phong tỏa!" },
+            sunset: { icon: "🌅", name: "Hoàng Hôn", label: "🌅 Hoàng Hôn", cls: "weather-sunny", desc: "Chiều tà vàng rực trên Biển Đông • Thuận lợi tăng tốc trả Đơn Mật & chinh phục Di Tích." },
+            night: { icon: "🌌", name: "Đêm Sao", label: "🌌 Đêm Sao", cls: "weather-night", desc: "Hải trình đêm yên tĩnh • Đèn hải đăng và vòng sáng mỏ hiện rõ trên mặt biển." },
+            super_typhoon_yagi: { icon: "🌪️", name: "Siêu Bão", label: "🌪️ Siêu Bão", cls: "weather-typhoon", desc: "BÁO ĐỘNG ĐỎ: 1 AP chỉ đi được 1 ô • Đi hết 4 AP xuất hiện Câu Hỏi Bão (Đúng +1💰 / Sai mất HP lũy tiến)!" }
+        };
+        return weatherMap[phaseKey] || weatherMap.sunny;
+    }
+
     renderMobileWeatherPopoverContent(wInfo) {
         if (typeof document === "undefined") return;
         const titleEl = document.getElementById("mob-weather-pop-title");
         const bodyEl = document.getElementById("mob-weather-pop-body");
         if (!titleEl || !bodyEl) return;
-        const pcReset = document.getElementById("hud-port-reset-mini");
-        const resetStr = pcReset && pcReset.textContent ? pcReset.textContent.trim() : "⚓ 08:30";
+        const info = wInfo || this.getMobileWeatherPhaseInfo(this.currentWeatherPhase || "sunny");
+        const resetTimeStr = (typeof this.formatMMSS === "function")
+            ? this.formatMMSS(this.portResetRemainingSec || 0)
+            : "08:30";
         const pcTicker = document.getElementById("live-ticker-track");
-        const nextMatch = pcTicker && pcTicker.textContent ? pcTicker.textContent.match(/Sắp chuyển sang:[^•]+/i) : null;
+        const nextMatch = pcTicker && pcTicker.textContent ? pcTicker.textContent.match(/(?:Sắp chuyển sang|Sắp tới):[^•|]+/i) : null;
         const nextPhaseTxt = nextMatch ? nextMatch[0].trim() : "Chu kỳ thời tiết Biển Đông tự động luân phiên";
-        titleEl.textContent = wInfo.label;
+        this._lastRenderedWeatherPopPhase = this.currentWeatherPhase || "sunny";
+        titleEl.textContent = info.label;
         bodyEl.innerHTML = `
-            <div style="margin-bottom:6px">${wInfo.desc}</div>
+            <div style="margin-bottom:6px">${info.desc}</div>
             <div style="font-size:12.5px; color:#bae6fd; border-top:1px solid rgba(226,185,96,0.28); padding-top:6px; display:flex; justify-content:space-between; gap:8px; flex-wrap:wrap">
-                <span>⏳ ${nextPhaseTxt}</span>
-                <span>🔄 Reset Cảng: <strong>${resetStr}</strong></span>
+                <span id="weather-popup-next-phase">⏳ ${nextPhaseTxt}</span>
+                <span>🔄 Reset Cảng: <strong id="weather-popup-port-reset" style="font-variant-numeric:tabular-nums; color:#fde047">${resetTimeStr}</strong></span>
             </div>
         `;
+    }
+
+    syncLiveWeatherPopoverTick() {
+        if (typeof document === "undefined") return;
+        const popEl = document.getElementById("mob-weather-popover");
+        if (!popEl || !popEl.classList || typeof popEl.classList.contains !== "function" || popEl.classList.contains("hidden")) return;
+        const curPhase = this.currentWeatherPhase || "sunny";
+        if (this._lastRenderedWeatherPopPhase !== curPhase) {
+            this.renderMobileWeatherPopoverContent(this.getMobileWeatherPhaseInfo(curPhase));
+            return;
+        }
+        const resetEl = document.getElementById("weather-popup-port-reset");
+        if (resetEl && typeof this.formatMMSS === "function") {
+            resetEl.textContent = this.formatMMSS(this.portResetRemainingSec || 0);
+        }
+        const seaClockEl = document.getElementById("mob-sea-clock");
+        const pcClock = document.getElementById("hud-clock-time");
+        if (seaClockEl && pcClock && pcClock.textContent) {
+            const clockRaw = pcClock.textContent.replace(/[^\d:]/g, "") || "00:00";
+            seaClockEl.textContent = `⏱️ ${clockRaw} / 45:00`;
+        }
     }
 
     toggleMobileWeatherPopover(ev) {
@@ -17549,11 +17758,18 @@ class GoldenJourneyGame {
             return;
         }
         this.closeMobileLeftDrawer();
+        if (typeof this.closeMobileNewsDrawer === "function") this.closeMobileNewsDrawer();
         popEl.classList.remove("hidden");
-        this.updateMobileTopBarAndDrawers();
+        this.renderMobileWeatherPopoverContent(this.getMobileWeatherPhaseInfo(this.currentWeatherPhase || "sunny"));
+        if (this._mobWeatherPopTimer) clearInterval(this._mobWeatherPopTimer);
+        this._mobWeatherPopTimer = setInterval(() => this.syncLiveWeatherPopoverTick(), 1000);
     }
 
     closeMobileWeatherPopover() {
+        if (this._mobWeatherPopTimer) {
+            clearInterval(this._mobWeatherPopTimer);
+            this._mobWeatherPopTimer = null;
+        }
         if (typeof document === "undefined") return;
         const popEl = document.getElementById("mob-weather-popover");
         if (popEl && popEl.classList) popEl.classList.add("hidden");
@@ -17639,6 +17855,9 @@ class GoldenJourneyGame {
             if (this.tutorialDrawerLocked) return;
             this.closeMobileLeftDrawer();
             return;
+        }
+        if (typeof this.closeMobileNewsDrawer === "function") {
+            this.closeMobileNewsDrawer();
         }
         this.activeMobileLeftDrawer = tabKey;
         const drawer = document.getElementById("mobile-left-drawer");
@@ -17823,6 +18042,11 @@ class GoldenJourneyGame {
     }
 
     mobileTriggerEndTurn() {
+        if (this.isTutorial || (this.state && this.state.isTutorial) || (typeof this.isTutorialActive === "function" && this.isTutorialActive())) {
+            window.SFX && window.SFX.playClick && window.SFX.playClick();
+            this.showToast("Không thể kết thúc lượt khi đang trong Tutorial", { duration: 2500 });
+            return;
+        }
         const pcEndBtn = document.getElementById("btn-end-turn");
         if (pcEndBtn && !pcEndBtn.disabled) {
             pcEndBtn.click();
@@ -17846,7 +18070,7 @@ class GoldenJourneyGame {
                     ${isMuted ? "🔇 Âm Thanh: Tắt" : "🔊 Âm Thanh: Bật"}
                 </button>
                 <button type="button" class="btn-secondary" style="min-height:44px; font-size:14.5px" onclick="window.GAME.openVoiceSettingsModal()">
-                    🐱 Giọng Bé Cát: ${voiceOn ? "Bật" : "Tắt"}
+                    🐃 Giọng Bé Nghé: ${voiceOn ? "Bật" : "Tắt"}
                 </button>
                 <button type="button" class="btn-secondary" style="min-height:44px; font-size:14.5px" onclick="window.GAME.openRulebookModal()">
                     📜 Luật Chơi
@@ -17964,10 +18188,10 @@ class GoldenJourneyGame {
 
     showBeCatTutorialWrongHexToast() {
         if (typeof document === "undefined") return;
-        const msg = '🐱 Bé Cát: "Bạn cần kéo và đi đúng vào ô mục tiêu đang phát sáng nhé!"';
+        const msg = '🐃 Bé Nghé: "Bạn cần kéo và đi đúng vào ô mục tiêu đang phát sáng nhé!"';
         const el = document.getElementById("mob-tut-wrong-hex-toast");
         if (el && this.isMobileDeviceMode()) {
-            el.textContent = msg;
+            el.innerHTML = `<img src="assets/mascots/be_nghe_to_mo.png" class="mob-tut-toast-avatar" alt="Bé Nghé" /><span>Bé Nghé: "Bạn cần kéo và đi đúng vào ô mục tiêu đang phát sáng nhé!"</span>`;
             if (el.classList) el.classList.remove("hidden");
             if (this._mobTutWrongHexTimer) clearTimeout(this._mobTutWrongHexTimer);
             this._mobTutWrongHexTimer = setTimeout(() => {
@@ -18096,6 +18320,9 @@ class GoldenJourneyGame {
             this.closeMobileLeftDrawer();
         }
         this.closeMobileWeatherPopover();
+        if (typeof this.closeMobileNewsDrawer === "function") {
+            this.closeMobileNewsDrawer();
+        }
         if (!tile) {
             this.hideMobileInfoCard();
             return;
@@ -18298,14 +18525,113 @@ class GoldenJourneyGame {
 
     syncMobileNewsUnreadBadge() {
         if (typeof document === "undefined") return;
+        const topNewsDot = document.getElementById("mob-top-news-unread-dot");
+        if (topNewsDot && topNewsDot.classList) {
+            topNewsDot.classList.toggle("hidden", !Boolean(this.hasUnreadMobileRareNews));
+        }
         const unreadDot = document.getElementById("mob-chat-unread-dot");
         if (unreadDot && unreadDot.classList) {
-            const hasUnread = Boolean((this.unreadChatCount || 0) > 0 || this.hasUnreadMobileRareNews);
-            unreadDot.classList.toggle("hidden", !hasUnread);
+            const hasChatUnread = Boolean((this.unreadChatCount || 0) > 0);
+            unreadDot.classList.toggle("hidden", !hasChatUnread);
         }
         const newsTabDot = document.getElementById("mob-news-tab-dot");
         if (newsTabDot && newsTabDot.classList) {
             newsTabDot.classList.toggle("hidden", !Boolean(this.hasUnreadMobileRareNews));
+        }
+    }
+
+    toggleMobileNewsDrawer(ev) {
+        if (ev && typeof ev.stopPropagation === "function") ev.stopPropagation();
+        if (typeof document === "undefined") return;
+        const popup = document.getElementById("mob-news-popup");
+        if (!popup) return;
+        const willOpen = popup.classList && popup.classList.contains("hidden");
+        if (willOpen) {
+            this.openMobileNewsDrawer();
+        } else {
+            this.closeMobileNewsDrawer();
+        }
+    }
+
+    openMobileNewsDrawer() {
+        if (typeof document === "undefined") return;
+        window.SFX && window.SFX.playClick && window.SFX.playClick();
+        if (this.activeMobileLeftDrawer && !this.tutorialDrawerLocked && typeof this.closeMobileLeftDrawer === "function") {
+            this.closeMobileLeftDrawer();
+        }
+        if (typeof this.closeMobileWeatherPopover === "function") {
+            this.closeMobileWeatherPopover();
+        }
+        if (typeof this.closeInMatchChatBox === "function") {
+            const chatPanel = document.getElementById("inmatch-chat-panel");
+            if (chatPanel && chatPanel.classList && !chatPanel.classList.contains("hidden")) {
+                this.closeInMatchChatBox();
+            }
+        }
+        const banner = document.getElementById("mob-event-toast-banner");
+        if (banner && banner.classList) banner.classList.add("hidden");
+
+        const popup = document.getElementById("mob-news-popup");
+        if (popup && popup.classList) popup.classList.remove("hidden");
+        const topBtn = document.getElementById("btn-mob-top-news");
+        if (topBtn && topBtn.classList) topBtn.classList.add("is-active");
+
+        this.hasUnreadMobileRareNews = false;
+        this.syncMobileNewsUnreadBadge();
+        this.renderMobileNewsPopup();
+    }
+
+    closeMobileNewsDrawer() {
+        if (typeof document === "undefined") return;
+        const popup = document.getElementById("mob-news-popup");
+        if (popup && popup.classList) popup.classList.add("hidden");
+        const topBtn = document.getElementById("btn-mob-top-news");
+        if (topBtn && topBtn.classList) topBtn.classList.remove("is-active");
+    }
+
+    renderMobileNewsPopup() {
+        if (typeof document === "undefined") return;
+        const pinnedEl = document.getElementById("mob-news-pop-pinned");
+        const listEl = document.getElementById("mob-news-pop-list");
+        if (!pinnedEl || !listEl) return;
+
+        const shortNames = ["Cái Lân", "Hải Phòng", "Tiên Sa", "Quy Nhơn", "Cái Mép", "Cần Thơ"];
+        const keyPorts = [];
+        const insPorts = [];
+        if (this.portInventories) {
+            for (let rId = 0; rId < 6; rId++) {
+                const inv = this.portInventories[rId];
+                if (!inv) continue;
+                if (inv.availableKeyTier !== null && inv.availableKeyTier !== undefined && (inv.keyStock || 0) > 0) {
+                    keyPorts.push(`<strong>${shortNames[rId]}</strong> (K${inv.availableKeyTier})`);
+                }
+                if ((inv.insuranceStock || 0) > 0) {
+                    insPorts.push(`<strong>${shortNames[rId]}</strong>`);
+                }
+            }
+        }
+        const keyLine = keyPorts.length > 0
+            ? `🔑 Chìa khóa: <span class="log-hl-key">${keyPorts.join(" • ")}</span>`
+            : "🔑 Chìa khóa: Tạm trống (chờ Reset cảng)";
+        const insLine = !this.isMaritimeInsuranceUnlocked()
+            ? "🛡️ Bảo hiểm: <span style='color:#fde68a'>Mở bán sau 20:00 (15 Xu)</span>"
+            : (insPorts.length > 0
+                ? `🛡️ Bảo hiểm (15 Xu): <span class="log-hl-ins">${insPorts.join(" • ")}</span>`
+                : "🛡️ Bảo hiểm (15 Xu): Tạm hết đợt này");
+
+        pinnedEl.innerHTML = `
+            <div class="mob-news-pin-title">📌 HÀNG HIẾM TẠI THƯƠNG CẢNG</div>
+            <div class="mob-news-pin-row">${keyLine}</div>
+            <div class="mob-news-pin-row">${insLine}</div>
+        `;
+
+        const history = Array.isArray(this.mobileNewsHistory) ? this.mobileNewsHistory : [];
+        if (history.length === 0) {
+            listEl.innerHTML = `<div class="mob-news-empty">Chưa có bản tin biển nào.</div>`;
+        } else {
+            listEl.innerHTML = history.map(entry =>
+                `<div class="mob-news-row${entry.catClass || ""}"><span class="log-turn">[V${entry.round}]</span> ${entry.html}</div>`
+            ).join("");
         }
     }
 
@@ -18316,12 +18642,37 @@ class GoldenJourneyGame {
         if (!banner || !textEl) return;
         const clean = String(plainText || "").trim();
         if (!clean) return;
+        const portMatch = clean.match(/(Cái Lân|Hải Phòng|Tiên Sa|Quy Nhơn|Cái Mép|Cần Thơ)/);
+        this._mobEventToastPortName = portMatch ? portMatch[1] : null;
         textEl.textContent = clean.length > 110 ? (clean.slice(0, 107) + "...") : clean;
-        banner.classList.remove("hidden");
+        banner.classList.remove("hidden", "is-fading");
         if (this._mobEventToastTimer) clearTimeout(this._mobEventToastTimer);
+        if (this._mobEventToastFadeTimer) clearTimeout(this._mobEventToastFadeTimer);
+        this._mobEventToastFadeTimer = setTimeout(() => {
+            if (banner && banner.classList) banner.classList.add("is-fading");
+        }, 4100);
         this._mobEventToastTimer = setTimeout(() => {
+            if (banner && banner.classList) banner.classList.remove("is-fading");
             if (banner && banner.classList) banner.classList.add("hidden");
-        }, 5000);
+        }, 4500);
+    }
+
+    handleMobileEventToastClick() {
+        if (typeof document === "undefined") return;
+        const banner = document.getElementById("mob-event-toast-banner");
+        if (banner && banner.classList) {
+            banner.classList.remove("is-fading");
+            banner.classList.add("hidden");
+        }
+        if (this._mobEventToastPortName && this.world && typeof this.world.focusCameraOnHex === "function" && this.tiles) {
+            const targetName = this._mobEventToastPortName;
+            const tileList = (this.tiles instanceof Map) ? Array.from(this.tiles.values()) : Object.values(this.tiles);
+            const portTile = tileList.find(t => t && t.isPort && t.portName && t.portName.includes(targetName));
+            if (portTile) {
+                this.world.focusCameraOnHex(portTile.q, portTile.r);
+            }
+        }
+        this.openMobileNewsDrawer();
     }
 
     switchMobileChatTab(tabKey) {
