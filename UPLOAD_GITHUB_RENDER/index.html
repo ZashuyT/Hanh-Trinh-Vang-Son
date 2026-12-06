@@ -11633,10 +11633,75 @@ body.device-mobile .mob-weather-badge .weather-icon-glyph {
 /* Mobile Tutorial: Ẩn hoàn toàn cụm nút Giao thương & Xong lượt trước bước giới thiệu HUD (tut-reveal-ship) */
 body.device-mobile.tutorial-staged-hud:not(.tut-reveal-ship) .mob-right-lower,
 body.device-mobile.tutorial-staged-hud:not(.tut-reveal-ship) #btn-mob-trade,
-body.device-mobile.tutorial-staged-hud:not(.tut-reveal-ship) #btn-mob-end-turn {
+body.device-mobile.tutorial-staged-hud:not(.tut-reveal-ship) #btn-mob-end-turn,
+body.device-mobile.tutorial-staged-hud:not(.tut-reveal-ship) #mob-bottom-left-pill {
     opacity: 0 !important;
     pointer-events: none !important;
     visibility: hidden !important;
+}
+
+/* ============================================================================
+   MOBILE WEB — CỤM PILL GÓC DƯỚI TRÁI: ⚡ AP: X/6 | 🔥 X/5
+   (Chỉ áp dụng cho body.device-mobile; giữ nguyên 100% bản Máy tính)
+   ============================================================================ */
+.mob-bottom-left-pill {
+    display: none;
+}
+body.device-mobile .mob-bottom-left-pill {
+    position: fixed;
+    left: max(12px, env(safe-area-inset-left));
+    bottom: max(12px, env(safe-area-inset-bottom));
+    z-index: 180;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 10px;
+    border-radius: 20px;
+    background: rgba(11, 28, 46, 0.86);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    border: 1px solid rgba(226, 185, 96, 0.45);
+    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 240, 200, 0.14);
+    pointer-events: auto;
+    white-space: nowrap;
+    transition: opacity 0.18s ease;
+}
+body.device-mobile .mob-bottom-left-pill.hidden {
+    display: none !important;
+}
+body.device-mobile .mob-bottom-left-pill .mob-stat-pill.ap {
+    padding: 2px 4px !important;
+    background: transparent;
+    border: none;
+    color: #fde047;
+    font-size: 12.5px;
+    font-weight: 800;
+    font-variant-numeric: tabular-nums;
+}
+body.device-mobile .mob-bottom-left-pill .mob-bl-divider {
+    width: 1px;
+    height: 15px;
+    background: rgba(226, 185, 96, 0.35);
+    flex-shrink: 0;
+}
+body.device-mobile .mob-bottom-left-pill .mob-stat-pill.streak {
+    padding: 2px 7px !important;
+    border-radius: 12px;
+    font-size: 12.5px;
+    font-variant-numeric: tabular-nums;
+}
+
+/* Chừa khoảng trống trái cho hộp thoại Bé Nghé trên mobile không bị đè lên cụm AP + 🔥 */
+body.device-mobile #tut-dialogue-overlay {
+    left: max(168px, calc(162px + env(safe-area-inset-left))) !important;
+}
+
+/* Tự ẩn cụm AP + 🔥 khi bật Ẩn HUD, mở Modal lớn hoặc mở Sandbox */
+body.hud-hidden #mob-bottom-left-pill,
+body.device-mobile.mobile-modal-open #mob-bottom-left-pill,
+body.device-mobile.mobile-sandbox-open #mob-bottom-left-pill {
+    opacity: 0 !important;
+    pointer-events: none !important;
 }
 
 </style>
@@ -12267,10 +12332,8 @@ body.device-mobile.tutorial-staged-hud:not(.tut-reveal-ship) #btn-mob-end-turn {
             <span id="mob-top-round" data-mobile-hud="round-number" class="mob-round-pill">Lượt 1</span>
             <span id="mob-top-turn" data-mobile-hud="turn-status" class="mob-turn-pill">🎯 Lượt bạn</span>
             <span id="mob-top-clock" data-mobile-hud="turn-timer" class="mob-clock-pill">00:00</span>
-            <span id="mob-top-ap" data-mobile-hud="ap" class="mob-stat-pill ap">⚡ 5 <small>AP</small></span>
             <span id="mob-top-coins" data-mobile-hud="gold" class="mob-stat-pill coins">💰 5</span>
             <span id="mob-top-vp" data-mobile-hud="score" class="mob-stat-pill vp">🏆 0/15</span>
-            <button type="button" id="mob-top-streak" data-mobile-hud="streak" class="mob-stat-pill streak" title="Chuỗi Thông Thái (5/5 câu đúng nhận +1 AP lượt sau)" onclick="window.GAME && window.GAME.showMobileStreakTooltip(event)">🔥 0/5</button>
             <span id="mob-top-extras" class="mob-stat-pill extras hidden"></span>
         </div>
 
@@ -12343,6 +12406,13 @@ body.device-mobile.tutorial-staged-hud:not(.tut-reveal-ship) #btn-mob-end-turn {
             🛠️ Sáng tạo
         </button>
     </nav>
+
+    <!-- GÓC DƯỚI TRÁI MOBILE: CỤM THANH NGANG GỌN AP & CHUỖI LỬA (CHỈ MOBILE) -->
+    <div id="mob-bottom-left-pill" class="mob-bottom-left-pill hidden" aria-label="Điểm hành động và Chuỗi Thông Thái">
+        <span id="mob-top-ap" data-mobile-hud="ap" class="mob-stat-pill ap">⚡ AP: 5/6</span>
+        <span class="mob-bl-divider" aria-hidden="true"></span>
+        <button type="button" id="mob-top-streak" data-mobile-hud="streak" class="mob-stat-pill streak" title="Chuỗi Thông Thái (5/5 câu đúng nhận +1 AP lượt sau)" onclick="window.GAME && window.GAME.showMobileStreakTooltip(event)">🔥 0/5</button>
+    </div>
 
     <aside id="mobile-left-drawer" class="mobile-left-drawer hidden" aria-label="Nội dung ngăn kéo">
         <div class="mob-drawer-head">
@@ -40113,6 +40183,9 @@ class GoldenJourneyGame {
         const leftTabs = document.getElementById("mobile-left-tabs");
         if (leftTabs && leftTabs.classList) leftTabs.classList.toggle("hidden", !showHud);
 
+        const bottomLeftPill = document.getElementById("mob-bottom-left-pill");
+        if (bottomLeftPill && bottomLeftPill.classList) bottomLeftPill.classList.toggle("hidden", !showHud);
+
         const toolsEl = document.getElementById("mobile-quick-tools");
         if (toolsEl && toolsEl.classList) toolsEl.classList.toggle("hidden", !showHud);
 
@@ -40163,7 +40236,11 @@ class GoldenJourneyGame {
             clockEl.textContent = clockRaw;
         }
         const apEl = document.getElementById("mob-top-ap");
-        if (apEl) apEl.innerHTML = `⚡ ${localP.ap || 0} <small>AP</small>`;
+        if (apEl) {
+            const curAp = localP.ap || 0;
+            const maxApDisplay = Math.max(6, curAp);
+            apEl.textContent = `⚡ AP: ${curAp}/${maxApDisplay}`;
+        }
         const coinsEl = document.getElementById("mob-top-coins");
         if (coinsEl) coinsEl.textContent = `💰 ${localP.coins || 0}`;
         const vpEl = document.getElementById("mob-top-vp");

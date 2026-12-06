@@ -17531,6 +17531,9 @@ class GoldenJourneyGame {
         const leftTabs = document.getElementById("mobile-left-tabs");
         if (leftTabs && leftTabs.classList) leftTabs.classList.toggle("hidden", !showHud);
 
+        const bottomLeftPill = document.getElementById("mob-bottom-left-pill");
+        if (bottomLeftPill && bottomLeftPill.classList) bottomLeftPill.classList.toggle("hidden", !showHud);
+
         const toolsEl = document.getElementById("mobile-quick-tools");
         if (toolsEl && toolsEl.classList) toolsEl.classList.toggle("hidden", !showHud);
 
@@ -17581,7 +17584,11 @@ class GoldenJourneyGame {
             clockEl.textContent = clockRaw;
         }
         const apEl = document.getElementById("mob-top-ap");
-        if (apEl) apEl.innerHTML = `⚡ ${localP.ap || 0} <small>AP</small>`;
+        if (apEl) {
+            const curAp = localP.ap || 0;
+            const maxApDisplay = Math.max(6, curAp);
+            apEl.textContent = `⚡ AP: ${curAp}/${maxApDisplay}`;
+        }
         const coinsEl = document.getElementById("mob-top-coins");
         if (coinsEl) coinsEl.textContent = `💰 ${localP.coins || 0}`;
         const vpEl = document.getElementById("mob-top-vp");

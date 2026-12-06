@@ -11615,8 +11615,73 @@ body.device-mobile .mob-weather-badge .weather-icon-glyph {
 /* Mobile Tutorial: Ẩn hoàn toàn cụm nút Giao thương & Xong lượt trước bước giới thiệu HUD (tut-reveal-ship) */
 body.device-mobile.tutorial-staged-hud:not(.tut-reveal-ship) .mob-right-lower,
 body.device-mobile.tutorial-staged-hud:not(.tut-reveal-ship) #btn-mob-trade,
-body.device-mobile.tutorial-staged-hud:not(.tut-reveal-ship) #btn-mob-end-turn {
+body.device-mobile.tutorial-staged-hud:not(.tut-reveal-ship) #btn-mob-end-turn,
+body.device-mobile.tutorial-staged-hud:not(.tut-reveal-ship) #mob-bottom-left-pill {
     opacity: 0 !important;
     pointer-events: none !important;
     visibility: hidden !important;
+}
+
+/* ============================================================================
+   MOBILE WEB — CỤM PILL GÓC DƯỚI TRÁI: ⚡ AP: X/6 | 🔥 X/5
+   (Chỉ áp dụng cho body.device-mobile; giữ nguyên 100% bản Máy tính)
+   ============================================================================ */
+.mob-bottom-left-pill {
+    display: none;
+}
+body.device-mobile .mob-bottom-left-pill {
+    position: fixed;
+    left: max(12px, env(safe-area-inset-left));
+    bottom: max(12px, env(safe-area-inset-bottom));
+    z-index: 180;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 10px;
+    border-radius: 20px;
+    background: rgba(11, 28, 46, 0.86);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    border: 1px solid rgba(226, 185, 96, 0.45);
+    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 240, 200, 0.14);
+    pointer-events: auto;
+    white-space: nowrap;
+    transition: opacity 0.18s ease;
+}
+body.device-mobile .mob-bottom-left-pill.hidden {
+    display: none !important;
+}
+body.device-mobile .mob-bottom-left-pill .mob-stat-pill.ap {
+    padding: 2px 4px !important;
+    background: transparent;
+    border: none;
+    color: #fde047;
+    font-size: 12.5px;
+    font-weight: 800;
+    font-variant-numeric: tabular-nums;
+}
+body.device-mobile .mob-bottom-left-pill .mob-bl-divider {
+    width: 1px;
+    height: 15px;
+    background: rgba(226, 185, 96, 0.35);
+    flex-shrink: 0;
+}
+body.device-mobile .mob-bottom-left-pill .mob-stat-pill.streak {
+    padding: 2px 7px !important;
+    border-radius: 12px;
+    font-size: 12.5px;
+    font-variant-numeric: tabular-nums;
+}
+
+/* Chừa khoảng trống trái cho hộp thoại Bé Nghé trên mobile không bị đè lên cụm AP + 🔥 */
+body.device-mobile #tut-dialogue-overlay {
+    left: max(168px, calc(162px + env(safe-area-inset-left))) !important;
+}
+
+/* Tự ẩn cụm AP + 🔥 khi bật Ẩn HUD, mở Modal lớn hoặc mở Sandbox */
+body.hud-hidden #mob-bottom-left-pill,
+body.device-mobile.mobile-modal-open #mob-bottom-left-pill,
+body.device-mobile.mobile-sandbox-open #mob-bottom-left-pill {
+    opacity: 0 !important;
+    pointer-events: none !important;
 }
