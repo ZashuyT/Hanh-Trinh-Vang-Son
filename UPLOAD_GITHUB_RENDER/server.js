@@ -1594,6 +1594,25 @@ http.createServer(async (req, res) => {
 
         if (body.clientId) touchClientActivity(room, body.clientId);
         if (body.gameState) {
+            // Chặn tuyệt đối thao tác gameplay từ người chơi đã đắm (chế độ Khán giả)
+            if (room.gameState && Array.isArray(room.gameState.players) && body.clientId) {
+                const prevSender = room.gameState.players.find(p => p && p.clientId === body.clientId);
+                if (prevSender && (prevSender.eliminated || prevSender.isEliminated)) {
+                    const curActive = room.gameState.players[room.gameState.activePlayerIdx];
+                    const isHostSyncingBot = Boolean(room.hostClientId === body.clientId && curActive && curActive.isAI);
+                    if (!isHostSyncingBot) {
+                        return sendJSON(res, 403, { ok: false, error: "Tàu đã đắm (chế độ Khán giả) — không thể thực hiện thao tác gameplay!" });
+                    }
+                    if (Array.isArray(body.gameState.players)) {
+                        const incSender = body.gameState.players.find(p => p && p.clientId === body.clientId);
+                        if (incSender) {
+                            incSender.hp = 0;
+                            incSender.eliminated = true;
+                            incSender.isEliminated = true;
+                        }
+                    }
+                }
+            }
             room.gameState = body.gameState;
             enforceTakenOverBotFlagsOnGameState(room);
             checkDisconnectedPlayersInRoom(room);
@@ -1612,6 +1631,14 @@ http.createServer(async (req, res) => {
         if (!room || !room.gameState) return sendJSON(res, 404, { ok: false, error: "Room or gameState not found" });
 
         if (body.clientId) touchClientActivity(room, body.clientId);
+
+        // Chặn tuyệt đối giao dịch Chợ P2P từ người chơi đã đắm (chế độ Khán giả)
+        if (body.clientId && Array.isArray(room.gameState.players)) {
+            const senderP = room.gameState.players.find(p => p && p.clientId === body.clientId);
+            if (senderP && (senderP.eliminated || senderP.isEliminated)) {
+                return sendJSON(res, 403, { ok: false, error: "Tàu đã đắm (chế độ Khán giả) — không thể giao dịch Chợ P2P!" });
+            }
+        }
 
         if (Array.isArray(body.marketListings)) {
             room.gameState.marketListings = body.marketListings;
