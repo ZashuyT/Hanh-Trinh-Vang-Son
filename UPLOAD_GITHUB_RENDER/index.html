@@ -8941,6 +8941,10 @@ body.tutorial-staged-hud.tut-reveal-extras #bottom-live-ticker-wrap {
     display: none !important;
 }
 
+.tut-chapters-mob-head {
+    display: none;
+}
+
 .tut-chapter-item {
     display: flex;
     align-items: center;
@@ -14449,36 +14453,75 @@ body.device-mobile .mob-dock-badge.hidden {
     display: none !important;
 }
 
-/* Nút hành động theo ngữ cảnh nổi gọn ngay phía trên khung góc dưới phải */
+/* Nút hành động theo ngữ cảnh: thu gọn & neo cố định góc dưới bên trái */
 body.device-mobile #btn-mob-context-action {
     position: fixed !important;
-    left: auto !important;
-    right: max(10px, env(safe-area-inset-right)) !important;
+    left: max(10px, env(safe-area-inset-left)) !important;
+    bottom: max(10px, env(safe-area-inset-bottom)) !important;
+    right: auto !important;
+    top: auto !important;
     transform: none !important;
-    bottom: calc(114px + env(safe-area-inset-bottom)) !important;
     z-index: 122 !important;
-    min-height: 40px !important;
-    padding: 0 15px !important;
-    border-radius: 999px !important;
+    width: auto !important;
+    max-width: min(270px, 46vw) !important;
+    min-height: 38px !important;
+    height: auto !important;
+    padding: 7px 12px !important;
+    border-radius: 10px !important;
     background: linear-gradient(180deg, #f0c259 0%, #c88d24 100%) !important;
     border: 1.5px solid #9c7a3c !important;
     color: #1a1205 !important;
-    font-size: 13.5px !important;
-    font-weight: 800 !important;
+    font-size: 12.5px !important;
+    font-weight: 700 !important;
+    line-height: 1.25 !important;
+    text-align: left !important;
+    white-space: normal !important;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
     box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.45), 0 6px 16px rgba(10, 32, 54, 0.35) !important;
     pointer-events: auto !important;
     touch-action: manipulation;
     cursor: pointer !important;
 }
 
-body.device-mobile.mob-dock-collapsed #btn-mob-context-action {
-    bottom: calc(50px + env(safe-area-inset-bottom)) !important;
+body.device-mobile #btn-mob-context-action.hidden {
+    display: none !important;
 }
 
+/* Thanh HUD xác nhận di chuyển: dời khỏi giữa màn hình -> neo gọn ngay trên HUD Người Chơi góc dưới phải */
 body.device-mobile #mobile-move-confirm-bar {
-    bottom: calc(114px + env(safe-area-inset-bottom)) !important;
+    position: fixed !important;
+    right: max(10px, env(safe-area-inset-right)) !important;
+    bottom: calc(var(--mobile-dock-height, 92px) + max(16px, env(safe-area-inset-bottom))) !important;
+    left: auto !important;
+    top: auto !important;
+    transform: none !important;
     z-index: 125 !important;
+    width: auto !important;
+    max-width: min(320px, 48vw) !important;
+    padding: 5px 8px !important;
+    border-radius: 10px !important;
     pointer-events: auto !important;
+    touch-action: manipulation;
+}
+
+body.device-mobile #mobile-move-confirm-bar .mobile-move-actions {
+    display: flex !important;
+    align-items: center !important;
+    gap: 6px !important;
+}
+
+body.device-mobile #mobile-move-confirm-bar .mob-confirm-go-btn,
+body.device-mobile #mobile-move-confirm-bar .mob-confirm-cancel-btn {
+    height: 36px !important;
+    min-height: 36px !important;
+    padding: 0 12px !important;
+    border-radius: 9px !important;
+    font-size: 12.5px !important;
+    font-weight: 800 !important;
+    white-space: nowrap !important;
 }
 
 body.device-mobile.mob-dock-collapsed #mobile-move-confirm-bar {
@@ -14594,24 +14637,33 @@ body.device-mobile .mob-cargo-item.is-wide {
 body.device-mobile .mob-utilities-menu {
     top: calc(48px + env(safe-area-inset-top));
     right: max(10px, env(safe-area-inset-right));
-    width: min(232px, 76vw);
+    width: min(236px, 78vw);
+    max-height: calc(100dvh - 62px) !important;
+    overflow-y: auto !important;
+    overflow-x: hidden !important;
+    -webkit-overflow-scrolling: touch;
+    box-sizing: border-box !important;
     display: flex;
     flex-direction: column;
     gap: 5px;
-    padding: 6px;
+    padding: 8px !important;
 }
 
 body.device-mobile .mob-util-item {
     width: 100%;
     text-align: left;
-    padding: 10px 12px;
-    border-radius: 9px;
+    padding: 7px 10px;
+    min-height: 34px;
+    border-radius: 8px;
     background: #14334d;
     border: 1px solid rgba(196, 158, 84, 0.65);
     color: #fdf6e3;
     font-family: inherit;
-    font-size: 13.5px;
+    font-size: 12.5px;
     font-weight: 700;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
     cursor: pointer !important;
     pointer-events: auto !important;
     touch-action: manipulation;
@@ -14631,6 +14683,21 @@ body.device-mobile .mob-util-item.is-danger {
     background: #7f1d1d;
     border-color: rgba(248, 113, 113, 0.65);
     color: #fef2f2;
+    min-height: 36px;
+    text-align: center;
+    font-weight: 800;
+}
+
+@media (orientation: landscape), (max-height: 500px) {
+    body.device-mobile .mob-utilities-menu {
+        display: grid !important;
+        grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+        gap: 6px !important;
+        width: min(370px, 88vw) !important;
+    }
+    body.device-mobile .mob-utilities-menu .mob-util-item.is-danger {
+        grid-column: 1 / -1 !important;
+    }
 }
 
 /* Popup Bảng Xếp Hạng Mobile — Giấy Hải Đồ ấm giống PC */
@@ -16995,6 +17062,1720 @@ body.device-mobile .mkt-post-form .mkt-submit-btn {
 }
 
 /* ============================================================================
+   MOBILE WEB (body.device-mobile) — CĂN VỪA TRỌN 1 MÀN HÌNH (KHÔNG CUỘN DỌC)
+   CHO MODAL QUIZ 60S & CẨM NANG 6 VÙNG (ƯU TIÊN LANDSCAPE, TƯƠNG THÍCH PORTRAIT)
+   ============================================================================ */
+body.device-mobile #modal-content.modal-card.is-quiz-modal {
+    width: min(94vw, 760px) !important;
+    max-width: 94vw !important;
+    max-height: 92dvh !important;
+    padding: 8px 10px 10px 10px !important;
+}
+
+body.device-mobile #modal-content.is-quiz-modal .modal-header-badge {
+    min-height: 38px !important;
+    padding: 4px 44px 4px 10px !important;
+    margin-bottom: 6px !important;
+    flex-wrap: nowrap !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    gap: 6px !important;
+}
+
+body.device-mobile #modal-content.is-quiz-modal .modal-header-badge > span:first-child {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    min-width: 0;
+    flex: 1 1 auto;
+    font-size: 12.5px !important;
+}
+
+body.device-mobile #modal-content.is-quiz-modal .modal-header-badge > div {
+    flex-shrink: 0;
+}
+
+body.device-mobile #modal-content.is-quiz-modal .modal-header-badge .btn-quest-atlas {
+    min-height: 30px !important;
+    height: 30px !important;
+    padding: 0 8px !important;
+    font-size: 11.5px !important;
+    white-space: nowrap !important;
+}
+
+body.device-mobile #modal-content.is-quiz-modal .modal-title {
+    font-size: 14px !important;
+    margin: 0 0 4px 0 !important;
+    line-height: 1.25 !important;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+body.device-mobile #modal-content.is-quiz-modal .modal-desc {
+    font-size: 12px !important;
+    line-height: 1.3 !important;
+    padding: 4px 10px !important;
+    margin: 0 0 6px 0 !important;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+@media (orientation: landscape), (max-height: 540px) {
+    body.device-mobile #modal-content.modal-card.is-quiz-modal {
+        overflow: hidden !important;
+        display: flex !important;
+        flex-direction: column !important;
+    }
+
+    body.device-mobile #modal-content.is-quiz-modal .quiz-box {
+        flex: 1 1 auto;
+        min-height: 0;
+        display: grid !important;
+        grid-template-columns: 0.9fr 1.1fr !important;
+        gap: 10px !important;
+        align-items: stretch !important;
+        padding: 8px !important;
+        margin: 0 !important;
+    }
+
+    body.device-mobile #modal-content.is-quiz-modal .quiz-question {
+        grid-column: 1 / 2 !important;
+        font-size: 13.5px !important;
+        line-height: 1.4 !important;
+        padding: 10px !important;
+        margin: 0 !important;
+        display: flex !important;
+        align-items: center !important;
+        overflow-y: auto;
+    }
+
+    body.device-mobile #modal-content.is-quiz-modal .quiz-options {
+        grid-column: 2 / 3 !important;
+        display: flex !important;
+        flex-direction: column !important;
+        justify-content: center !important;
+        gap: 6px !important;
+    }
+
+    body.device-mobile #modal-content.is-quiz-modal .quiz-opt-btn {
+        min-height: 36px !important;
+        padding: 7px 10px !important;
+        font-size: 12.5px !important;
+        line-height: 1.3 !important;
+        border-radius: 9px !important;
+    }
+
+    body.device-mobile #modal-content.is-quiz-modal .rookie-hint-strip,
+    body.device-mobile #modal-content.is-quiz-modal .rookie-lifeline-badge {
+        grid-column: 1 / -1 !important;
+        padding: 4px 8px !important;
+        font-size: 11.5px !important;
+        margin: 0 !important;
+    }
+
+    /* Cẩm Nang 6 Vùng trên màn hình ngang: 2 cột tóm tắt vừa trọn 1 khung hình */
+    body.device-mobile .atlas-v5-sticky {
+        padding: 4px 0 !important;
+        margin-bottom: 4px !important;
+    }
+
+    body.device-mobile .atlas-v5-sidebar {
+        padding: 2px 2px 4px 2px !important;
+        gap: 6px !important;
+    }
+
+    body.device-mobile .atlas-v5-side-tab {
+        height: 34px !important;
+        padding: 4px 10px !important;
+        font-size: 12px !important;
+    }
+
+    body.device-mobile .atlas-v5-summary-card {
+        display: grid !important;
+        grid-template-columns: 0.95fr 1.05fr !important;
+        gap: 6px 12px !important;
+        padding: 10px 12px !important;
+        align-items: start !important;
+    }
+
+    body.device-mobile .atlas-v5-summary-card .atlas-v5-head {
+        grid-column: 1 / -1;
+        margin-bottom: 0 !important;
+    }
+
+    body.device-mobile .atlas-v5-summary-card .atlas-v5-tagline {
+        grid-column: 1 / -1;
+        margin: 0 0 2px 0 !important;
+        font-size: 12.5px !important;
+    }
+
+    body.device-mobile .atlas-v5-summary-card .atlas-v5-detail-toggle {
+        grid-column: 1 / -1;
+        height: 34px !important;
+        min-height: 34px !important;
+        margin-top: 2px !important;
+        font-size: 12.5px !important;
+    }
+
+    body.device-mobile .atlas-v5-summary-card .atlas-v5-detail-panel {
+        grid-column: 1 / -1;
+    }
+
+    body.device-mobile .atlas-v5-main img {
+        max-height: 125px !important;
+        object-fit: cover !important;
+        border-radius: 8px !important;
+    }
+
+    body.device-mobile .atlas-v5-highlights {
+        margin: 4px 0 0 16px !important;
+        font-size: 12.5px !important;
+        line-height: 1.38 !important;
+    }
+}
+
+/* ============================================================================
+   MOBILE WEB (body.device-mobile) — TUTORIAL SMART POSITIONING & CHỐNG CẮT CHỮ
+   (KHÔNG CHE HUD AP/CHỢ/KHAI THÁC • KHÔNG CẮT DÒNG THOẠI • KHÔNG BÓP NÚT)
+   ============================================================================ */
+body.device-mobile #tut-dialogue-overlay {
+    width: min(460px, 64vw) !important;
+    max-width: 90vw !important;
+    height: auto !important;
+    max-height: none !important;
+    overflow: visible !important;
+    left: max(10px, env(safe-area-inset-left)) !important;
+    right: auto !important;
+    top: auto !important;
+    bottom: max(12px, env(safe-area-inset-bottom)) !important;
+    transform: none !important;
+    z-index: 155 !important;
+}
+
+/* Mục tiêu ở nửa dưới (AP, Nhiệm Vụ, Chợ P2P, Xong Lượt, Dock góc dưới phải) -> đưa thoại lên nửa trên */
+body.device-mobile #tut-dialogue-overlay.avoid-bottom {
+    top: calc(54px + env(safe-area-inset-top)) !important;
+    bottom: auto !important;
+    left: max(10px, env(safe-area-inset-left)) !important;
+    right: auto !important;
+    transform: none !important;
+}
+
+/* Mục tiêu ở góc dưới trái (nút ⛏️ Khai thác) -> đưa thoại lệch sang góc trên phải */
+body.device-mobile #tut-dialogue-overlay.mob-pos-top-right {
+    top: calc(54px + env(safe-area-inset-top)) !important;
+    bottom: auto !important;
+    left: auto !important;
+    right: max(10px, env(safe-area-inset-right)) !important;
+    transform: none !important;
+}
+
+/* Mục tiêu ở nửa trên (Top Bar: ⭐, 💰, 📦, ❤️, 🏆, 📜, ☰) -> đưa thoại xuống nửa dưới bên trái */
+body.device-mobile #tut-dialogue-overlay.mob-pos-bottom-left {
+    top: auto !important;
+    bottom: max(12px, env(safe-area-inset-bottom)) !important;
+    left: max(10px, env(safe-area-inset-left)) !important;
+    right: auto !important;
+    transform: none !important;
+}
+
+/* Trên màn hình dọc hẹp, cho khung thoại rộng thoáng hơn */
+@media (orientation: portrait) {
+    body.device-mobile #tut-dialogue-overlay {
+        width: 90vw !important;
+        left: 5vw !important;
+        right: auto !important;
+    }
+    body.device-mobile #tut-dialogue-overlay.avoid-bottom,
+    body.device-mobile #tut-dialogue-overlay.mob-pos-top-right {
+        top: calc(86px + env(safe-area-inset-top)) !important;
+        left: 5vw !important;
+        right: auto !important;
+    }
+}
+
+body.device-mobile #tut-dialogue-card {
+    padding: 9px 12px !important;
+    height: auto !important;
+    max-height: none !important;
+    overflow: visible !important;
+    gap: 8px !important;
+    align-items: flex-start !important;
+}
+
+body.device-mobile #tut-dialogue-card .tut-cat-portrait {
+    width: 44px !important;
+    height: 44px !important;
+    min-width: 44px !important;
+    flex-shrink: 0 !important;
+}
+
+body.device-mobile #tut-dialogue-card .tut-body-col {
+    min-width: 0 !important;
+    flex: 1 1 auto !important;
+    overflow: visible !important;
+    gap: 4px !important;
+}
+
+/* Ẩn nhãn trùng tên dài cạnh avatar để hàng công cụ 1 dòng không bao giờ bị bóp cắt chữ */
+body.device-mobile #tut-dialogue-card .tut-title-group,
+body.device-mobile #tut-dialogue-card .tut-key-hint {
+    display: none !important;
+}
+
+body.device-mobile #tut-dialogue-card .tut-top-row {
+    display: flex !important;
+    align-items: center !important;
+    justify-content: flex-end !important;
+    margin-bottom: 2px !important;
+}
+
+body.device-mobile #tut-dialogue-card .tut-top-actions {
+    display: flex !important;
+    flex-wrap: nowrap !important;
+    align-items: center !important;
+    gap: 6px !important;
+    width: 100% !important;
+    justify-content: flex-end !important;
+}
+
+body.device-mobile #tut-dialogue-card .tut-top-actions button {
+    height: 28px !important;
+    min-height: 28px !important;
+    padding: 0 8px !important;
+    font-size: 11.5px !important;
+    font-weight: 700 !important;
+    white-space: nowrap !important;
+    flex-shrink: 0 !important;
+}
+
+body.device-mobile #tut-purpose-label {
+    font-size: 13px !important;
+    font-weight: 800 !important;
+    line-height: 1.3 !important;
+    margin: 0 0 2px 0 !important;
+    white-space: normal !important;
+    overflow: visible !important;
+}
+
+body.device-mobile #tut-dialogue-text {
+    font-size: 12.5px !important;
+    line-height: 1.42 !important;
+    height: auto !important;
+    max-height: 36dvh !important;
+    overflow-y: auto !important;
+    overflow-x: hidden !important;
+    -webkit-overflow-scrolling: touch;
+    white-space: normal !important;
+    overflow-wrap: break-word !important;
+    display: block !important;
+    -webkit-line-clamp: unset !important;
+}
+
+body.device-mobile #tut-bottom-row {
+    display: flex !important;
+    align-items: center !important;
+    justify-content: flex-end !important;
+    margin-top: 6px !important;
+}
+
+body.device-mobile #tut-bottom-row .tut-bottom-btns {
+    display: flex !important;
+    align-items: center !important;
+    gap: 6px !important;
+}
+
+body.device-mobile #tut-prev-btn,
+body.device-mobile #tut-next-btn {
+    height: 32px !important;
+    min-height: 32px !important;
+    padding: 0 12px !important;
+    font-size: 12.5px !important;
+    font-weight: 800 !important;
+    white-space: nowrap !important;
+}
+
+/* ============================================================================
+   PC WEB (body.device-desktop) — "HỒ SƠ TRI THỨC" 2 CỘT SANG GỌN,
+   KHÔNG CUỘN KÉP & Z-INDEX CAO HƠN THANH NHẠC SẢNH
+   ============================================================================ */
+.prof-export-btn-pc,
+body.device-mobile .prof-region-row.is-all-regions {
+    display: none;
+}
+
+body.device-desktop #modal-overlay.is-profile-overlay {
+    z-index: 1200 !important;
+}
+
+body.device-desktop #modal-content.modal-card.is-profile-modal {
+    width: min(1040px, 92vw) !important;
+    max-width: 92vw !important;
+    height: min(640px, 86vh) !important;
+    max-height: 86vh !important;
+    display: flex !important;
+    flex-direction: column !important;
+    overflow: hidden !important;
+    box-sizing: border-box !important;
+    padding: 12px 14px 14px 14px !important;
+}
+
+/* 1. Header + 2 Segmented Tabs trên đúng 1 hàng ngang thanh thoát */
+body.device-desktop #modal-content.is-profile-modal .prof-unified-top {
+    display: flex !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    gap: 12px !important;
+    padding: 6px 46px 6px 12px !important;
+    margin-bottom: 10px !important;
+    border-radius: 12px;
+    background: #14334d;
+    border: 1px solid rgba(196, 158, 84, 0.65);
+    flex-shrink: 0;
+}
+
+body.device-desktop #modal-content.is-profile-modal .prof-header-inline {
+    background: transparent !important;
+    border: none !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    box-shadow: none !important;
+    font-size: 14.5px !important;
+    font-weight: 900 !important;
+    color: #fdf6e3 !important;
+    white-space: nowrap;
+}
+
+body.device-desktop #modal-content.is-profile-modal .prof-tabs-bar {
+    position: relative !important;
+    z-index: 20 !important;
+    pointer-events: auto !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    gap: 4px !important;
+    padding: 3px !important;
+    margin: 0 !important;
+    border-radius: 10px !important;
+    background: rgba(7, 20, 36, 0.62) !important;
+    border: 1px solid rgba(218, 179, 98, 0.38) !important;
+    flex-shrink: 0;
+}
+
+body.device-desktop #modal-content.is-profile-modal .prof-tab-btn {
+    position: relative !important;
+    z-index: 21 !important;
+    pointer-events: auto !important;
+    cursor: pointer !important;
+    height: 32px !important;
+    padding: 0 12px !important;
+    border-radius: 8px !important;
+    font-size: 12.5px !important;
+    font-weight: 800 !important;
+    white-space: nowrap !important;
+    background: transparent !important;
+    border: 1px solid transparent !important;
+    color: #cbd5e1 !important;
+}
+
+body.device-desktop #modal-content.is-profile-modal .prof-tab-btn.active {
+    background: linear-gradient(180deg, #f0c259, #c88d24) !important;
+    color: #102a43 !important;
+    border-color: rgba(154, 102, 18, 0.85) !important;
+}
+
+/* 2. Thân 2 cột: Cột trái 300px (Thành Tựu + Lọc Vùng) | Cột phải (Nhật Ký cuộn mượt) */
+body.device-desktop #modal-content.is-profile-modal .prof-knowledge-wrap {
+    display: grid !important;
+    grid-template-columns: 300px minmax(0, 1fr) !important;
+    gap: 12px !important;
+    flex: 1 1 auto !important;
+    min-height: 0 !important;
+    overflow: hidden !important;
+}
+
+body.device-desktop #modal-content.is-profile-modal .prof-ach-col {
+    display: flex !important;
+    flex-direction: column !important;
+    gap: 8px !important;
+    padding: 12px !important;
+    margin: 0 !important;
+    border-radius: 12px !important;
+    background: #14334d !important;
+    border: 1px solid rgba(196, 158, 84, 0.55) !important;
+    min-height: 0 !important;
+    overflow: hidden !important;
+}
+
+body.device-desktop #modal-content.is-profile-modal .prof-export-btn-mob {
+    display: none !important;
+}
+
+body.device-desktop #modal-content.is-profile-modal .prof-export-btn-pc {
+    display: inline-flex !important;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    height: 38px;
+    border-radius: 9px;
+    font-size: 13px;
+    font-weight: 800;
+    flex-shrink: 0;
+    margin-top: auto;
+}
+
+body.device-desktop #modal-content.is-profile-modal .prof-region-grid {
+    display: flex !important;
+    flex-direction: column !important;
+    gap: 5px !important;
+    flex: 1 1 auto !important;
+    min-height: 0 !important;
+    overflow-y: auto !important;
+    overflow-x: hidden !important;
+    padding-right: 2px;
+    scrollbar-width: thin;
+    scrollbar-color: rgba(218, 179, 98, 0.45) rgba(8, 20, 36, 0.3);
+}
+
+body.device-desktop #modal-content.is-profile-modal .prof-region-row {
+    padding: 7px 10px !important;
+    display: flex !important;
+    flex-direction: column !important;
+    gap: 5px !important;
+    min-width: 0 !important;
+    border-radius: 9px !important;
+    background: rgba(10, 26, 44, 0.68) !important;
+    border: 1px solid rgba(218, 179, 98, 0.22) !important;
+    transition: border-color 0.15s ease, background 0.15s ease;
+}
+
+body.device-desktop #modal-content.is-profile-modal .prof-region-row.is-selected-region {
+    background: rgba(27, 66, 99, 0.92) !important;
+    border: 1.5px solid #f0c259 !important;
+}
+
+body.device-desktop #modal-content.is-profile-modal .prof-region-top {
+    display: flex !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    gap: 6px !important;
+    min-width: 0;
+}
+
+body.device-desktop #modal-content.is-profile-modal .prof-region-name {
+    font-size: 12.5px !important;
+    font-weight: 800 !important;
+    color: #fdf6e3 !important;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+body.device-desktop #modal-content.is-profile-modal .prof-region-tier-pill {
+    flex-shrink: 0;
+    white-space: nowrap;
+    font-size: 10.5px !important;
+}
+
+body.device-desktop #modal-content.is-profile-modal .prof-region-bottom {
+    display: flex !important;
+    align-items: center !important;
+    gap: 8px !important;
+}
+
+body.device-desktop #modal-content.is-profile-modal .prof-region-bar-track {
+    flex: 1 1 auto !important;
+    height: 5px !important;
+    margin: 0 !important;
+}
+
+body.device-desktop #modal-content.is-profile-modal .prof-region-count.is-positive {
+    color: #86efac;
+    font-size: 11.5px;
+    font-weight: 800;
+    white-space: nowrap;
+    flex-shrink: 0;
+}
+
+body.device-desktop #modal-content.is-profile-modal .prof-region-count.is-zero {
+    color: #94a3b8;
+    font-size: 11px;
+    font-weight: 600;
+    white-space: nowrap;
+    flex-shrink: 0;
+}
+
+/* Cột phải: Nhật Ký Ôn Tập (ẩn thanh lọc vùng trùng lặp, chỉ cuộn danh sách câu hỏi) */
+body.device-desktop #modal-content.is-profile-modal .prof-ledger-col {
+    display: flex !important;
+    flex-direction: column !important;
+    min-height: 0 !important;
+    overflow: hidden !important;
+    padding: 12px 14px !important;
+    margin: 0 !important;
+    border-radius: 12px !important;
+    background: #14334d !important;
+    border: 1px solid rgba(196, 158, 84, 0.55) !important;
+}
+
+body.device-desktop #modal-content.is-profile-modal .prof-ledger-col .prof-region-filter-bar {
+    display: none !important;
+}
+
+body.device-desktop #modal-content.is-profile-modal .prof-section-head {
+    display: flex !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    gap: 10px !important;
+    margin-bottom: 10px !important;
+    flex-shrink: 0;
+}
+
+body.device-desktop #modal-content.is-profile-modal .prof-missed-list {
+    flex: 1 1 auto !important;
+    min-height: 0 !important;
+    overflow-y: auto !important;
+    overflow-x: hidden !important;
+    padding-right: 4px !important;
+    display: flex !important;
+    flex-direction: column !important;
+    gap: 8px !important;
+    scrollbar-width: thin;
+    scrollbar-color: rgba(218, 179, 98, 0.55) rgba(8, 20, 36, 0.35);
+}
+
+body.device-desktop #modal-content.is-profile-modal .prof-missed-list::-webkit-scrollbar,
+body.device-desktop #modal-content.is-profile-modal .prof-region-grid::-webkit-scrollbar {
+    width: 6px;
+}
+
+body.device-desktop #modal-content.is-profile-modal .prof-missed-list::-webkit-scrollbar-track,
+body.device-desktop #modal-content.is-profile-modal .prof-region-grid::-webkit-scrollbar-track {
+    background: rgba(8, 20, 36, 0.35);
+    border-radius: 999px;
+}
+
+body.device-desktop #modal-content.is-profile-modal .prof-missed-list::-webkit-scrollbar-thumb,
+body.device-desktop #modal-content.is-profile-modal .prof-region-grid::-webkit-scrollbar-thumb {
+    background: rgba(218, 179, 98, 0.52);
+    border-radius: 999px;
+}
+
+body.device-desktop #modal-content.is-profile-modal .prof-missed-card {
+    padding: 11px 14px !important;
+    border-radius: 10px !important;
+    background: rgba(10, 26, 44, 0.72) !important;
+    border: 1px solid rgba(218, 179, 98, 0.22) !important;
+    border-left: 3px solid #f0b429 !important;
+    display: flex !important;
+    flex-direction: column !important;
+    gap: 6px !important;
+    height: auto !important;
+    flex-shrink: 0;
+}
+
+body.device-desktop #modal-content.is-profile-modal .prof-missed-meta {
+    display: flex !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    gap: 10px !important;
+    font-size: 12px !important;
+    color: #cbd5e1 !important;
+}
+
+body.device-desktop #modal-content.is-profile-modal .prof-missed-q {
+    font-size: 14px !important;
+    line-height: 1.45 !important;
+    font-weight: 600 !important;
+    color: #fdf6e3 !important;
+    margin: 4px 0 6px 0 !important;
+}
+
+body.device-desktop #modal-content.is-profile-modal .prof-missed-actions {
+    display: flex !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    gap: 8px !important;
+}
+
+body.device-desktop #modal-content.is-profile-modal .prof-missed-actions button {
+    height: 30px !important;
+    min-height: 30px !important;
+    padding: 0 12px !important;
+    font-size: 12px !important;
+    font-weight: 700 !important;
+}
+
+.prof-mob-ach-toggle {
+    display: none;
+}
+
+.prof-section-head-actions {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    flex-shrink: 0;
+}
+
+/* ============================================================================
+   MOBILE WEB (body.device-mobile) — "HỒ SƠ TRI THỨC" GỌN ĐẸP, HẾT CUỘN KÉP
+   (Z-INDEX 1200 TRÊN THANH NHẠC • 2 CỘT KHI XOAY NGANG • 1 CỘT KHI XOAY DỌC)
+   ============================================================================ */
+body.device-mobile #modal-overlay.is-profile-overlay {
+    z-index: 1200 !important;
+}
+
+body.device-mobile #modal-content.modal-card.is-profile-modal {
+    width: 95vw !important;
+    max-width: 95vw !important;
+    height: 90dvh !important;
+    max-height: 90dvh !important;
+    display: flex !important;
+    flex-direction: column !important;
+    overflow: hidden !important;
+    box-sizing: border-box !important;
+    padding: 8px 10px 10px 10px !important;
+}
+
+body.device-mobile #modal-content.is-profile-modal .modal-top-close-btn {
+    width: 34px !important;
+    height: 34px !important;
+    min-width: 34px !important;
+    min-height: 34px !important;
+    margin-bottom: -34px !important;
+}
+
+/* Header & 2 Tabs — Màn hình dọc (mặc định): Hàng 1 tên + X, Hàng 2 2 tab 50/50 */
+body.device-mobile #modal-content.is-profile-modal .prof-unified-top {
+    display: flex !important;
+    flex-direction: column !important;
+    gap: 6px !important;
+    margin-bottom: 8px !important;
+    flex-shrink: 0;
+}
+
+body.device-mobile #modal-content.is-profile-modal .prof-header-inline {
+    padding: 7px 42px 7px 10px !important;
+    margin: 0 !important;
+    border-radius: 10px !important;
+    font-size: 13px !important;
+    font-weight: 800 !important;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+body.device-mobile #modal-content.is-profile-modal .prof-tabs-bar {
+    display: grid !important;
+    grid-template-columns: 1fr 1fr !important;
+    gap: 6px !important;
+    margin: 0 !important;
+    flex-shrink: 0;
+}
+
+body.device-mobile #modal-content.is-profile-modal .prof-tab-btn {
+    height: 36px !important;
+    min-height: 36px !important;
+    padding: 0 8px !important;
+    font-size: 12.5px !important;
+    font-weight: 800 !important;
+    white-space: nowrap !important;
+    border-radius: 9px !important;
+}
+
+/* Thân Hồ Sơ Tri Thức — Màn hình dọc: 1 cột, chỉ cuộn danh sách câu hỏi */
+body.device-mobile #modal-content.is-profile-modal .prof-knowledge-wrap {
+    flex: 1 1 auto !important;
+    min-height: 0 !important;
+    overflow: hidden !important;
+    display: flex !important;
+    flex-direction: column !important;
+    gap: 8px !important;
+}
+
+body.device-mobile #modal-content.is-profile-modal .prof-section-box {
+    padding: 9px 10px !important;
+    margin: 0 !important;
+    border-radius: 12px !important;
+    background: #14334d !important;
+    border: 1px solid rgba(196, 158, 84, 0.55) !important;
+}
+
+body.device-mobile #modal-content.is-profile-modal .prof-ach-col {
+    flex-shrink: 0;
+}
+
+body.device-mobile #modal-content.is-profile-modal .prof-ledger-col {
+    flex: 1 1 auto !important;
+    min-height: 0 !important;
+    display: flex !important;
+    flex-direction: column !important;
+    overflow: hidden !important;
+}
+
+body.device-mobile #modal-content.is-profile-modal .prof-section-head {
+    display: flex !important;
+    flex-wrap: wrap !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    gap: 6px !important;
+    margin-bottom: 6px !important;
+    flex-shrink: 0;
+}
+
+body.device-mobile #modal-content.is-profile-modal .prof-mob-ach-toggle {
+    display: inline-flex !important;
+    align-items: center;
+    justify-content: center;
+    height: 32px;
+    padding: 0 9px;
+    border-radius: 8px;
+    background: rgba(10, 26, 44, 0.78);
+    border: 1px solid rgba(196, 158, 84, 0.65);
+    color: #fdf6e3;
+    font-size: 12px;
+    font-weight: 800;
+    white-space: nowrap;
+}
+
+body.device-mobile #modal-content.is-profile-modal .prof-export-btn-mob {
+    height: 32px !important;
+    min-height: 32px !important;
+    padding: 0 10px !important;
+    font-size: 12px !important;
+    white-space: nowrap !important;
+}
+
+body.device-mobile #prof-region-ach-box.is-mob-ach-collapsed .prof-region-grid {
+    display: none !important;
+}
+
+body.device-mobile #modal-content.is-profile-modal .prof-region-grid {
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 6px !important;
+    max-height: 30dvh;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+}
+
+body.device-mobile #modal-content.is-profile-modal .prof-region-row {
+    padding: 7px 9px !important;
+    min-width: 0 !important;
+    display: flex !important;
+    flex-direction: column !important;
+    gap: 5px !important;
+    border-radius: 9px !important;
+    background: rgba(10, 26, 44, 0.72) !important;
+    border: 1px solid rgba(218, 179, 98, 0.24) !important;
+}
+
+body.device-mobile #modal-content.is-profile-modal .prof-region-row.is-selected-region {
+    background: rgba(27, 66, 99, 0.94) !important;
+    border: 1.5px solid #f0c259 !important;
+}
+
+body.device-mobile #modal-content.is-profile-modal .prof-region-top {
+    display: flex !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    gap: 4px !important;
+    min-width: 0;
+}
+
+body.device-mobile #modal-content.is-profile-modal .prof-region-name {
+    font-size: 12px !important;
+    font-weight: 800 !important;
+    color: #fdf6e3 !important;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+body.device-mobile #modal-content.is-profile-modal .prof-region-bottom {
+    display: flex !important;
+    align-items: center !important;
+    gap: 6px !important;
+}
+
+body.device-mobile #modal-content.is-profile-modal .prof-region-bar-track {
+    flex: 1 1 auto !important;
+    height: 5px !important;
+    margin: 0 !important;
+}
+
+body.device-mobile #modal-content.is-profile-modal .prof-region-count.is-positive {
+    color: #86efac;
+    font-size: 11px;
+    font-weight: 800;
+    white-space: nowrap;
+    flex-shrink: 0;
+}
+
+body.device-mobile #modal-content.is-profile-modal .prof-region-count.is-zero {
+    color: #94a3b8;
+    font-size: 11px;
+    font-weight: 600;
+    white-space: nowrap;
+    flex-shrink: 0;
+}
+
+/* Bộ lọc trạng thái 3 nút đều 1 hàng & Bộ lọc 7 vùng vuốt ngang 1 dòng (Portrait) */
+body.device-mobile #modal-content.is-profile-modal .prof-filter-bar {
+    display: grid !important;
+    grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+    gap: 5px !important;
+    width: 100% !important;
+}
+
+body.device-mobile #modal-content.is-profile-modal .prof-filter-btn {
+    min-height: 32px !important;
+    padding: 3px 4px !important;
+    font-size: 11.5px !important;
+    text-align: center !important;
+    white-space: nowrap !important;
+}
+
+body.device-mobile #modal-content.is-profile-modal .prof-region-filter-bar {
+    display: flex !important;
+    flex-wrap: nowrap !important;
+    overflow-x: auto !important;
+    gap: 6px !important;
+    white-space: nowrap !important;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+    margin-bottom: 8px !important;
+    padding-bottom: 2px;
+    flex-shrink: 0;
+}
+
+body.device-mobile #modal-content.is-profile-modal .prof-region-filter-bar::-webkit-scrollbar {
+    display: none;
+}
+
+body.device-mobile #modal-content.is-profile-modal .prof-region-chip {
+    flex: 0 0 auto !important;
+    white-space: nowrap !important;
+    min-height: 30px !important;
+    padding: 4px 10px !important;
+    font-size: 12px !important;
+}
+
+/* Danh sách thẻ câu hỏi ôn tập cuộn mượt duy nhất */
+body.device-mobile #modal-content.is-profile-modal .prof-missed-list {
+    flex: 1 1 auto !important;
+    min-height: 0 !important;
+    overflow-y: auto !important;
+    overflow-x: hidden !important;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: thin;
+    scrollbar-color: rgba(218, 179, 98, 0.5) rgba(8, 20, 36, 0.3);
+    display: flex !important;
+    flex-direction: column !important;
+    gap: 8px !important;
+    padding-right: 2px;
+}
+
+body.device-mobile #modal-content.is-profile-modal .prof-missed-card {
+    padding: 10px 12px !important;
+    border-radius: 10px !important;
+    background: rgba(10, 26, 44, 0.78) !important;
+    border: 1px solid rgba(218, 179, 98, 0.24) !important;
+    border-left: 3px solid #f0b429 !important;
+    display: flex !important;
+    flex-direction: column !important;
+    gap: 7px !important;
+    min-width: 0 !important;
+    flex-shrink: 0;
+}
+
+body.device-mobile #modal-content.is-profile-modal .prof-missed-meta {
+    display: flex !important;
+    flex-wrap: wrap !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    gap: 4px 8px !important;
+    font-size: 12px !important;
+    color: #cbd5e1 !important;
+}
+
+body.device-mobile #modal-content.is-profile-modal .prof-missed-q {
+    font-size: 13.5px !important;
+    line-height: 1.45 !important;
+    font-weight: 600 !important;
+    color: #fdf6e3 !important;
+    margin: 0 !important;
+    overflow-wrap: break-word;
+}
+
+body.device-mobile #modal-content.is-profile-modal .prof-missed-actions {
+    display: flex !important;
+    flex-wrap: wrap !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    gap: 6px !important;
+}
+
+body.device-mobile #modal-content.is-profile-modal .prof-missed-actions button {
+    min-height: 34px !important;
+    padding: 5px 10px !important;
+    font-size: 12px !important;
+    font-weight: 800 !important;
+}
+
+/* ============================================================================
+   MOBILE LANDSCAPE (orientation: landscape) — 1 HÀNG HEADER + 2 CỘT ĐỒNG BỘ PC
+   ============================================================================ */
+@media (orientation: landscape) {
+    body.device-mobile #modal-content.is-profile-modal .prof-unified-top {
+        flex-direction: row !important;
+        align-items: center !important;
+        justify-content: space-between !important;
+        height: 44px !important;
+        padding: 4px 44px 4px 10px !important;
+        border-radius: 10px;
+        background: #14334d;
+        border: 1px solid rgba(196, 158, 84, 0.65);
+        gap: 8px !important;
+        margin-bottom: 8px !important;
+    }
+
+    body.device-mobile #modal-content.is-profile-modal .prof-header-inline {
+        background: transparent !important;
+        border: none !important;
+        padding: 0 !important;
+        box-shadow: none !important;
+        font-size: 13px !important;
+    }
+
+    body.device-mobile #modal-content.is-profile-modal .prof-tabs-bar {
+        display: inline-flex !important;
+        align-items: center !important;
+        gap: 4px !important;
+        padding: 3px !important;
+        border-radius: 9px !important;
+        background: rgba(7, 20, 36, 0.62) !important;
+        border: 1px solid rgba(218, 179, 98, 0.38) !important;
+    }
+
+    body.device-mobile #modal-content.is-profile-modal .prof-tab-btn {
+        height: 28px !important;
+        min-height: 28px !important;
+        padding: 0 10px !important;
+        font-size: 12px !important;
+        background: transparent !important;
+        border: 1px solid transparent !important;
+        color: #cbd5e1 !important;
+    }
+
+    body.device-mobile #modal-content.is-profile-modal .prof-tab-btn.active {
+        background: linear-gradient(180deg, #f0c259, #c88d24) !important;
+        color: #102a43 !important;
+        border-color: rgba(154, 102, 18, 0.85) !important;
+    }
+
+    body.device-mobile #modal-content.is-profile-modal .prof-knowledge-wrap {
+        display: grid !important;
+        grid-template-columns: 235px minmax(0, 1fr) !important;
+        gap: 10px !important;
+        flex: 1 1 auto !important;
+        min-height: 0 !important;
+        overflow: hidden !important;
+    }
+
+    body.device-mobile #modal-content.is-profile-modal .prof-ach-col {
+        display: flex !important;
+        flex-direction: column !important;
+        min-height: 0 !important;
+        overflow: hidden !important;
+        padding: 9px !important;
+        gap: 6px !important;
+    }
+
+    body.device-mobile #modal-content.is-profile-modal .prof-mob-ach-toggle,
+    body.device-mobile #modal-content.is-profile-modal .prof-export-btn-mob,
+    body.device-mobile #modal-content.is-profile-modal .prof-ledger-col .prof-region-filter-bar {
+        display: none !important;
+    }
+
+    body.device-mobile #prof-region-ach-box.is-mob-ach-collapsed .prof-region-grid {
+        display: flex !important;
+    }
+
+    body.device-mobile #modal-content.is-profile-modal .prof-region-row.is-all-regions {
+        display: flex !important;
+    }
+
+    body.device-mobile #modal-content.is-profile-modal .prof-region-grid {
+        display: flex !important;
+        flex-direction: column !important;
+        gap: 5px !important;
+        flex: 1 1 auto !important;
+        min-height: 0 !important;
+        max-height: none !important;
+        overflow-y: auto !important;
+        overflow-x: hidden !important;
+        -webkit-overflow-scrolling: touch;
+    }
+
+    body.device-mobile #modal-content.is-profile-modal .prof-export-btn-pc {
+        display: inline-flex !important;
+        align-items: center;
+        justify-content: center;
+        width: 100%;
+        height: 34px;
+        min-height: 34px;
+        border-radius: 8px;
+        font-size: 12px;
+        font-weight: 800;
+        flex-shrink: 0;
+        margin-top: auto;
+    }
+
+    body.device-mobile #modal-content.is-profile-modal .prof-ledger-col .prof-section-head {
+        flex-wrap: nowrap !important;
+    }
+
+    body.device-mobile #modal-content.is-profile-modal .prof-filter-bar {
+        width: auto !important;
+        display: inline-flex !important;
+        gap: 4px !important;
+    }
+
+    body.device-mobile #modal-content.is-profile-modal .prof-filter-btn {
+        min-height: 28px !important;
+        padding: 2px 7px !important;
+        font-size: 11px !important;
+    }
+}
+
+/* ============================================================================
+   PC WEB (body.device-desktop) — GỠ AP & HP KHỎI TOP BAR CHỐNG TRÀN MÉP PHẢI
+   & ĐẶT THẺ MÁU (❤️ X/5) NGAY TRONG KHUNG HUD NGƯỜI CHƠI GÓC DƯỚI PHẢI
+   ============================================================================ */
+.pc-captain-hp-pill {
+    display: none;
+}
+
+body.device-desktop #top-hud-bar {
+    max-width: calc(100vw - 24px) !important;
+    box-sizing: border-box !important;
+}
+
+body.device-desktop #top-hud-bar #pc-top-core-stats .pc-core-chip.ap-chip,
+body.device-desktop #top-hud-bar #pc-top-core-stats .pc-core-chip.hp-chip {
+    display: none !important;
+}
+
+body.device-desktop #top-hud-bar .hud-top-right {
+    flex-shrink: 0 !important;
+}
+
+@media (max-width: 1400px) {
+    body.device-desktop #top-hud-bar {
+        gap: 8px !important;
+    }
+    body.device-desktop #top-hud-bar .hud-top-left,
+    body.device-desktop #top-hud-bar #pc-top-core-stats,
+    body.device-desktop #top-hud-bar .hud-top-right {
+        padding-left: 10px !important;
+        padding-right: 10px !important;
+        gap: 8px !important;
+    }
+}
+
+body.device-desktop #panel-captain .pc-captain-hp-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+    height: 30px;
+    padding: 0 9px;
+    border-radius: 8px;
+    background: #14334d;
+    border: 1px solid rgba(196, 158, 84, 0.65);
+    color: #fdf6e3;
+    font-size: 13px;
+    font-weight: 800;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+    flex-shrink: 0;
+}
+
+body.device-desktop #panel-captain .pc-captain-hp-pill.is-low-hp {
+    background: #991b1b;
+    border-color: #fca5a5;
+    color: #fef2f2;
+    box-shadow: 0 0 8px rgba(239, 68, 68, 0.45);
+}
+
+/* ============================================================================
+   MOBILE WEB (body.device-mobile) — NÚT ✕ MÀU ĐỎ GÓC TRÊN PHẢI ĐỒNG NHẤT,
+   ẨN FOOTER ĐÓNG THỪA & FIX BỐ CỤC FLEX DỌC MODAL LUẬT CHƠI / CẨM NANG / HỒ SƠ
+   ============================================================================ */
+body.device-mobile #modal-content.modal-card {
+    position: relative !important;
+}
+
+body.device-mobile #modal-content .modal-top-close-btn {
+    position: absolute !important;
+    top: 8px !important;
+    right: 8px !important;
+    left: auto !important;
+    float: none !important;
+    margin: 0 !important;
+    width: 34px !important;
+    height: 34px !important;
+    min-width: 34px !important;
+    min-height: 34px !important;
+    border-radius: 8px !important;
+    background: linear-gradient(180deg, #dc2626 0%, #991b1b 100%) !important;
+    border: 1.5px solid #fca5a5 !important;
+    color: #ffffff !important;
+    font-size: 15px !important;
+    font-weight: 900 !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    z-index: 40 !important;
+    box-shadow: 0 3px 10px rgba(127, 29, 29, 0.45) !important;
+    cursor: pointer !important;
+    pointer-events: auto !important;
+}
+
+/* Ẩn hoàn toàn thanh footer đóng thừa ở đáy Cẩm Nang & Luật Chơi trên Mobile */
+body.device-mobile #modal-content .rule-footer-nav {
+    display: none !important;
+}
+
+/* Fix triệt để khoảng trống thừa trong Modal 📜 Luật Chơi trên Mobile */
+body.device-mobile #modal-content.modal-card.is-rulebook-modal {
+    width: 95vw !important;
+    max-width: 95vw !important;
+    height: 90dvh !important;
+    max-height: 90dvh !important;
+    display: flex !important;
+    flex-direction: column !important;
+    justify-content: flex-start !important;
+    gap: 8px !important;
+    padding: 10px !important;
+    overflow: hidden !important;
+    box-sizing: border-box !important;
+}
+
+body.device-mobile #modal-content.is-rulebook-modal .modal-sticky-top {
+    position: static !important;
+    flex: 0 0 auto !important;
+    height: auto !important;
+    min-height: 0 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    background: transparent !important;
+    border: none !important;
+    box-shadow: none !important;
+    display: flex !important;
+    flex-direction: column !important;
+    gap: 6px !important;
+}
+
+body.device-mobile #modal-content.is-rulebook-modal .rule-header-bar {
+    flex: 0 0 auto !important;
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: stretch !important;
+    gap: 6px !important;
+    margin: 0 !important;
+    padding: 0 !important;
+}
+
+body.device-mobile #modal-content.is-rulebook-modal .modal-header-badge {
+    min-height: 38px !important;
+    padding: 6px 44px 6px 10px !important;
+    margin: 0 !important;
+    font-size: 12.5px !important;
+    display: flex !important;
+    align-items: center !important;
+}
+
+body.device-mobile #modal-content.is-rulebook-modal .rule-search-wrap {
+    flex: 0 0 auto !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    margin: 0 !important;
+}
+
+body.device-mobile #modal-content.is-rulebook-modal #rulebook-search-input {
+    width: 100% !important;
+    height: 36px !important;
+    min-height: 36px !important;
+    font-size: 13px !important;
+    margin: 0 !important;
+    box-sizing: border-box !important;
+}
+
+body.device-mobile #modal-content.is-rulebook-modal .rule-v5-tabs {
+    flex: 0 0 auto !important;
+    display: flex !important;
+    flex-wrap: nowrap !important;
+    overflow-x: auto !important;
+    overflow-y: hidden !important;
+    gap: 6px !important;
+    white-space: nowrap !important;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+    margin: 0 !important;
+    padding: 0 !important;
+}
+
+body.device-mobile #modal-content.is-rulebook-modal .rule-v5-tabs::-webkit-scrollbar {
+    display: none;
+}
+
+body.device-mobile #modal-content.is-rulebook-modal .rule-v5-tabs .rule-cat-tab {
+    flex: 1 0 auto !important;
+    height: 36px !important;
+    min-height: 36px !important;
+    padding: 0 10px !important;
+    font-size: 12.5px !important;
+    white-space: nowrap !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+}
+
+body.device-mobile #modal-content.is-rulebook-modal #rulebook-dynamic-body {
+    flex: 1 1 auto !important;
+    min-height: 0 !important;
+    overflow-y: auto !important;
+    overflow-x: hidden !important;
+    -webkit-overflow-scrolling: touch;
+    padding: 6px 4px !important;
+    margin: 0 !important;
+}
+
+/* Modal Cẩm Nang trên Mobile: 100% chiều cao cho nội dung, không footer thừa */
+body.device-mobile #modal-content.modal-card.is-atlas-modal {
+    width: 95vw !important;
+    max-width: 95vw !important;
+    height: 90dvh !important;
+    max-height: 90dvh !important;
+    display: flex !important;
+    flex-direction: column !important;
+    overflow: hidden !important;
+    padding: 10px !important;
+    gap: 6px !important;
+}
+
+body.device-mobile #modal-content.is-atlas-modal .atlas-v5-sticky {
+    position: static !important;
+    flex: 0 0 auto !important;
+    margin: 0 !important;
+    padding: 0 !important;
+}
+
+body.device-mobile #modal-content.is-atlas-modal .atlas-v5-layout {
+    flex: 1 1 auto !important;
+    min-height: 0 !important;
+    overflow: hidden !important;
+    display: flex !important;
+    flex-direction: column !important;
+    gap: 6px !important;
+}
+
+body.device-mobile #modal-content.is-atlas-modal .atlas-v5-sidebar {
+    flex: 0 0 auto !important;
+}
+
+body.device-mobile #modal-content.is-atlas-modal .atlas-v5-main {
+    flex: 1 1 auto !important;
+    min-height: 0 !important;
+    overflow-y: auto !important;
+    overflow-x: hidden !important;
+    -webkit-overflow-scrolling: touch;
+}
+
+/* ============================================================================
+   MOBILE WEB — TUTORIAL CHAPTERS CENTERED FLOATING POPUP
+   ============================================================================ */
+body.device-mobile #tut-chapters-btn,
+body.device-mobile #tut-chapters-menu {
+    pointer-events: auto !important;
+    touch-action: manipulation;
+}
+
+body.device-mobile #tut-chapters-menu {
+    position: fixed !important;
+    top: 50% !important;
+    left: 50% !important;
+    transform: translate(-50%, -50%) !important;
+    right: auto !important;
+    bottom: auto !important;
+    z-index: 20000 !important;
+    width: min(340px, 88vw) !important;
+    min-width: 0 !important;
+    max-width: 88vw !important;
+    max-height: 78dvh !important;
+    overflow-y: auto !important;
+    overflow-x: hidden !important;
+    -webkit-overflow-scrolling: touch;
+    padding: 12px !important;
+    border-radius: 14px !important;
+    background: #0f2942 !important;
+    border: 2px solid #f0b429 !important;
+    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.65) !important;
+    display: flex !important;
+    flex-direction: column !important;
+    gap: 6px !important;
+    box-sizing: border-box !important;
+}
+
+body.device-mobile #tut-chapters-menu.hidden {
+    display: none !important;
+}
+
+body.device-mobile #tut-chapters-menu .tut-chapters-mob-head {
+    display: flex !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    gap: 8px !important;
+    padding: 0 0 8px 0 !important;
+    margin: 0 0 2px 0 !important;
+    border-bottom: 1px solid rgba(240, 180, 41, 0.35) !important;
+    flex-shrink: 0 !important;
+}
+
+body.device-mobile #tut-chapters-menu .tut-chapters-mob-title {
+    color: #fde68a !important;
+    font-size: 13.5px !important;
+    font-weight: 800 !important;
+    line-height: 1.25 !important;
+}
+
+body.device-mobile #tut-chapters-menu .tut-chapters-mob-close {
+    width: 32px !important;
+    height: 32px !important;
+    min-width: 32px !important;
+    min-height: 32px !important;
+    padding: 0 !important;
+    border-radius: 8px !important;
+    border: 1.5px solid #fca5a5 !important;
+    background: linear-gradient(180deg, #dc2626 0%, #991b1b 100%) !important;
+    color: #ffffff !important;
+    font-size: 15px !important;
+    font-weight: 900 !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    cursor: pointer !important;
+    flex-shrink: 0 !important;
+    pointer-events: auto !important;
+    touch-action: manipulation;
+}
+
+body.device-mobile #tut-chapters-menu .tut-chapter-item {
+    min-height: 38px !important;
+    height: auto !important;
+    padding: 8px 11px !important;
+    border-radius: 9px !important;
+    font-size: 13px !important;
+    font-weight: 700 !important;
+    line-height: 1.3 !important;
+    white-space: normal !important;
+    flex-shrink: 0 !important;
+    pointer-events: auto !important;
+    touch-action: manipulation;
+}
+
+/* ============================================================================
+   PC WEB (body.device-desktop) — COMPACT SPECIALTIES BUTTON & FLOATING POPOVER
+   ============================================================================ */
+.pc-spec-popover.hidden {
+    display: none !important;
+}
+
+body.device-mobile #pc-specialties-popover {
+    display: none !important;
+}
+
+body.device-desktop.hud-hidden #pc-specialties-popover {
+    display: none !important;
+}
+
+body.device-desktop #panel-captain #inv-specialties {
+    display: inline-flex !important;
+    align-items: center !important;
+    flex-wrap: nowrap !important;
+    flex-shrink: 0 !important;
+}
+
+body.device-desktop #panel-captain .pc-spec-toggle-btn {
+    display: inline-flex !important;
+    align-items: center !important;
+    gap: 4px !important;
+    height: 26px !important;
+    padding: 0 9px !important;
+    border-radius: 7px !important;
+    background: #14334d !important;
+    border: 1px solid rgba(196, 158, 84, 0.5) !important;
+    color: #cbd5e1 !important;
+    font-size: 11.5px !important;
+    font-weight: 700 !important;
+    line-height: 1 !important;
+    white-space: nowrap !important;
+    cursor: pointer !important;
+    transition: border-color 0.15s ease, background 0.15s ease, color 0.15s ease, box-shadow 0.15s ease !important;
+}
+
+body.device-desktop #panel-captain .pc-spec-toggle-btn.has-items {
+    border: 1px solid #f0c259 !important;
+    color: #ffd166 !important;
+    background: #173b59 !important;
+    box-shadow: 0 0 0 1px rgba(240, 194, 89, 0.18) !important;
+}
+
+body.device-desktop #panel-captain .pc-spec-toggle-btn:hover,
+body.device-desktop #panel-captain .pc-spec-toggle-btn.is-open {
+    background: #1e4b70 !important;
+    border-color: #fde047 !important;
+    color: #fef08a !important;
+}
+
+body.device-desktop #pc-specialties-popover {
+    position: fixed;
+    z-index: 120;
+    width: 290px;
+    max-width: calc(100vw - 24px);
+    max-height: 260px;
+    overflow-y: auto;
+    overflow-x: hidden;
+    background: #102a43;
+    border: 1.5px solid #c89b3c;
+    border-radius: 12px;
+    box-shadow: 0 10px 28px rgba(0, 0, 0, 0.45);
+    padding: 10px;
+    box-sizing: border-box;
+    color: #fdf6e3;
+    scrollbar-width: thin;
+    scrollbar-color: rgba(200, 155, 60, 0.55) rgba(10, 26, 44, 0.4);
+}
+
+body.device-desktop #pc-specialties-popover::-webkit-scrollbar {
+    width: 6px;
+}
+
+body.device-desktop #pc-specialties-popover::-webkit-scrollbar-thumb {
+    background: rgba(200, 155, 60, 0.55);
+    border-radius: 6px;
+}
+
+body.device-desktop #pc-specialties-popover .pc-spec-pop-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding-bottom: 7px;
+    margin-bottom: 8px;
+    border-bottom: 1px solid rgba(200, 155, 60, 0.35);
+    font-size: 12.5px;
+    font-weight: 800;
+    color: #ffd166;
+}
+
+body.device-desktop #pc-specialties-popover .pc-spec-pop-close {
+    width: 22px;
+    height: 22px;
+    border-radius: 6px;
+    border: 1px solid rgba(200, 155, 60, 0.45);
+    background: rgba(20, 51, 77, 0.9);
+    color: #fdf6e3;
+    font-size: 11px;
+    font-weight: 800;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    padding: 0;
+}
+
+body.device-desktop #pc-specialties-popover .pc-spec-pop-close:hover {
+    background: #b91c1c;
+    border-color: #fca5a5;
+}
+
+body.device-desktop #pc-specialties-popover .pc-spec-list {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+body.device-desktop #pc-specialties-popover .pc-spec-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 7px 9px;
+    border-radius: 8px;
+    background: rgba(20, 51, 77, 0.85);
+    border: 1px solid rgba(200, 155, 60, 0.28);
+}
+
+body.device-desktop #pc-specialties-popover .pc-spec-row-info {
+    min-width: 0;
+    flex: 1 1 auto;
+}
+
+body.device-desktop #pc-specialties-popover .pc-spec-row-name {
+    font-size: 12.5px;
+    font-weight: 700;
+    color: #f8fafc;
+    line-height: 1.3;
+    overflow-wrap: break-word;
+}
+
+body.device-desktop #pc-specialties-popover .pc-spec-row-origin {
+    font-size: 11px;
+    color: #cbd5e1;
+    margin-top: 2px;
+    line-height: 1.25;
+}
+
+body.device-desktop #pc-specialties-popover .pc-spec-row-qty {
+    flex-shrink: 0;
+    padding: 2px 8px;
+    border-radius: 999px;
+    background: rgba(240, 194, 89, 0.18);
+    border: 1px solid #f0c259;
+    color: #ffd166;
+    font-size: 12px;
+    font-weight: 800;
+}
+
+body.device-desktop #pc-specialties-popover .pc-spec-empty {
+    padding: 12px 8px;
+    text-align: center;
+    font-size: 12.5px;
+    color: #cbd5e1;
+    font-style: italic;
+}
+
+/* ============================================================================
+   MOBILE WEB (body.device-mobile) — CARGO POPOVER SPECIALTIES LIST
+   ============================================================================ */
+body.device-mobile #mob-cargo-popover {
+    max-height: calc(100dvh - 64px) !important;
+    overflow-y: auto !important;
+    overflow-x: hidden !important;
+    -webkit-overflow-scrolling: touch;
+    box-sizing: border-box !important;
+}
+
+@media (orientation: landscape) {
+    body.device-mobile #mob-cargo-popover {
+        top: calc(48px + env(safe-area-inset-top)) !important;
+        max-height: calc(100dvh - 58px) !important;
+    }
+}
+
+body.device-mobile #mob-cargo-popover .mob-cargo-spec-btn {
+    width: 100%;
+    cursor: pointer;
+    touch-action: manipulation;
+    pointer-events: auto !important;
+    text-align: left;
+    transition: border-color 0.15s ease, background 0.15s ease, box-shadow 0.15s ease;
+}
+
+body.device-mobile #mob-cargo-popover .mob-cargo-spec-btn.has-items {
+    background: #14334d !important;
+    border: 1.5px solid #f0c259 !important;
+    color: #fdf6e3 !important;
+    box-shadow: 0 0 0 1px rgba(240, 194, 89, 0.22);
+}
+
+body.device-mobile #mob-cargo-popover .mob-cargo-spec-btn.has-items strong {
+    color: #ffd166 !important;
+}
+
+body.device-mobile #mob-cargo-popover .mob-cargo-spec-drawer {
+    grid-column: 1 / -1;
+    background: #102a43;
+    border: 1px solid #c89b3c;
+    border-radius: 10px;
+    padding: 8px 10px;
+    max-height: 130px;
+    overflow-y: auto;
+    overflow-x: hidden;
+    -webkit-overflow-scrolling: touch;
+    color: #fdf6e3;
+    box-sizing: border-box;
+}
+
+body.device-mobile #mob-cargo-popover .mob-cargo-spec-head {
+    font-size: 11.5px;
+    font-weight: 800;
+    color: #ffd166;
+    padding-bottom: 5px;
+    margin-bottom: 6px;
+    border-bottom: 1px solid rgba(200, 155, 60, 0.32);
+}
+
+body.device-mobile #mob-cargo-popover .mob-cargo-spec-list {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+}
+
+body.device-mobile #mob-cargo-popover .mob-cargo-spec-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 5px 7px;
+    border-radius: 7px;
+    background: rgba(20, 51, 77, 0.88);
+    border: 1px solid rgba(200, 155, 60, 0.28);
+}
+
+body.device-mobile #mob-cargo-popover .mob-cargo-spec-info {
+    min-width: 0;
+    flex: 1 1 auto;
+}
+
+body.device-mobile #mob-cargo-popover .mob-cargo-spec-name {
+    font-size: 12px;
+    font-weight: 700;
+    color: #f8fafc;
+    line-height: 1.25;
+    overflow-wrap: break-word;
+}
+
+body.device-mobile #mob-cargo-popover .mob-cargo-spec-origin {
+    font-size: 10.5px;
+    color: #cbd5e1;
+    margin-top: 1px;
+    line-height: 1.2;
+}
+
+body.device-mobile #mob-cargo-popover .mob-cargo-spec-qty {
+    flex-shrink: 0;
+    padding: 1px 7px;
+    border-radius: 999px;
+    background: rgba(240, 194, 89, 0.18);
+    border: 1px solid #f0c259;
+    color: #ffd166;
+    font-size: 11.5px;
+    font-weight: 800;
+}
+
+body.device-mobile #mob-cargo-popover .mob-cargo-spec-empty {
+    font-size: 12px;
+    color: #cbd5e1;
+    font-style: italic;
+    text-align: center;
+    padding: 6px 4px;
+}
+
+/* ============================================================================
    MOBILE WEB — END NAUTICAL PAPER HUD
    ============================================================================ */
 
@@ -17492,6 +19273,7 @@ body.device-mobile .mkt-post-form .mkt-submit-btn {
                             💬<span id="chat-unread-badge" class="chat-unread-badge hidden">0</span>
                         </button>
                     </div>
+                    <span id="pc-captain-hp-pill" class="pc-captain-hp-pill" title="Độ bền thuyền (HP)">❤️ <strong id="pc-captain-hp-val">5/5</strong><span id="pc-captain-hp-shield" class="hidden"> 🛡️</span></span>
                     <button id="btn-repair-ship" class="btn-action repair-action header-dock-btn" title="Sửa tàu: 1 AP + 1 Xu + 1 Gỗ = +1 HP">
                         🛠️ +1❤️
                     </button>
@@ -17595,6 +19377,9 @@ body.device-mobile .mkt-post-form .mkt-submit-btn {
             </div>
         </div>
     </aside>
+
+    <!-- PC FLOATING SPECIALTIES POPOVER (OPENED FROM CAPTAIN HUD) -->
+    <div id="pc-specialties-popover" class="pc-spec-popover hidden" role="dialog" aria-label="Đặc sản đang có trong kho"></div>
 
     <!-- FLOATING HEX HOVER TOOLTIP (ONLY FOR POIs AFTER 0.5S HOVER!) -->
     <div id="hex-tooltip" class="hex-tooltip hidden"></div>
@@ -17737,6 +19522,7 @@ body.device-mobile .mkt-post-form .mkt-submit-btn {
                 </button>
             </div>
             <div class="mob-top-right-group">
+                <button type="button" id="btn-mob-top-atlas" data-mobile-hud="handbook-btn" class="mob-top-icon-btn" title="Cẩm nang 6 Vùng" onclick="window.GAME && window.GAME.openAtlasModal()">📖</button>
                 <button type="button" id="btn-mob-top-rank" data-mobile-hud="rank-tab" class="mob-top-icon-btn" title="Bảng Xếp Hạng" onclick="window.GAME && window.GAME.toggleMobileRankPopup(event)">🏆</button>
                 <button type="button" id="btn-mob-top-news" data-mobile-hud="news-btn" class="mob-top-icon-btn" title="Nhật Ký Biển Đông" onclick="window.GAME && window.GAME.toggleMobileNewsDrawer(event)">
                     📜<span id="mob-top-news-unread-dot" class="mob-unread-dot mob-news-pulse-dot hidden"></span>
@@ -17768,14 +19554,13 @@ body.device-mobile .mkt-post-form .mkt-submit-btn {
 
     <!-- MENU TIỆN ÍCH MOBILE (BẤM ☰ TRÊN TOP BAR) -->
     <div id="mob-utilities-menu" class="mob-floating-popover mob-utilities-menu hidden" role="menu" aria-label="Menu tiện ích">
-        <button type="button" data-mobile-hud="handbook-btn" class="mob-util-item" onclick="window.GAME && (window.GAME.closeMobileUtilitiesMenu(), window.GAME.openAtlasModal())">📖 Cẩm nang 6 Vùng</button>
         <button type="button" class="mob-util-item" onclick="window.GAME && (window.GAME.closeMobileUtilitiesMenu(), window.GAME.openRulebookModal())">📜 Luật chơi</button>
         <button type="button" id="btn-mob-storm-toggle" data-mobile-hud="storm-zones-btn" class="mob-util-item" onclick="window.GAME && (window.GAME.closeMobileUtilitiesMenu(), window.GAME.mobileToggleStormOverlay())">🌀 Vùng bão &amp; 6 Vùng</button>
         <button type="button" id="btn-mob-center-ship" data-mobile-hud="center-ship-btn" class="mob-util-item" onclick="window.GAME && (window.GAME.closeMobileUtilitiesMenu(), window.GAME.mobileCenterOnShip())">🎯 Về vị trí tàu</button>
         <button type="button" id="btn-mob-hide-hud" data-mobile-hud="hide-hud-btn" class="mob-util-item" onclick="window.GAME && (window.GAME.closeMobileUtilitiesMenu(), window.GAME.toggleHideHudMode())">👁️ Ẩn HUD ngắm bản đồ</button>
         <button type="button" id="btn-mob-reopen-sandbox" data-mobile-hud="sandbox-btn" class="mob-util-item hidden" onclick="window.GAME && (window.GAME.closeMobileUtilitiesMenu(), window.GAME.toggleSandboxPanel())">🛠️ Chế độ Sáng tạo</button>
         <button type="button" data-mobile-hud="settings-btn" class="mob-util-item" onclick="window.GAME && (window.GAME.closeMobileUtilitiesMenu(), window.GAME.openMobileQuickSettings())">⚙️ Cài đặt nhanh</button>
-        <button type="button" class="mob-util-item is-danger" onclick="window.GAME && (window.GAME.closeMobileUtilitiesMenu(), window.GAME.mobileExitToMainMenu())">🚪 Thoát trận</button>
+        <button type="button" class="mob-util-item is-danger" onclick="window.GAME && (window.GAME.closeMobileUtilitiesMenu(), window.GAME.mobileExitToMainMenu())">🚪 Thoát về sảnh</button>
     </div>
 
     <!-- POPUP BẢNG XẾP HẠNG MOBILE (GIỮA MÀN HÌNH, THẺ DỌC 2 DÒNG, KHÔNG CUỘN NGANG) -->
@@ -32419,7 +34204,11 @@ window.World3D = World3D;
         if (typeof document === "undefined") return;
         const menuEl = document.getElementById("tut-chapters-menu");
         if (!menuEl) return;
-        menuEl.innerHTML = chaptersList.map(ch => {
+        const mobHeaderHtml = `<div class="tut-chapters-mob-head">
+            <span class="tut-chapters-mob-title">📋 Chọn Chương Hướng Dẫn</span>
+            <button type="button" class="tut-chapters-mob-close" aria-label="Đóng danh sách chương">✕</button>
+        </div>`;
+        menuEl.innerHTML = mobHeaderHtml + chaptersList.map(ch => {
             const isActive = ch.id === currentChapterId;
             const isDone = completedChapters.has(ch.id);
             const mark = isDone ? "✅" : (isActive ? "▶" : "○");
@@ -32428,7 +34217,21 @@ window.World3D = World3D;
                 <span>${mark}</span>
             </button>`;
         }).join("");
+        const closeBtn = menuEl.querySelector(".tut-chapters-mob-close");
+        if (closeBtn) {
+            closeBtn.addEventListener("pointerdown", (e) => {
+                e.stopPropagation();
+            });
+            closeBtn.addEventListener("click", (e) => {
+                e.stopPropagation();
+                window.SFX && window.SFX.playClick && window.SFX.playClick();
+                menuEl.classList.add("hidden");
+            });
+        }
         menuEl.querySelectorAll("[data-tut-ch]").forEach(btn => {
+            btn.addEventListener("pointerdown", (e) => {
+                e.stopPropagation();
+            });
             btn.addEventListener("click", (e) => {
                 e.stopPropagation();
                 const chId = Number(btn.getAttribute("data-tut-ch"));
@@ -32691,10 +34494,14 @@ window.World3D = World3D;
             }
         }
 
-        // Tự động dời hộp thoại lên trên nếu có phần tử HUD khoanh sáng nằm ở nửa dưới màn hình
+        // Smart Positioning: tự động né vị trí mục tiêu (không bao giờ che HUD đang giới thiệu)
         if (overlayEl) {
             const isBottomTarget = resolvedRegions.some(rg => rg.rect.bottom > vh * 0.52);
+            const isBottomLeftTarget = isBottomTarget && resolvedRegions.some(rg => rg.rect.left < vw * 0.42);
+            const isTopTarget = !isBottomTarget && resolvedRegions.some(rg => rg.rect.top < vh * 0.45);
             overlayEl.classList.toggle("avoid-bottom", isBottomTarget);
+            overlayEl.classList.toggle("mob-pos-top-right", isBottomLeftTarget);
+            overlayEl.classList.toggle("mob-pos-bottom-left", isTopTarget);
         }
     }
 
@@ -33052,12 +34859,37 @@ window.World3D = World3D;
         }
 
         if (chBtn && chMenu) {
+            const chWrap = chBtn.closest ? chBtn.closest(".tut-chapters-wrap") : null;
+            chBtn.addEventListener("pointerdown", (e) => {
+                e.stopPropagation();
+            });
+            chMenu.addEventListener("pointerdown", (e) => {
+                e.stopPropagation();
+            });
+            chMenu.addEventListener("click", (e) => {
+                e.stopPropagation();
+            });
             chBtn.addEventListener("click", (e) => {
                 e.stopPropagation();
                 window.SFX && window.SFX.playClick && window.SFX.playClick();
+                if (isMobileTutorialMode()) {
+                    if (chMenu.parentNode !== document.body) {
+                        document.body.appendChild(chMenu);
+                    }
+                } else if (chWrap && chMenu.parentNode !== chWrap) {
+                    chWrap.appendChild(chMenu);
+                }
                 renderChaptersMenu();
                 chMenu.classList.toggle("hidden");
             });
+            if (typeof document.addEventListener === "function") {
+                document.addEventListener("pointerdown", (e) => {
+                    if (chMenu.classList.contains("hidden")) return;
+                    const t = e.target;
+                    if (t && (chMenu.contains(t) || chBtn.contains(t))) return;
+                    chMenu.classList.add("hidden");
+                });
+            }
         }
         if (typeof window !== "undefined" && typeof window.addEventListener === "function") {
             window.addEventListener("resize", () => {
@@ -33357,7 +35189,7 @@ window.World3D = World3D;
             const extrasEl = (typeof document !== "undefined") ? document.getElementById("tut-cutout-extras") : null;
             const holesEl = (typeof document !== "undefined") ? document.getElementById("tut-spotlight-mask-holes") : null;
             const overlayEl = (typeof document !== "undefined") ? document.getElementById("tut-dialogue-overlay") : null;
-            if (overlayEl) overlayEl.classList.remove("avoid-bottom", "tut-port-compact");
+            if (overlayEl) overlayEl.classList.remove("avoid-bottom", "tut-port-compact", "mob-pos-top-right", "mob-pos-bottom-left");
             if (dimEl && !dimEl.classList.contains("hidden")) {
                 dimEl.classList.add("is-fading");
                 clearTimeout(hudFocusFadeTimer);
@@ -34523,13 +36355,14 @@ class GoldenJourneyGame {
             : "";
 
         const html = `
-            <div class="modal-header-badge" style="background:#142B3B; border-color:#D9A441; color:#F5E8C7">
-                <span>👤 HỒ SƠ THUYỀN TRƯỞNG — ${prof.name || 'Thuyền Trưởng'}${graduatedBadgeHtml}</span>
-                <span class="badge-tag">Lưu cục bộ</span>
-            </div>
-            <div class="prof-tabs-bar">
-                <button type="button" class="prof-tab-btn ${tab === 'customize' ? 'active' : ''}" onclick="window.GAME.openPlayerProfileModal('customize')">🎨 Cá Nhân Hóa</button>
-                <button type="button" class="prof-tab-btn ${tab === 'knowledge' ? 'active' : ''}" onclick="window.GAME.openPlayerProfileModal('knowledge')">📚 Hồ Sơ Tri Thức</button>
+            <div class="prof-unified-top">
+                <div class="modal-header-badge prof-header-inline" style="background:#142B3B; border-color:#D9A441; color:#F5E8C7">
+                    <span>⚓ HỒ SƠ THUYỀN TRƯỞNG — ${prof.name || 'Thuyền Trưởng'}${graduatedBadgeHtml}</span>
+                </div>
+                <div class="prof-tabs-bar" onpointerdown="event.stopPropagation()">
+                    <button type="button" class="prof-tab-btn ${tab === 'customize' ? 'active' : ''}" onclick="event.stopPropagation(); window.GAME.openPlayerProfileModal('customize')">🎨 Cá Nhân Hóa</button>
+                    <button type="button" class="prof-tab-btn ${tab === 'knowledge' ? 'active' : ''}" onclick="event.stopPropagation(); window.GAME.openPlayerProfileModal('knowledge')">📖 Hồ Sơ Tri Thức</button>
+                </div>
             </div>
             ${bodyHtml}
         `;
@@ -34768,20 +36601,38 @@ class GoldenJourneyGame {
 
         const regionBarsHtml = rows.map(r => {
             const isSelected = selectedRegion !== "all" && Number(selectedRegion) === r.rId;
+            const countHtml = r.correct > 0
+                ? `<span class="prof-region-count is-positive">✅ ${r.correct} đúng</span>`
+                : `<span class="prof-region-count is-zero">0 đúng</span>`;
             return `
                 <div class="prof-region-row is-clickable ${isSelected ? 'is-selected-region' : ''}"
                      onclick="window.GAME.toggleKnowledgeRegionFilter(${r.rId})"
-                     title="Bấm để lọc Nhật Ký Thuyền Trưởng theo vùng này">
+                     title="Bấm để lọc Nhật Ký Ôn Tập theo vùng này">
                     <div class="prof-region-top">
-                        <span class="prof-region-name">${r.label}<span class="prof-region-tier-pill ${r.tierClass}">${r.tierLabel}</span></span>
-                        <span style="color:#86efac; font-weight:800">✅ ${r.correct} câu đúng</span>
+                        <span class="prof-region-name">${r.label}</span>
+                        <span class="prof-region-tier-pill ${r.tierClass}">${r.tierLabel}</span>
                     </div>
-                    <div class="prof-region-bar-track">
-                        <div class="prof-region-bar-fill" style="width:${r.fillPct}%"></div>
+                    <div class="prof-region-bottom">
+                        <div class="prof-region-bar-track">
+                            <div class="prof-region-bar-fill" style="width:${r.fillPct}%"></div>
+                        </div>
+                        ${countHtml}
                     </div>
                 </div>
             `;
         }).join("");
+
+        const totalRegionCorrect = rows.reduce((acc, r) => acc + (r.correct || 0), 0);
+        const allRegionsRowHtml = `
+            <div class="prof-region-row is-clickable is-all-regions ${selectedRegion === 'all' ? 'is-selected-region' : ''}"
+                 onclick="window.GAME.setKnowledgeRegionFilter('all')"
+                 title="Hiển thị toàn bộ câu hỏi ở cả 6 vùng">
+                <div class="prof-region-top">
+                    <span class="prof-region-name">🌐 Tất cả 6 vùng</span>
+                    <span class="prof-region-count ${totalRegionCorrect > 0 ? 'is-positive' : 'is-zero'}">${totalRegionCorrect > 0 ? `✅ ${totalRegionCorrect} đúng` : '0 đúng'}</span>
+                </div>
+            </div>
+        `;
 
         const shortRegionButtons = [
             { id: "all", label: "🗺️ Tất cả vùng" },
@@ -34828,7 +36679,7 @@ class GoldenJourneyGame {
                 <div class="prof-missed-card ${item.mastered ? 'is-mastered' : ''}">
                     <div class="prof-missed-meta">
                         <span><strong>${srcTag}</strong> ${regTag}</span>
-                        <span class="prof-history-pill">🎮 Trong game: <span style="color:#86efac">✅ Đúng ${cCount} lần</span> • <span style="color:#fca5a5">❌ Sai ${mCount} lần</span></span>
+                        <span class="prof-history-pill"><span style="color:#86efac">Đúng ${cCount}</span> • <span style="color:#fca5a5">Sai ${mCount}</span></span>
                     </div>
                     <div class="prof-missed-q">${this.escapeHtmlText(item.q)}</div>
                     ${answerBlock}
@@ -34855,26 +36706,35 @@ class GoldenJourneyGame {
             </div>
         `;
 
+        // Trên Mobile dọc, mặc định thu gọn khối Thành Tựu 6 vùng để ưu tiên danh sách câu hỏi
+        const mobAchExpanded = this._mobAchievementsExpanded === true;
+
         return `
             <div class="prof-knowledge-wrap" id="prof-knowledge-tab-root">
-                <div class="prof-section-box">
+                <div id="prof-region-ach-box" class="prof-section-box prof-ach-col ${mobAchExpanded ? 'is-mob-ach-expanded' : 'is-mob-ach-collapsed'}">
                     <div class="prof-section-head">
-                        <span class="prof-section-title">🏆 Thành Tựu Đã Làm</span>
-                        <button type="button" class="btn-primary-gold" style="padding:5px 11px; font-size:11.5px" onclick="window.GAME.exportKnowledgeStudySheet()">
-                            📥 Tải Phiếu Ôn Tập
-                        </button>
-                    </div>
-                    <div style="font-size:11px; color:#9CC4D4; margin:-2px 0 8px 0">
-                        Tính theo số câu trả lời đúng thực tế trong trận • Bấm vào từng vùng để lọc Nhật Ký bên dưới.
+                        <span class="prof-section-title">🏆 Thành Tựu &amp; Lọc Vùng</span>
+                        <div class="prof-section-head-actions">
+                            <button type="button" id="btn-prof-mob-ach-toggle" class="prof-mob-ach-toggle" onclick="window.GAME && window.GAME.toggleMobileAchievementsBox()">
+                                ${mobAchExpanded ? '🔼 Ẩn' : '🔽 Xem'}
+                            </button>
+                            <button type="button" class="btn-primary-gold prof-export-btn prof-export-btn-mob" onclick="window.GAME.exportKnowledgeStudySheet()">
+                                📥 Phiếu Ôn
+                            </button>
+                        </div>
                     </div>
                     <div class="prof-region-grid">
+                        ${allRegionsRowHtml}
                         ${regionBarsHtml}
                     </div>
+                    <button type="button" class="btn-primary-gold prof-export-btn-pc" onclick="window.GAME.exportKnowledgeStudySheet()">
+                        📥 Tải Phiếu Ôn Tập
+                    </button>
                 </div>
 
-                <div class="prof-section-box">
+                <div class="prof-section-box prof-ledger-col">
                     <div class="prof-section-head">
-                        <span class="prof-section-title">📖 Nhật Ký Thuyền Trưởng</span>
+                        <span class="prof-section-title">📖 Nhật Ký Ôn Tập</span>
                         <div class="prof-filter-bar">
                             <button type="button" class="prof-filter-btn ${curFilter === 'unmastered' ? 'active' : ''}" onclick="window.GAME.setKnowledgeFilter('unmastered')">Chưa thuộc (${unmasteredCount})</button>
                             <button type="button" class="prof-filter-btn ${curFilter === 'mastered' ? 'active' : ''}" onclick="window.GAME.setKnowledgeFilter('mastered')">Đã thuộc (${masteredCount})</button>
@@ -34902,6 +36762,17 @@ class GoldenJourneyGame {
             .replace(/</g, "&lt;")
             .replace(/>/g, "&gt;")
             .replace(/"/g, "&quot;");
+    }
+
+    toggleMobileAchievementsBox() {
+        const box = (typeof document !== "undefined") ? document.getElementById("prof-region-ach-box") : null;
+        const btn = (typeof document !== "undefined") ? document.getElementById("btn-prof-mob-ach-toggle") : null;
+        if (!box || !box.classList) return;
+        const nowExpanded = !box.classList.contains("is-mob-ach-expanded");
+        this._mobAchievementsExpanded = nowExpanded;
+        box.classList.toggle("is-mob-ach-expanded", nowExpanded);
+        box.classList.toggle("is-mob-ach-collapsed", !nowExpanded);
+        if (btn) btn.textContent = nowExpanded ? "🔼 Ẩn" : "🔽 Xem";
     }
 
     setKnowledgeFilter(filter) {
@@ -37460,7 +39331,7 @@ class GoldenJourneyGame {
                 </div>
             </div>
         `;
-        this.showModal(html);
+        this.showModal(html, { hideTopClose: true });
     }
 
     async finishTutorialAction(dest = "menu") {
@@ -37933,12 +39804,7 @@ class GoldenJourneyGame {
         const tourSlides = [
             {
                 id: "2A_AP",
-                selector: isMob
-                    ? ".h-stat-pill.sky-pill"
-                    : [
-                        { selector: "#pc-captain-ap-panel", shape: "rounded", label: "⚡ Bảng AP Chi Tiết (6/6)" },
-                        { selector: ".pc-core-chip.ap-chip", shape: "rounded", label: "⚡ AP Trên Top Bar" }
-                    ],
+                selector: isMob ? ".h-stat-pill.sky-pill" : "#pc-captain-ap-panel",
                 shape: "rounded",
                 label: "⚡ Điểm Hành Động (AP)",
                 purpose: "⚡ CHỈ SỐ 1/6 — ĐIỂM HÀNH ĐỘNG (AP)",
@@ -37984,10 +39850,7 @@ class GoldenJourneyGame {
                 id: "2A_HP",
                 selector: isMob
                     ? ".h-stat-pill.rose-pill, #btn-repair-ship"
-                    : [
-                        { selector: ".pc-core-chip.hp-chip", shape: "rounded", label: "❤️ Độ Bền Tàu (HP)" },
-                        { selector: "#btn-repair-ship", shape: "rounded", label: "🔧 Nút Sửa Tàu" }
-                    ],
+                    : "#pc-captain-hp-pill, #btn-repair-ship",
                 shape: "rounded",
                 label: "❤️ Máu (HP) & Nút Sửa Tàu",
                 purpose: "❤️ CHỈ SỐ 2/6 — ĐỘ BỀN TÀU (HP) & SỬA TÀU",
@@ -39450,6 +41313,9 @@ class GoldenJourneyGame {
         if (panelId === "panel-captain") {
             this.isPlayerHudCollapsed = !Boolean(this.isPlayerHudCollapsed);
             panel.classList.toggle("collapsed", this.isPlayerHudCollapsed);
+            if (this.isPlayerHudCollapsed && typeof this.closePcSpecialtiesPopover === "function") {
+                this.closePcSpecialtiesPopover();
+            }
             const btn = document.getElementById("btn-collapse-captain-hud") || panel.querySelector(".panel-collapse-btn");
             if (btn) {
                 btn.textContent = this.isPlayerHudCollapsed ? "＋" : "－";
@@ -47450,6 +49316,12 @@ class GoldenJourneyGame {
         }
         const pcTopHp = document.getElementById("pc-top-hp");
         if (pcTopHp) pcTopHp.textContent = `${localP.hp}/${localP.maxHp}`;
+        const pcCapHpVal = document.getElementById("pc-captain-hp-val");
+        if (pcCapHpVal) pcCapHpVal.textContent = `${localP.hp}/${localP.maxHp}`;
+        const pcCapHpShield = document.getElementById("pc-captain-hp-shield");
+        if (pcCapHpShield && pcCapHpShield.classList) pcCapHpShield.classList.toggle("hidden", !Boolean(localP.hasSerpentCoin));
+        const pcCapHpPill = document.getElementById("pc-captain-hp-pill");
+        if (pcCapHpPill && pcCapHpPill.classList) pcCapHpPill.classList.toggle("is-low-hp", (localP.hp || 0) <= 2);
 
         // Sync PC Bottom-Right Detailed AP Panel (6 energy pips + Move/Action AP breakdown)
         const pcApPanel = document.getElementById("pc-captain-ap-panel");
@@ -47524,10 +49396,16 @@ class GoldenJourneyGame {
         }
 
         const specContainer = document.getElementById("inv-specialties");
-        if (localP.specialties.length === 0) {
-            specContainer.innerHTML = `<span class="empty-tag">📦 0 Đặc sản</span>`;
-        } else {
-            specContainer.innerHTML = localP.specialties.map(s => `<span class="spec-badge">${s.icon} ${s.name}</span>`).join("");
+        if (specContainer) {
+            const specList = Array.isArray(localP.specialties) ? localP.specialties : [];
+            const specCount = specList.length;
+            const isOpenCls = this._pcSpecPopoverOpen ? " is-open" : "";
+            const stateCls = specCount > 0 ? "has-items" : "is-empty";
+            const labelHtml = specCount > 0 ? `🏺 Đặc sản: ${specCount} ▾` : `📦 Đặc sản: 0`;
+            specContainer.innerHTML = `<button type="button" id="btn-pc-spec-toggle" class="h-inv-chip pc-spec-toggle-btn ${stateCls}${isOpenCls}" onclick="window.GAME && window.GAME.togglePcSpecialtiesPopover(event)" title="Bấm để xem chi tiết đặc sản đang có trong kho">${labelHtml}</button>`;
+            if (this._pcSpecPopoverOpen && typeof this.renderPcSpecialtiesPopover === "function") {
+                this.renderPcSpecialtiesPopover(localP);
+            }
         }
 
         const relicContainer = document.getElementById("inv-relics-list");
@@ -47664,6 +49542,121 @@ class GoldenJourneyGame {
 
         // Đồng bộ HUD Mobile CUỐI updateUI() để nút Hành động ô (#btn-mob-context-action) và các chỉ số luôn khớp 100% ngay lập tức!
         this.syncMobileControlsVisibility();
+    }
+
+    ensurePcSpecialtiesPopoverListeners() {
+        if (this._pcSpecPopoverListenersBound || typeof document === "undefined") return;
+        this._pcSpecPopoverListenersBound = true;
+        document.addEventListener("pointerdown", (e) => {
+            if (!this._pcSpecPopoverOpen) return;
+            const pop = document.getElementById("pc-specialties-popover");
+            const btn = document.getElementById("btn-pc-spec-toggle");
+            const target = e.target;
+            if (target && ((pop && pop.contains(target)) || (btn && btn.contains(target)))) return;
+            this.closePcSpecialtiesPopover();
+        });
+        document.addEventListener("keydown", (e) => {
+            if (!this._pcSpecPopoverOpen) return;
+            if (e.key === "Escape") {
+                this.closePcSpecialtiesPopover();
+            }
+        });
+    }
+
+    closePcSpecialtiesPopover() {
+        this._pcSpecPopoverOpen = false;
+        const pop = document.getElementById("pc-specialties-popover");
+        if (pop) pop.classList.add("hidden");
+        const btn = document.getElementById("btn-pc-spec-toggle");
+        if (btn) btn.classList.remove("is-open");
+    }
+
+    renderPcSpecialtiesPopover(playerOverride = null) {
+        const pop = document.getElementById("pc-specialties-popover");
+        if (!pop) return;
+        const p = playerOverride || (typeof this.getLocalPlayer === "function" ? this.getLocalPlayer() : null) || (typeof this.getActivePlayer === "function" ? this.getActivePlayer() : null);
+        const list = (p && Array.isArray(p.specialties)) ? p.specialties : [];
+        const regionsData = (typeof window !== "undefined" && window.GAME_DATA && Array.isArray(window.GAME_DATA.regions))
+            ? window.GAME_DATA.regions
+            : [];
+
+        const groupedMap = new Map();
+        for (const s of list) {
+            if (!s) continue;
+            const regId = (s.regionId !== undefined && s.regionId !== null) ? Number(s.regionId) : null;
+            const icon = s.icon || "🏺";
+            const name = s.name || s.shortName || "Đặc sản";
+            const key = `${regId !== null && !isNaN(regId) ? regId : "x"}|${name}|${icon}`;
+            if (!groupedMap.has(key)) {
+                let originName = "";
+                if (regId !== null && !isNaN(regId) && regionsData[regId]) {
+                    originName = regionsData[regId].name || "";
+                }
+                groupedMap.set(key, { icon, name, originName, count: 0 });
+            }
+            groupedMap.get(key).count += 1;
+        }
+        const groups = Array.from(groupedMap.values());
+        const bodyHtml = groups.length === 0
+            ? `<div class="pc-spec-empty">Chưa có đặc sản nào trong kho.</div>`
+            : `<div class="pc-spec-list">${groups.map(g => `
+                <div class="pc-spec-row">
+                    <div class="pc-spec-row-info">
+                        <div class="pc-spec-row-name">${this.escapeHtmlText(g.icon)} ${this.escapeHtmlText(g.name)}</div>
+                        ${g.originName ? `<div class="pc-spec-row-origin">📍 ${this.escapeHtmlText(g.originName)}</div>` : ""}
+                    </div>
+                    <span class="pc-spec-row-qty">×${g.count}</span>
+                </div>
+            `).join("")}</div>`;
+
+        pop.innerHTML = `
+            <div class="pc-spec-pop-head">
+                <span>🏺 Đặc Sản Đang Có (${list.length})</span>
+                <button type="button" class="pc-spec-pop-close" onclick="window.GAME && window.GAME.closePcSpecialtiesPopover()" aria-label="Đóng">✕</button>
+            </div>
+            ${bodyHtml}
+        `;
+    }
+
+    positionPcSpecialtiesPopover() {
+        const pop = document.getElementById("pc-specialties-popover");
+        if (!pop) return;
+        const panel = document.getElementById("panel-captain");
+        const anchor = document.getElementById("btn-pc-spec-toggle") || panel;
+        if (!anchor || typeof anchor.getBoundingClientRect !== "function") return;
+        const panelRect = panel ? panel.getBoundingClientRect() : anchor.getBoundingClientRect();
+        const anchorRect = anchor.getBoundingClientRect();
+        const popWidth = 290;
+        const vw = window.innerWidth || 1280;
+        const vh = window.innerHeight || 720;
+
+        const bottomOffset = Math.max(16, Math.round(vh - panelRect.top + 10));
+        let leftPos = Math.round(anchorRect.left + anchorRect.width / 2 - popWidth / 2);
+        leftPos = Math.max(12, Math.min(vw - popWidth - 12, leftPos));
+
+        pop.style.bottom = `${bottomOffset}px`;
+        pop.style.left = `${leftPos}px`;
+        pop.style.right = "auto";
+        pop.style.top = "auto";
+    }
+
+    togglePcSpecialtiesPopover(ev) {
+        if (ev && typeof ev.stopPropagation === "function") ev.stopPropagation();
+        if (window.SFX && typeof window.SFX.playClick === "function") window.SFX.playClick();
+        this.ensurePcSpecialtiesPopoverListeners();
+        if (this._pcSpecPopoverOpen) {
+            this.closePcSpecialtiesPopover();
+            return;
+        }
+        this._pcSpecPopoverOpen = true;
+        this.renderPcSpecialtiesPopover();
+        const pop = document.getElementById("pc-specialties-popover");
+        if (pop) {
+            pop.classList.remove("hidden");
+            this.positionPcSpecialtiesPopover();
+        }
+        const btn = document.getElementById("btn-pc-spec-toggle");
+        if (btn) btn.classList.add("is-open");
     }
 
     // ------------------------------------------------------------------------
@@ -49115,12 +51108,14 @@ class GoldenJourneyGame {
     // ------------------------------------------------------------------------
     // MODAL SYSTEM WITH TOP-RIGHT CLOSE BUTTON ON EVERY WINDOW
     // ------------------------------------------------------------------------
-    showModal(innerHTML) {
+    showModal(innerHTML, options = {}) {
         this.cancelLockedMovePath(false);
         clearInterval(this.quizAutoCloseInterval);
         const overlay = document.getElementById("modal-overlay");
         const content = document.getElementById("modal-content");
-        const topRightCloseBtn = `<button type="button" class="modal-top-close-btn" onclick="window.GAME.handleTopRightModalClose()" title="Đóng cửa sổ (Góc phải đầu trang)">✕</button>`;
+        const topRightCloseBtn = (options && options.hideTopClose)
+            ? ""
+            : `<button type="button" class="modal-top-close-btn" onclick="window.GAME.handleTopRightModalClose()" title="Đóng cửa sổ (Góc phải đầu trang)">✕</button>`;
         content.innerHTML = topRightCloseBtn + innerHTML;
         content.style.transform = "translate(0px, 0px)";
         content.dataset.dragX = "0";
@@ -49156,9 +51151,18 @@ class GoldenJourneyGame {
         this.isQuizSideChatOpen = isQuizModal;
         overlay.classList.toggle("has-quiz-chat", isQuizModal);
         const isQuestsModal = /quest-public-asymmetric|BẢNG NHIỆM VỤ CHIẾN THUẬT/i.test(htmlStr);
+        const isProfileModal = /prof-tabs-bar|HỒ SƠ THUYỀN TRƯỞNG/i.test(htmlStr);
+        const isRulebookModal = /rulebook-dynamic-body|LUẬT CHƠI NHANH/i.test(htmlStr);
+        const isAtlasModal = /atlas-v5-layout|CẨM NANG 6 VÙNG/i.test(htmlStr);
+        if (overlay && overlay.classList) {
+            overlay.classList.toggle("is-profile-overlay", isProfileModal);
+        }
         if (content && content.classList) {
             content.classList.toggle("is-quiz-modal", isQuizModal);
             content.classList.toggle("is-quests-modal", isQuestsModal);
+            content.classList.toggle("is-profile-modal", isProfileModal);
+            content.classList.toggle("is-rulebook-modal", isRulebookModal);
+            content.classList.toggle("is-atlas-modal", isAtlasModal);
         }
         const quizSideChatEl = document.getElementById("quiz-side-chat");
         if (quizSideChatEl) {
@@ -50589,21 +52593,76 @@ class GoldenJourneyGame {
         if (pop && pop.classList) pop.classList.add("hidden");
     }
 
+    toggleMobileCargoSpecs(ev) {
+        if (ev && typeof ev.stopPropagation === "function") ev.stopPropagation();
+        if (window.SFX && typeof window.SFX.playClick === "function") window.SFX.playClick();
+        const localP = this.getLocalPlayer() || this.getActivePlayer();
+        const specCount = (localP && Array.isArray(localP.specialties)) ? localP.specialties.length : 0;
+        const currentExpanded = (this._mobCargoSpecsExpanded === undefined) ? (specCount > 0) : Boolean(this._mobCargoSpecsExpanded);
+        this._mobCargoSpecsExpanded = !currentExpanded;
+        this.renderMobileCargoPopover();
+    }
+
     renderMobileCargoPopover() {
         const body = document.getElementById("mob-cargo-popover-body");
         if (!body) return;
         const localP = this.getLocalPlayer() || this.getActivePlayer();
         if (!localP) return;
-        const specCount = (localP.specialties && typeof localP.specialties === "object")
-            ? Object.values(localP.specialties).reduce((a, b) => a + (Number(b) || 0), 0)
-            : 0;
+
+        const specList = Array.isArray(localP.specialties) ? localP.specialties : [];
+        const specCount = specList.length;
+        const regionsData = (typeof window !== "undefined" && window.GAME_DATA && Array.isArray(window.GAME_DATA.regions))
+            ? window.GAME_DATA.regions
+            : [];
+
+        const groupedMap = new Map();
+        for (const s of specList) {
+            if (!s) continue;
+            const regId = (s.regionId !== undefined && s.regionId !== null) ? Number(s.regionId) : null;
+            const icon = s.icon || "🏺";
+            const name = s.name || s.shortName || "Đặc sản";
+            const key = `${regId !== null && !isNaN(regId) ? regId : "x"}|${name}|${icon}`;
+            if (!groupedMap.has(key)) {
+                let originName = "";
+                if (regId !== null && !isNaN(regId) && regionsData[regId]) {
+                    originName = regionsData[regId].name || "";
+                }
+                groupedMap.set(key, { icon, name, originName, count: 0 });
+            }
+            groupedMap.get(key).count += 1;
+        }
+        const groups = Array.from(groupedMap.values());
+        const isExpanded = (this._mobCargoSpecsExpanded === undefined) ? (specCount > 0) : Boolean(this._mobCargoSpecsExpanded);
+
+        const specDrawerHtml = isExpanded ? `
+            <div class="mob-cargo-spec-drawer">
+                <div class="mob-cargo-spec-head">🏺 Đặc sản đang giữ (${specCount})</div>
+                ${groups.length === 0
+                    ? `<div class="mob-cargo-spec-empty">Chưa có đặc sản nào trong kho.</div>`
+                    : `<div class="mob-cargo-spec-list">${groups.map(g => `
+                        <div class="mob-cargo-spec-row">
+                            <div class="mob-cargo-spec-info">
+                                <div class="mob-cargo-spec-name">${this.escapeHtmlText(g.icon)} ${this.escapeHtmlText(g.name)}</div>
+                                ${g.originName ? `<div class="mob-cargo-spec-origin">📍 ${this.escapeHtmlText(g.originName)}</div>` : ""}
+                            </div>
+                            <span class="mob-cargo-spec-qty">×${g.count}</span>
+                        </div>
+                    `).join("")}</div>`
+                }
+            </div>
+        ` : "";
+
         const keys = localP.keys || {};
         const streak = localP.quizStreak || 0;
         body.innerHTML = `
             <div class="mob-cargo-item"><span>🌾 Lúa</span><strong>${localP.food || 0}</strong></div>
             <div class="mob-cargo-item"><span>🌲 Gỗ</span><strong>${localP.wood || 0}</strong></div>
             <div class="mob-cargo-item"><span>⛏️ Sắt</span><strong>${localP.iron || 0}</strong></div>
-            <div class="mob-cargo-item"><span>📦 Đặc sản</span><strong>${specCount}</strong></div>
+            <button type="button" class="mob-cargo-item mob-cargo-spec-btn ${specCount > 0 ? 'has-items' : 'is-empty'} ${isExpanded ? 'is-open' : ''}" onclick="window.GAME && window.GAME.toggleMobileCargoSpecs(event)">
+                <span>🏺 Đặc sản</span>
+                <strong>${specCount} ${isExpanded ? '▴' : '▾'}</strong>
+            </button>
+            ${specDrawerHtml}
             <div class="mob-cargo-item is-wide">
                 <span>🔑 Chìa khóa</span>
                 <strong>K1:${keys[1] || 0} • K2:${keys[2] || 0} • K3:${keys[3] || 0}</strong>

@@ -219,7 +219,11 @@
         if (typeof document === "undefined") return;
         const menuEl = document.getElementById("tut-chapters-menu");
         if (!menuEl) return;
-        menuEl.innerHTML = chaptersList.map(ch => {
+        const mobHeaderHtml = `<div class="tut-chapters-mob-head">
+            <span class="tut-chapters-mob-title">📋 Chọn Chương Hướng Dẫn</span>
+            <button type="button" class="tut-chapters-mob-close" aria-label="Đóng danh sách chương">✕</button>
+        </div>`;
+        menuEl.innerHTML = mobHeaderHtml + chaptersList.map(ch => {
             const isActive = ch.id === currentChapterId;
             const isDone = completedChapters.has(ch.id);
             const mark = isDone ? "✅" : (isActive ? "▶" : "○");
@@ -228,7 +232,21 @@
                 <span>${mark}</span>
             </button>`;
         }).join("");
+        const closeBtn = menuEl.querySelector(".tut-chapters-mob-close");
+        if (closeBtn) {
+            closeBtn.addEventListener("pointerdown", (e) => {
+                e.stopPropagation();
+            });
+            closeBtn.addEventListener("click", (e) => {
+                e.stopPropagation();
+                window.SFX && window.SFX.playClick && window.SFX.playClick();
+                menuEl.classList.add("hidden");
+            });
+        }
         menuEl.querySelectorAll("[data-tut-ch]").forEach(btn => {
+            btn.addEventListener("pointerdown", (e) => {
+                e.stopPropagation();
+            });
             btn.addEventListener("click", (e) => {
                 e.stopPropagation();
                 const chId = Number(btn.getAttribute("data-tut-ch"));
@@ -491,10 +509,14 @@
             }
         }
 
-        // Tự động dời hộp thoại lên trên nếu có phần tử HUD khoanh sáng nằm ở nửa dưới màn hình
+        // Smart Positioning: tự động né vị trí mục tiêu (không bao giờ che HUD đang giới thiệu)
         if (overlayEl) {
             const isBottomTarget = resolvedRegions.some(rg => rg.rect.bottom > vh * 0.52);
+            const isBottomLeftTarget = isBottomTarget && resolvedRegions.some(rg => rg.rect.left < vw * 0.42);
+            const isTopTarget = !isBottomTarget && resolvedRegions.some(rg => rg.rect.top < vh * 0.45);
             overlayEl.classList.toggle("avoid-bottom", isBottomTarget);
+            overlayEl.classList.toggle("mob-pos-top-right", isBottomLeftTarget);
+            overlayEl.classList.toggle("mob-pos-bottom-left", isTopTarget);
         }
     }
 
@@ -852,12 +874,37 @@
         }
 
         if (chBtn && chMenu) {
+            const chWrap = chBtn.closest ? chBtn.closest(".tut-chapters-wrap") : null;
+            chBtn.addEventListener("pointerdown", (e) => {
+                e.stopPropagation();
+            });
+            chMenu.addEventListener("pointerdown", (e) => {
+                e.stopPropagation();
+            });
+            chMenu.addEventListener("click", (e) => {
+                e.stopPropagation();
+            });
             chBtn.addEventListener("click", (e) => {
                 e.stopPropagation();
                 window.SFX && window.SFX.playClick && window.SFX.playClick();
+                if (isMobileTutorialMode()) {
+                    if (chMenu.parentNode !== document.body) {
+                        document.body.appendChild(chMenu);
+                    }
+                } else if (chWrap && chMenu.parentNode !== chWrap) {
+                    chWrap.appendChild(chMenu);
+                }
                 renderChaptersMenu();
                 chMenu.classList.toggle("hidden");
             });
+            if (typeof document.addEventListener === "function") {
+                document.addEventListener("pointerdown", (e) => {
+                    if (chMenu.classList.contains("hidden")) return;
+                    const t = e.target;
+                    if (t && (chMenu.contains(t) || chBtn.contains(t))) return;
+                    chMenu.classList.add("hidden");
+                });
+            }
         }
         if (typeof window !== "undefined" && typeof window.addEventListener === "function") {
             window.addEventListener("resize", () => {
@@ -1157,7 +1204,7 @@
             const extrasEl = (typeof document !== "undefined") ? document.getElementById("tut-cutout-extras") : null;
             const holesEl = (typeof document !== "undefined") ? document.getElementById("tut-spotlight-mask-holes") : null;
             const overlayEl = (typeof document !== "undefined") ? document.getElementById("tut-dialogue-overlay") : null;
-            if (overlayEl) overlayEl.classList.remove("avoid-bottom", "tut-port-compact");
+            if (overlayEl) overlayEl.classList.remove("avoid-bottom", "tut-port-compact", "mob-pos-top-right", "mob-pos-bottom-left");
             if (dimEl && !dimEl.classList.contains("hidden")) {
                 dimEl.classList.add("is-fading");
                 clearTimeout(hudFocusFadeTimer);
@@ -2323,13 +2370,14 @@ class GoldenJourneyGame {
             : "";
 
         const html = `
-            <div class="modal-header-badge" style="background:#142B3B; border-color:#D9A441; color:#F5E8C7">
-                <span>👤 HỒ SƠ THUYỀN TRƯỞNG — ${prof.name || 'Thuyền Trưởng'}${graduatedBadgeHtml}</span>
-                <span class="badge-tag">Lưu cục bộ</span>
-            </div>
-            <div class="prof-tabs-bar">
-                <button type="button" class="prof-tab-btn ${tab === 'customize' ? 'active' : ''}" onclick="window.GAME.openPlayerProfileModal('customize')">🎨 Cá Nhân Hóa</button>
-                <button type="button" class="prof-tab-btn ${tab === 'knowledge' ? 'active' : ''}" onclick="window.GAME.openPlayerProfileModal('knowledge')">📚 Hồ Sơ Tri Thức</button>
+            <div class="prof-unified-top">
+                <div class="modal-header-badge prof-header-inline" style="background:#142B3B; border-color:#D9A441; color:#F5E8C7">
+                    <span>⚓ HỒ SƠ THUYỀN TRƯỞNG — ${prof.name || 'Thuyền Trưởng'}${graduatedBadgeHtml}</span>
+                </div>
+                <div class="prof-tabs-bar" onpointerdown="event.stopPropagation()">
+                    <button type="button" class="prof-tab-btn ${tab === 'customize' ? 'active' : ''}" onclick="event.stopPropagation(); window.GAME.openPlayerProfileModal('customize')">🎨 Cá Nhân Hóa</button>
+                    <button type="button" class="prof-tab-btn ${tab === 'knowledge' ? 'active' : ''}" onclick="event.stopPropagation(); window.GAME.openPlayerProfileModal('knowledge')">📖 Hồ Sơ Tri Thức</button>
+                </div>
             </div>
             ${bodyHtml}
         `;
@@ -2568,20 +2616,38 @@ class GoldenJourneyGame {
 
         const regionBarsHtml = rows.map(r => {
             const isSelected = selectedRegion !== "all" && Number(selectedRegion) === r.rId;
+            const countHtml = r.correct > 0
+                ? `<span class="prof-region-count is-positive">✅ ${r.correct} đúng</span>`
+                : `<span class="prof-region-count is-zero">0 đúng</span>`;
             return `
                 <div class="prof-region-row is-clickable ${isSelected ? 'is-selected-region' : ''}"
                      onclick="window.GAME.toggleKnowledgeRegionFilter(${r.rId})"
-                     title="Bấm để lọc Nhật Ký Thuyền Trưởng theo vùng này">
+                     title="Bấm để lọc Nhật Ký Ôn Tập theo vùng này">
                     <div class="prof-region-top">
-                        <span class="prof-region-name">${r.label}<span class="prof-region-tier-pill ${r.tierClass}">${r.tierLabel}</span></span>
-                        <span style="color:#86efac; font-weight:800">✅ ${r.correct} câu đúng</span>
+                        <span class="prof-region-name">${r.label}</span>
+                        <span class="prof-region-tier-pill ${r.tierClass}">${r.tierLabel}</span>
                     </div>
-                    <div class="prof-region-bar-track">
-                        <div class="prof-region-bar-fill" style="width:${r.fillPct}%"></div>
+                    <div class="prof-region-bottom">
+                        <div class="prof-region-bar-track">
+                            <div class="prof-region-bar-fill" style="width:${r.fillPct}%"></div>
+                        </div>
+                        ${countHtml}
                     </div>
                 </div>
             `;
         }).join("");
+
+        const totalRegionCorrect = rows.reduce((acc, r) => acc + (r.correct || 0), 0);
+        const allRegionsRowHtml = `
+            <div class="prof-region-row is-clickable is-all-regions ${selectedRegion === 'all' ? 'is-selected-region' : ''}"
+                 onclick="window.GAME.setKnowledgeRegionFilter('all')"
+                 title="Hiển thị toàn bộ câu hỏi ở cả 6 vùng">
+                <div class="prof-region-top">
+                    <span class="prof-region-name">🌐 Tất cả 6 vùng</span>
+                    <span class="prof-region-count ${totalRegionCorrect > 0 ? 'is-positive' : 'is-zero'}">${totalRegionCorrect > 0 ? `✅ ${totalRegionCorrect} đúng` : '0 đúng'}</span>
+                </div>
+            </div>
+        `;
 
         const shortRegionButtons = [
             { id: "all", label: "🗺️ Tất cả vùng" },
@@ -2628,7 +2694,7 @@ class GoldenJourneyGame {
                 <div class="prof-missed-card ${item.mastered ? 'is-mastered' : ''}">
                     <div class="prof-missed-meta">
                         <span><strong>${srcTag}</strong> ${regTag}</span>
-                        <span class="prof-history-pill">🎮 Trong game: <span style="color:#86efac">✅ Đúng ${cCount} lần</span> • <span style="color:#fca5a5">❌ Sai ${mCount} lần</span></span>
+                        <span class="prof-history-pill"><span style="color:#86efac">Đúng ${cCount}</span> • <span style="color:#fca5a5">Sai ${mCount}</span></span>
                     </div>
                     <div class="prof-missed-q">${this.escapeHtmlText(item.q)}</div>
                     ${answerBlock}
@@ -2655,26 +2721,35 @@ class GoldenJourneyGame {
             </div>
         `;
 
+        // Trên Mobile dọc, mặc định thu gọn khối Thành Tựu 6 vùng để ưu tiên danh sách câu hỏi
+        const mobAchExpanded = this._mobAchievementsExpanded === true;
+
         return `
             <div class="prof-knowledge-wrap" id="prof-knowledge-tab-root">
-                <div class="prof-section-box">
+                <div id="prof-region-ach-box" class="prof-section-box prof-ach-col ${mobAchExpanded ? 'is-mob-ach-expanded' : 'is-mob-ach-collapsed'}">
                     <div class="prof-section-head">
-                        <span class="prof-section-title">🏆 Thành Tựu Đã Làm</span>
-                        <button type="button" class="btn-primary-gold" style="padding:5px 11px; font-size:11.5px" onclick="window.GAME.exportKnowledgeStudySheet()">
-                            📥 Tải Phiếu Ôn Tập
-                        </button>
-                    </div>
-                    <div style="font-size:11px; color:#9CC4D4; margin:-2px 0 8px 0">
-                        Tính theo số câu trả lời đúng thực tế trong trận • Bấm vào từng vùng để lọc Nhật Ký bên dưới.
+                        <span class="prof-section-title">🏆 Thành Tựu &amp; Lọc Vùng</span>
+                        <div class="prof-section-head-actions">
+                            <button type="button" id="btn-prof-mob-ach-toggle" class="prof-mob-ach-toggle" onclick="window.GAME && window.GAME.toggleMobileAchievementsBox()">
+                                ${mobAchExpanded ? '🔼 Ẩn' : '🔽 Xem'}
+                            </button>
+                            <button type="button" class="btn-primary-gold prof-export-btn prof-export-btn-mob" onclick="window.GAME.exportKnowledgeStudySheet()">
+                                📥 Phiếu Ôn
+                            </button>
+                        </div>
                     </div>
                     <div class="prof-region-grid">
+                        ${allRegionsRowHtml}
                         ${regionBarsHtml}
                     </div>
+                    <button type="button" class="btn-primary-gold prof-export-btn-pc" onclick="window.GAME.exportKnowledgeStudySheet()">
+                        📥 Tải Phiếu Ôn Tập
+                    </button>
                 </div>
 
-                <div class="prof-section-box">
+                <div class="prof-section-box prof-ledger-col">
                     <div class="prof-section-head">
-                        <span class="prof-section-title">📖 Nhật Ký Thuyền Trưởng</span>
+                        <span class="prof-section-title">📖 Nhật Ký Ôn Tập</span>
                         <div class="prof-filter-bar">
                             <button type="button" class="prof-filter-btn ${curFilter === 'unmastered' ? 'active' : ''}" onclick="window.GAME.setKnowledgeFilter('unmastered')">Chưa thuộc (${unmasteredCount})</button>
                             <button type="button" class="prof-filter-btn ${curFilter === 'mastered' ? 'active' : ''}" onclick="window.GAME.setKnowledgeFilter('mastered')">Đã thuộc (${masteredCount})</button>
@@ -2702,6 +2777,17 @@ class GoldenJourneyGame {
             .replace(/</g, "&lt;")
             .replace(/>/g, "&gt;")
             .replace(/"/g, "&quot;");
+    }
+
+    toggleMobileAchievementsBox() {
+        const box = (typeof document !== "undefined") ? document.getElementById("prof-region-ach-box") : null;
+        const btn = (typeof document !== "undefined") ? document.getElementById("btn-prof-mob-ach-toggle") : null;
+        if (!box || !box.classList) return;
+        const nowExpanded = !box.classList.contains("is-mob-ach-expanded");
+        this._mobAchievementsExpanded = nowExpanded;
+        box.classList.toggle("is-mob-ach-expanded", nowExpanded);
+        box.classList.toggle("is-mob-ach-collapsed", !nowExpanded);
+        if (btn) btn.textContent = nowExpanded ? "🔼 Ẩn" : "🔽 Xem";
     }
 
     setKnowledgeFilter(filter) {
@@ -5260,7 +5346,7 @@ class GoldenJourneyGame {
                 </div>
             </div>
         `;
-        this.showModal(html);
+        this.showModal(html, { hideTopClose: true });
     }
 
     async finishTutorialAction(dest = "menu") {
@@ -5733,12 +5819,7 @@ class GoldenJourneyGame {
         const tourSlides = [
             {
                 id: "2A_AP",
-                selector: isMob
-                    ? ".h-stat-pill.sky-pill"
-                    : [
-                        { selector: "#pc-captain-ap-panel", shape: "rounded", label: "⚡ Bảng AP Chi Tiết (6/6)" },
-                        { selector: ".pc-core-chip.ap-chip", shape: "rounded", label: "⚡ AP Trên Top Bar" }
-                    ],
+                selector: isMob ? ".h-stat-pill.sky-pill" : "#pc-captain-ap-panel",
                 shape: "rounded",
                 label: "⚡ Điểm Hành Động (AP)",
                 purpose: "⚡ CHỈ SỐ 1/6 — ĐIỂM HÀNH ĐỘNG (AP)",
@@ -5784,10 +5865,7 @@ class GoldenJourneyGame {
                 id: "2A_HP",
                 selector: isMob
                     ? ".h-stat-pill.rose-pill, #btn-repair-ship"
-                    : [
-                        { selector: ".pc-core-chip.hp-chip", shape: "rounded", label: "❤️ Độ Bền Tàu (HP)" },
-                        { selector: "#btn-repair-ship", shape: "rounded", label: "🔧 Nút Sửa Tàu" }
-                    ],
+                    : "#pc-captain-hp-pill, #btn-repair-ship",
                 shape: "rounded",
                 label: "❤️ Máu (HP) & Nút Sửa Tàu",
                 purpose: "❤️ CHỈ SỐ 2/6 — ĐỘ BỀN TÀU (HP) & SỬA TÀU",
@@ -7250,6 +7328,9 @@ class GoldenJourneyGame {
         if (panelId === "panel-captain") {
             this.isPlayerHudCollapsed = !Boolean(this.isPlayerHudCollapsed);
             panel.classList.toggle("collapsed", this.isPlayerHudCollapsed);
+            if (this.isPlayerHudCollapsed && typeof this.closePcSpecialtiesPopover === "function") {
+                this.closePcSpecialtiesPopover();
+            }
             const btn = document.getElementById("btn-collapse-captain-hud") || panel.querySelector(".panel-collapse-btn");
             if (btn) {
                 btn.textContent = this.isPlayerHudCollapsed ? "＋" : "－";
@@ -15250,6 +15331,12 @@ class GoldenJourneyGame {
         }
         const pcTopHp = document.getElementById("pc-top-hp");
         if (pcTopHp) pcTopHp.textContent = `${localP.hp}/${localP.maxHp}`;
+        const pcCapHpVal = document.getElementById("pc-captain-hp-val");
+        if (pcCapHpVal) pcCapHpVal.textContent = `${localP.hp}/${localP.maxHp}`;
+        const pcCapHpShield = document.getElementById("pc-captain-hp-shield");
+        if (pcCapHpShield && pcCapHpShield.classList) pcCapHpShield.classList.toggle("hidden", !Boolean(localP.hasSerpentCoin));
+        const pcCapHpPill = document.getElementById("pc-captain-hp-pill");
+        if (pcCapHpPill && pcCapHpPill.classList) pcCapHpPill.classList.toggle("is-low-hp", (localP.hp || 0) <= 2);
 
         // Sync PC Bottom-Right Detailed AP Panel (6 energy pips + Move/Action AP breakdown)
         const pcApPanel = document.getElementById("pc-captain-ap-panel");
@@ -15324,10 +15411,16 @@ class GoldenJourneyGame {
         }
 
         const specContainer = document.getElementById("inv-specialties");
-        if (localP.specialties.length === 0) {
-            specContainer.innerHTML = `<span class="empty-tag">📦 0 Đặc sản</span>`;
-        } else {
-            specContainer.innerHTML = localP.specialties.map(s => `<span class="spec-badge">${s.icon} ${s.name}</span>`).join("");
+        if (specContainer) {
+            const specList = Array.isArray(localP.specialties) ? localP.specialties : [];
+            const specCount = specList.length;
+            const isOpenCls = this._pcSpecPopoverOpen ? " is-open" : "";
+            const stateCls = specCount > 0 ? "has-items" : "is-empty";
+            const labelHtml = specCount > 0 ? `🏺 Đặc sản: ${specCount} ▾` : `📦 Đặc sản: 0`;
+            specContainer.innerHTML = `<button type="button" id="btn-pc-spec-toggle" class="h-inv-chip pc-spec-toggle-btn ${stateCls}${isOpenCls}" onclick="window.GAME && window.GAME.togglePcSpecialtiesPopover(event)" title="Bấm để xem chi tiết đặc sản đang có trong kho">${labelHtml}</button>`;
+            if (this._pcSpecPopoverOpen && typeof this.renderPcSpecialtiesPopover === "function") {
+                this.renderPcSpecialtiesPopover(localP);
+            }
         }
 
         const relicContainer = document.getElementById("inv-relics-list");
@@ -15464,6 +15557,121 @@ class GoldenJourneyGame {
 
         // Đồng bộ HUD Mobile CUỐI updateUI() để nút Hành động ô (#btn-mob-context-action) và các chỉ số luôn khớp 100% ngay lập tức!
         this.syncMobileControlsVisibility();
+    }
+
+    ensurePcSpecialtiesPopoverListeners() {
+        if (this._pcSpecPopoverListenersBound || typeof document === "undefined") return;
+        this._pcSpecPopoverListenersBound = true;
+        document.addEventListener("pointerdown", (e) => {
+            if (!this._pcSpecPopoverOpen) return;
+            const pop = document.getElementById("pc-specialties-popover");
+            const btn = document.getElementById("btn-pc-spec-toggle");
+            const target = e.target;
+            if (target && ((pop && pop.contains(target)) || (btn && btn.contains(target)))) return;
+            this.closePcSpecialtiesPopover();
+        });
+        document.addEventListener("keydown", (e) => {
+            if (!this._pcSpecPopoverOpen) return;
+            if (e.key === "Escape") {
+                this.closePcSpecialtiesPopover();
+            }
+        });
+    }
+
+    closePcSpecialtiesPopover() {
+        this._pcSpecPopoverOpen = false;
+        const pop = document.getElementById("pc-specialties-popover");
+        if (pop) pop.classList.add("hidden");
+        const btn = document.getElementById("btn-pc-spec-toggle");
+        if (btn) btn.classList.remove("is-open");
+    }
+
+    renderPcSpecialtiesPopover(playerOverride = null) {
+        const pop = document.getElementById("pc-specialties-popover");
+        if (!pop) return;
+        const p = playerOverride || (typeof this.getLocalPlayer === "function" ? this.getLocalPlayer() : null) || (typeof this.getActivePlayer === "function" ? this.getActivePlayer() : null);
+        const list = (p && Array.isArray(p.specialties)) ? p.specialties : [];
+        const regionsData = (typeof window !== "undefined" && window.GAME_DATA && Array.isArray(window.GAME_DATA.regions))
+            ? window.GAME_DATA.regions
+            : [];
+
+        const groupedMap = new Map();
+        for (const s of list) {
+            if (!s) continue;
+            const regId = (s.regionId !== undefined && s.regionId !== null) ? Number(s.regionId) : null;
+            const icon = s.icon || "🏺";
+            const name = s.name || s.shortName || "Đặc sản";
+            const key = `${regId !== null && !isNaN(regId) ? regId : "x"}|${name}|${icon}`;
+            if (!groupedMap.has(key)) {
+                let originName = "";
+                if (regId !== null && !isNaN(regId) && regionsData[regId]) {
+                    originName = regionsData[regId].name || "";
+                }
+                groupedMap.set(key, { icon, name, originName, count: 0 });
+            }
+            groupedMap.get(key).count += 1;
+        }
+        const groups = Array.from(groupedMap.values());
+        const bodyHtml = groups.length === 0
+            ? `<div class="pc-spec-empty">Chưa có đặc sản nào trong kho.</div>`
+            : `<div class="pc-spec-list">${groups.map(g => `
+                <div class="pc-spec-row">
+                    <div class="pc-spec-row-info">
+                        <div class="pc-spec-row-name">${this.escapeHtmlText(g.icon)} ${this.escapeHtmlText(g.name)}</div>
+                        ${g.originName ? `<div class="pc-spec-row-origin">📍 ${this.escapeHtmlText(g.originName)}</div>` : ""}
+                    </div>
+                    <span class="pc-spec-row-qty">×${g.count}</span>
+                </div>
+            `).join("")}</div>`;
+
+        pop.innerHTML = `
+            <div class="pc-spec-pop-head">
+                <span>🏺 Đặc Sản Đang Có (${list.length})</span>
+                <button type="button" class="pc-spec-pop-close" onclick="window.GAME && window.GAME.closePcSpecialtiesPopover()" aria-label="Đóng">✕</button>
+            </div>
+            ${bodyHtml}
+        `;
+    }
+
+    positionPcSpecialtiesPopover() {
+        const pop = document.getElementById("pc-specialties-popover");
+        if (!pop) return;
+        const panel = document.getElementById("panel-captain");
+        const anchor = document.getElementById("btn-pc-spec-toggle") || panel;
+        if (!anchor || typeof anchor.getBoundingClientRect !== "function") return;
+        const panelRect = panel ? panel.getBoundingClientRect() : anchor.getBoundingClientRect();
+        const anchorRect = anchor.getBoundingClientRect();
+        const popWidth = 290;
+        const vw = window.innerWidth || 1280;
+        const vh = window.innerHeight || 720;
+
+        const bottomOffset = Math.max(16, Math.round(vh - panelRect.top + 10));
+        let leftPos = Math.round(anchorRect.left + anchorRect.width / 2 - popWidth / 2);
+        leftPos = Math.max(12, Math.min(vw - popWidth - 12, leftPos));
+
+        pop.style.bottom = `${bottomOffset}px`;
+        pop.style.left = `${leftPos}px`;
+        pop.style.right = "auto";
+        pop.style.top = "auto";
+    }
+
+    togglePcSpecialtiesPopover(ev) {
+        if (ev && typeof ev.stopPropagation === "function") ev.stopPropagation();
+        if (window.SFX && typeof window.SFX.playClick === "function") window.SFX.playClick();
+        this.ensurePcSpecialtiesPopoverListeners();
+        if (this._pcSpecPopoverOpen) {
+            this.closePcSpecialtiesPopover();
+            return;
+        }
+        this._pcSpecPopoverOpen = true;
+        this.renderPcSpecialtiesPopover();
+        const pop = document.getElementById("pc-specialties-popover");
+        if (pop) {
+            pop.classList.remove("hidden");
+            this.positionPcSpecialtiesPopover();
+        }
+        const btn = document.getElementById("btn-pc-spec-toggle");
+        if (btn) btn.classList.add("is-open");
     }
 
     // ------------------------------------------------------------------------
@@ -16915,12 +17123,14 @@ class GoldenJourneyGame {
     // ------------------------------------------------------------------------
     // MODAL SYSTEM WITH TOP-RIGHT CLOSE BUTTON ON EVERY WINDOW
     // ------------------------------------------------------------------------
-    showModal(innerHTML) {
+    showModal(innerHTML, options = {}) {
         this.cancelLockedMovePath(false);
         clearInterval(this.quizAutoCloseInterval);
         const overlay = document.getElementById("modal-overlay");
         const content = document.getElementById("modal-content");
-        const topRightCloseBtn = `<button type="button" class="modal-top-close-btn" onclick="window.GAME.handleTopRightModalClose()" title="Đóng cửa sổ (Góc phải đầu trang)">✕</button>`;
+        const topRightCloseBtn = (options && options.hideTopClose)
+            ? ""
+            : `<button type="button" class="modal-top-close-btn" onclick="window.GAME.handleTopRightModalClose()" title="Đóng cửa sổ (Góc phải đầu trang)">✕</button>`;
         content.innerHTML = topRightCloseBtn + innerHTML;
         content.style.transform = "translate(0px, 0px)";
         content.dataset.dragX = "0";
@@ -16956,9 +17166,18 @@ class GoldenJourneyGame {
         this.isQuizSideChatOpen = isQuizModal;
         overlay.classList.toggle("has-quiz-chat", isQuizModal);
         const isQuestsModal = /quest-public-asymmetric|BẢNG NHIỆM VỤ CHIẾN THUẬT/i.test(htmlStr);
+        const isProfileModal = /prof-tabs-bar|HỒ SƠ THUYỀN TRƯỞNG/i.test(htmlStr);
+        const isRulebookModal = /rulebook-dynamic-body|LUẬT CHƠI NHANH/i.test(htmlStr);
+        const isAtlasModal = /atlas-v5-layout|CẨM NANG 6 VÙNG/i.test(htmlStr);
+        if (overlay && overlay.classList) {
+            overlay.classList.toggle("is-profile-overlay", isProfileModal);
+        }
         if (content && content.classList) {
             content.classList.toggle("is-quiz-modal", isQuizModal);
             content.classList.toggle("is-quests-modal", isQuestsModal);
+            content.classList.toggle("is-profile-modal", isProfileModal);
+            content.classList.toggle("is-rulebook-modal", isRulebookModal);
+            content.classList.toggle("is-atlas-modal", isAtlasModal);
         }
         const quizSideChatEl = document.getElementById("quiz-side-chat");
         if (quizSideChatEl) {
@@ -18389,21 +18608,76 @@ class GoldenJourneyGame {
         if (pop && pop.classList) pop.classList.add("hidden");
     }
 
+    toggleMobileCargoSpecs(ev) {
+        if (ev && typeof ev.stopPropagation === "function") ev.stopPropagation();
+        if (window.SFX && typeof window.SFX.playClick === "function") window.SFX.playClick();
+        const localP = this.getLocalPlayer() || this.getActivePlayer();
+        const specCount = (localP && Array.isArray(localP.specialties)) ? localP.specialties.length : 0;
+        const currentExpanded = (this._mobCargoSpecsExpanded === undefined) ? (specCount > 0) : Boolean(this._mobCargoSpecsExpanded);
+        this._mobCargoSpecsExpanded = !currentExpanded;
+        this.renderMobileCargoPopover();
+    }
+
     renderMobileCargoPopover() {
         const body = document.getElementById("mob-cargo-popover-body");
         if (!body) return;
         const localP = this.getLocalPlayer() || this.getActivePlayer();
         if (!localP) return;
-        const specCount = (localP.specialties && typeof localP.specialties === "object")
-            ? Object.values(localP.specialties).reduce((a, b) => a + (Number(b) || 0), 0)
-            : 0;
+
+        const specList = Array.isArray(localP.specialties) ? localP.specialties : [];
+        const specCount = specList.length;
+        const regionsData = (typeof window !== "undefined" && window.GAME_DATA && Array.isArray(window.GAME_DATA.regions))
+            ? window.GAME_DATA.regions
+            : [];
+
+        const groupedMap = new Map();
+        for (const s of specList) {
+            if (!s) continue;
+            const regId = (s.regionId !== undefined && s.regionId !== null) ? Number(s.regionId) : null;
+            const icon = s.icon || "🏺";
+            const name = s.name || s.shortName || "Đặc sản";
+            const key = `${regId !== null && !isNaN(regId) ? regId : "x"}|${name}|${icon}`;
+            if (!groupedMap.has(key)) {
+                let originName = "";
+                if (regId !== null && !isNaN(regId) && regionsData[regId]) {
+                    originName = regionsData[regId].name || "";
+                }
+                groupedMap.set(key, { icon, name, originName, count: 0 });
+            }
+            groupedMap.get(key).count += 1;
+        }
+        const groups = Array.from(groupedMap.values());
+        const isExpanded = (this._mobCargoSpecsExpanded === undefined) ? (specCount > 0) : Boolean(this._mobCargoSpecsExpanded);
+
+        const specDrawerHtml = isExpanded ? `
+            <div class="mob-cargo-spec-drawer">
+                <div class="mob-cargo-spec-head">🏺 Đặc sản đang giữ (${specCount})</div>
+                ${groups.length === 0
+                    ? `<div class="mob-cargo-spec-empty">Chưa có đặc sản nào trong kho.</div>`
+                    : `<div class="mob-cargo-spec-list">${groups.map(g => `
+                        <div class="mob-cargo-spec-row">
+                            <div class="mob-cargo-spec-info">
+                                <div class="mob-cargo-spec-name">${this.escapeHtmlText(g.icon)} ${this.escapeHtmlText(g.name)}</div>
+                                ${g.originName ? `<div class="mob-cargo-spec-origin">📍 ${this.escapeHtmlText(g.originName)}</div>` : ""}
+                            </div>
+                            <span class="mob-cargo-spec-qty">×${g.count}</span>
+                        </div>
+                    `).join("")}</div>`
+                }
+            </div>
+        ` : "";
+
         const keys = localP.keys || {};
         const streak = localP.quizStreak || 0;
         body.innerHTML = `
             <div class="mob-cargo-item"><span>🌾 Lúa</span><strong>${localP.food || 0}</strong></div>
             <div class="mob-cargo-item"><span>🌲 Gỗ</span><strong>${localP.wood || 0}</strong></div>
             <div class="mob-cargo-item"><span>⛏️ Sắt</span><strong>${localP.iron || 0}</strong></div>
-            <div class="mob-cargo-item"><span>📦 Đặc sản</span><strong>${specCount}</strong></div>
+            <button type="button" class="mob-cargo-item mob-cargo-spec-btn ${specCount > 0 ? 'has-items' : 'is-empty'} ${isExpanded ? 'is-open' : ''}" onclick="window.GAME && window.GAME.toggleMobileCargoSpecs(event)">
+                <span>🏺 Đặc sản</span>
+                <strong>${specCount} ${isExpanded ? '▴' : '▾'}</strong>
+            </button>
+            ${specDrawerHtml}
             <div class="mob-cargo-item is-wide">
                 <span>🔑 Chìa khóa</span>
                 <strong>K1:${keys[1] || 0} • K2:${keys[2] || 0} • K3:${keys[3] || 0}</strong>
