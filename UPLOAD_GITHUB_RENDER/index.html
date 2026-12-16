@@ -7151,7 +7151,7 @@ body.device-mobile .mm-settings-popover {
     display: flex;
     flex-direction: column;
     gap: 8px;
-    max-height: 290px;
+    max-height: none;
     overflow-y: auto;
     padding-right: 3px;
 }
@@ -18773,6 +18773,1275 @@ body.device-mobile #mob-cargo-popover .mob-cargo-spec-empty {
     font-style: italic;
     text-align: center;
     padding: 6px 4px;
+}
+
+/* ============================================================================
+   MOBILE WEB (body.device-mobile) — QUIZ 60S ANTI-CLIP, MONUMENT TOP CHIPS & FDI 3-TIER
+   ============================================================================ */
+/* Keep Desktop 100% unchanged for helper classes */
+.quiz-rules-mob-compact {
+    display: none;
+}
+
+.fdi-header-right {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-shrink: 0;
+}
+
+.fdi-mob-header-atlas {
+    display: none;
+}
+
+.fdi-manifest-scroll {
+    display: contents;
+}
+
+/* 1. MOBILE QUIZ 60S — 3-PART FLEX ANTI-CLIP (PORTRAIT & LANDSCAPE) */
+body.device-mobile #modal-content.modal-card.is-quiz-modal:not(.is-fdi-modal) {
+    display: flex !important;
+    flex-direction: column !important;
+    max-height: 94dvh !important;
+    overflow: hidden !important;
+    padding: 8px 10px !important;
+    box-sizing: border-box !important;
+}
+
+body.device-mobile #modal-content.is-quiz-modal:not(.is-fdi-modal) .modal-header-badge {
+    flex: 0 0 auto !important;
+    min-height: 36px !important;
+    padding: 4px 44px 4px 10px !important;
+    margin: 0 0 5px 0 !important;
+}
+
+body.device-mobile #modal-content.is-quiz-modal:not(.is-fdi-modal) .modal-title,
+body.device-mobile #modal-content.is-quiz-modal:not(.is-fdi-modal) .quiz-rules-full {
+    display: none !important;
+}
+
+body.device-mobile #modal-content.is-quiz-modal:not(.is-fdi-modal) .quiz-rules-mob-compact {
+    display: block !important;
+    flex: 0 0 auto !important;
+    font-size: 11.5px !important;
+    line-height: 1.3 !important;
+    padding: 4px 8px !important;
+    margin: 0 0 6px 0 !important;
+    white-space: nowrap !important;
+    overflow: hidden !important;
+    text-overflow: ellipsis !important;
+}
+
+body.device-mobile #modal-content.is-quiz-modal:not(.is-fdi-modal) .atlas-rescue-hint,
+body.device-mobile #modal-content.is-quiz-modal:not(.is-fdi-modal) .port-mystery-miss-note,
+body.device-mobile #modal-content.is-quiz-modal:not(.is-fdi-modal) .rookie-retry-banner {
+    flex: 0 0 auto !important;
+    font-size: 11px !important;
+    padding: 4px 8px !important;
+    margin: 0 0 5px 0 !important;
+}
+
+body.device-mobile #modal-content.is-quiz-modal:not(.is-fdi-modal) .quiz-box {
+    flex: 1 1 auto !important;
+    min-height: 0 !important;
+    overflow: hidden !important;
+    display: flex !important;
+    flex-direction: column !important;
+    gap: 8px !important;
+    padding: 8px !important;
+    margin: 0 !important;
+    box-sizing: border-box !important;
+}
+
+body.device-mobile #modal-content.is-quiz-modal:not(.is-fdi-modal) .quiz-question {
+    display: flex !important;
+    flex-direction: column !important;
+    justify-content: flex-start !important;
+    align-items: stretch !important;
+    flex: 0 1 42% !important;
+    min-height: 0 !important;
+    max-height: 100% !important;
+    overflow-y: auto !important;
+    overflow-x: hidden !important;
+    -webkit-overflow-scrolling: touch;
+    padding: 10px 12px !important;
+    margin: 0 !important;
+    font-size: clamp(12.5px, 2.2vh, 14.5px) !important;
+    line-height: 1.45 !important;
+    white-space: normal !important;
+    overflow-wrap: break-word !important;
+    box-sizing: border-box !important;
+}
+
+body.device-mobile #modal-content.is-quiz-modal:not(.is-fdi-modal) .quiz-options {
+    flex: 1 1 58% !important;
+    min-height: 0 !important;
+    overflow-y: auto !important;
+    overflow-x: hidden !important;
+    -webkit-overflow-scrolling: touch;
+    display: flex !important;
+    flex-direction: column !important;
+    justify-content: flex-start !important;
+    gap: 6px !important;
+    padding: 2px !important;
+    box-sizing: border-box !important;
+}
+
+@media (orientation: landscape), (max-height: 540px) {
+    body.device-mobile #modal-content.is-quiz-modal:not(.is-fdi-modal) .quiz-box {
+        display: grid !important;
+        grid-template-columns: minmax(0, 0.95fr) minmax(0, 1.05fr) !important;
+        grid-template-rows: auto minmax(0, 1fr) !important;
+        gap: 8px !important;
+        align-items: stretch !important;
+    }
+
+    body.device-mobile #modal-content.is-quiz-modal:not(.is-fdi-modal) .quiz-question {
+        grid-column: 1 / 2 !important;
+        grid-row: 2 / 3 !important;
+        height: 100% !important;
+        flex: none !important;
+    }
+
+    body.device-mobile #modal-content.is-quiz-modal:not(.is-fdi-modal) .quiz-options {
+        grid-column: 2 / 3 !important;
+        grid-row: 2 / 3 !important;
+        height: 100% !important;
+        flex: none !important;
+    }
+
+    body.device-mobile #modal-content.is-quiz-modal:not(.is-fdi-modal) .rookie-lifeline-badge {
+        grid-column: 1 / -1 !important;
+        grid-row: 1 / 2 !important;
+    }
+
+    body.device-mobile #modal-content.is-quiz-modal:not(.is-fdi-modal) .rookie-hint-strip {
+        grid-column: 1 / -1 !important;
+    }
+}
+
+/* 2. MOBILE MONUMENT MODAL — CONDITION CHIPS AT TOP + PINNED PRIMARY ACTION, NO EXTRA CLOSE */
+body.device-mobile #modal-content.modal-card.is-monument-modal {
+    display: flex !important;
+    flex-direction: column !important;
+    max-height: 92dvh !important;
+    overflow: hidden !important;
+    padding: 8px 10px !important;
+    box-sizing: border-box !important;
+}
+
+body.device-mobile #modal-content.is-monument-modal .modal-header-badge {
+    order: 1 !important;
+    flex: 0 0 auto !important;
+    margin: 0 0 6px 0 !important;
+}
+
+body.device-mobile #modal-content.is-monument-modal .mon-cond-chips {
+    order: 2 !important;
+    flex: 0 0 auto !important;
+    display: flex !important;
+    flex-wrap: wrap !important;
+    gap: 6px !important;
+    padding: 6px 8px !important;
+    margin: 0 0 6px 0 !important;
+    border-radius: 10px !important;
+    background: rgba(16, 42, 67, 0.92) !important;
+    border: 1px solid rgba(200, 155, 60, 0.45) !important;
+}
+
+body.device-mobile #modal-content.is-monument-modal .mon-status-pill {
+    order: 3 !important;
+    flex: 0 0 auto !important;
+    margin: 0 0 6px 0 !important;
+}
+
+body.device-mobile #modal-content.is-monument-modal .monument-showcase-layout {
+    order: 4 !important;
+    flex: 1 1 auto !important;
+    min-height: 0 !important;
+    overflow-y: auto !important;
+    overflow-x: hidden !important;
+    -webkit-overflow-scrolling: touch;
+    margin: 0 !important;
+    padding-bottom: 4px !important;
+}
+
+body.device-mobile #modal-content.is-monument-modal .modal-actions {
+    order: 5 !important;
+    flex: 0 0 auto !important;
+    margin: 6px 0 0 0 !important;
+    padding-top: 6px !important;
+    border-top: 1px solid rgba(156, 122, 60, 0.35) !important;
+    justify-content: stretch !important;
+}
+
+body.device-mobile #modal-content.is-monument-modal .modal-actions > .btn-secondary {
+    display: none !important;
+}
+
+body.device-mobile #modal-content.is-monument-modal .modal-actions > .btn-primary-gold {
+    width: 100% !important;
+    min-height: 40px !important;
+    font-size: 13px !important;
+}
+
+body.device-mobile #modal-content.is-monument-modal .modal-actions:not(:has(.btn-primary-gold)) {
+    display: none !important;
+}
+
+/* 3. MOBILE FDI MANIFEST MODAL — 3-TIER FIXED HEADER / SCROLLABLE BODY / PINNED BOTTOM ACTIONS */
+body.device-mobile #modal-content.modal-card.is-fdi-modal {
+    display: flex !important;
+    flex-direction: column !important;
+    height: min(92dvh, 520px) !important;
+    max-height: 92dvh !important;
+    width: min(95vw, 760px) !important;
+    max-width: 95vw !important;
+    overflow: hidden !important;
+    padding: 6px 8px !important;
+    box-sizing: border-box !important;
+}
+
+body.device-mobile #modal-content.is-fdi-modal .modal-header-badge {
+    flex: 0 0 auto !important;
+    height: 42px !important;
+    min-height: 42px !important;
+    padding: 4px 44px 4px 10px !important;
+    margin: 0 0 6px 0 !important;
+    flex-wrap: nowrap !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    gap: 6px !important;
+}
+
+body.device-mobile #modal-content.is-fdi-modal .modal-header-badge > span:first-child {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    min-width: 0;
+    flex: 1 1 auto;
+    font-size: 12px !important;
+}
+
+body.device-mobile #modal-content.is-fdi-modal .fdi-mob-header-atlas {
+    display: inline-flex !important;
+    align-items: center !important;
+    height: 30px !important;
+    min-height: 30px !important;
+    padding: 0 8px !important;
+    font-size: 11.5px !important;
+    white-space: nowrap !important;
+}
+
+body.device-mobile #modal-content.is-fdi-modal .fdi-manifest-sheet {
+    flex: 1 1 auto !important;
+    min-height: 0 !important;
+    display: flex !important;
+    flex-direction: column !important;
+    overflow: hidden !important;
+    padding: 0 !important;
+    margin: 0 !important;
+}
+
+body.device-mobile #modal-content.is-fdi-modal .fdi-manifest-scroll {
+    flex: 1 1 auto !important;
+    min-height: 0 !important;
+    overflow-y: auto !important;
+    overflow-x: hidden !important;
+    -webkit-overflow-scrolling: touch;
+    padding: 8px 10px !important;
+    display: flex !important;
+    flex-direction: column !important;
+    gap: 6px !important;
+    box-sizing: border-box !important;
+}
+
+body.device-mobile #modal-content.is-fdi-modal .fdi-manifest-head {
+    margin: 0 !important;
+    padding: 0 !important;
+    gap: 4px !important;
+}
+
+body.device-mobile #modal-content.is-fdi-modal .fdi-manifest-head .btn-quest-atlas {
+    display: none !important;
+}
+
+body.device-mobile #modal-content.is-fdi-modal .fdi-manifest-head-info {
+    display: flex !important;
+    flex-direction: row !important;
+    flex-wrap: wrap !important;
+    align-items: center !important;
+    gap: 6px !important;
+}
+
+body.device-mobile #modal-content.is-fdi-modal .fdi-manifest-code {
+    font-size: 11px !important;
+    padding: 2px 7px !important;
+}
+
+body.device-mobile #modal-content.is-fdi-modal .fdi-manifest-title {
+    font-size: 13px !important;
+    line-height: 1.25 !important;
+}
+
+body.device-mobile #modal-content.is-fdi-modal .fdi-manifest-guide {
+    font-size: 11px !important;
+    line-height: 1.3 !important;
+    margin: 0 !important;
+}
+
+@media (max-height: 460px) {
+    body.device-mobile #modal-content.is-fdi-modal .atlas-rescue-hint {
+        display: none !important;
+    }
+}
+
+body.device-mobile #modal-content.is-fdi-modal .fdi-field-list {
+    display: flex !important;
+    flex-direction: column !important;
+    gap: 6px !important;
+    margin: 0 !important;
+}
+
+body.device-mobile #modal-content.is-fdi-modal .fdi-field-row {
+    padding: 7px 10px !important;
+    font-size: 12px !important;
+}
+
+body.device-mobile #modal-content.is-fdi-modal .fdi-field-label {
+    font-size: 11px !important;
+}
+
+body.device-mobile #modal-content.is-fdi-modal .fdi-field-value {
+    font-size: 12px !important;
+    line-height: 1.3 !important;
+}
+
+@media (orientation: landscape) {
+    body.device-mobile #modal-content.is-fdi-modal .fdi-field-list {
+        display: grid !important;
+        grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+        gap: 6px !important;
+    }
+}
+
+body.device-mobile #modal-content.is-fdi-modal .fdi-manifest-actions {
+    flex: 0 0 auto !important;
+    display: grid !important;
+    grid-template-columns: 1fr 1fr !important;
+    gap: 8px !important;
+    padding: 8px 10px !important;
+    margin: 0 !important;
+    border-top: 1px solid rgba(218, 179, 98, 0.3) !important;
+    background: rgba(11, 28, 44, 0.96) !important;
+    box-sizing: border-box !important;
+}
+
+body.device-mobile #modal-content.is-fdi-modal .fdi-manifest-actions button {
+    height: 38px !important;
+    min-height: 38px !important;
+    padding: 0 8px !important;
+    font-size: 12px !important;
+    font-weight: 800 !important;
+    white-space: nowrap !important;
+    overflow: hidden !important;
+    text-overflow: ellipsis !important;
+    border-radius: 9px !important;
+    margin: 0 !important;
+}
+
+/* ============================================================================
+   MOBILE WEB (body.device-mobile) — ADAPTIVE VIEWPORT, SAFE-AREA & 4-TIER SCALING
+   ============================================================================ */
+body.device-mobile {
+    --m-pad: clamp(6px, 1.5vmin, 12px);
+    --m-gap: clamp(4px, 1.2vmin, 8px);
+    --m-font-xs: clamp(10.5px, 2.4vmin, 12px);
+    --m-font-sm: clamp(11.5px, 2.7vmin, 13.5px);
+    --m-font-md: clamp(13px, 3.1vmin, 15px);
+    --m-topbar-h: clamp(36px, 9.5dvh, 46px);
+    --m-btn-h: clamp(30px, 8.2dvh, 40px);
+    --m-safe-top: env(safe-area-inset-top, 0px);
+    --m-safe-bottom: env(safe-area-inset-bottom, 0px);
+    --m-safe-left: env(safe-area-inset-left, 0px);
+    --m-safe-right: env(safe-area-inset-right, 0px);
+}
+
+/* Safe-area & anti-overflow shell for ALL Mobile HUD bars and modals */
+body.device-mobile #mobile-top-bar {
+    max-width: 100dvw !important;
+    padding-top: max(4px, var(--m-safe-top)) !important;
+    padding-left: max(8px, var(--m-safe-left)) !important;
+    padding-right: max(8px, var(--m-safe-right)) !important;
+    box-sizing: border-box !important;
+}
+
+body.device-mobile #mobile-bottom-dock {
+    right: max(10px, var(--m-safe-right)) !important;
+    bottom: max(10px, var(--m-safe-bottom)) !important;
+    left: auto !important;
+    max-width: min(350px, calc(100dvw - 20px - var(--m-safe-left) - var(--m-safe-right))) !important;
+    box-sizing: border-box !important;
+}
+
+body.device-mobile #btn-mob-context-action {
+    left: max(10px, var(--m-safe-left)) !important;
+    bottom: max(10px, var(--m-safe-bottom)) !important;
+    right: auto !important;
+    max-width: min(260px, 44dvw) !important;
+    box-sizing: border-box !important;
+}
+
+body.device-mobile #mobile-move-confirm-bar:not(.is-tut-top) {
+    right: max(10px, var(--m-safe-right)) !important;
+    bottom: calc(var(--mobile-dock-height, 84px) + max(10px, var(--m-safe-bottom)) + 8px) !important;
+    left: auto !important;
+    top: auto !important;
+    transform: none !important;
+    max-width: min(340px, calc(100dvw - 20px - var(--m-safe-left) - var(--m-safe-right))) !important;
+    box-sizing: border-box !important;
+}
+
+body.device-mobile #modal-content.modal-card {
+    max-width: calc(100dvw - 16px - var(--m-safe-left) - var(--m-safe-right)) !important;
+    max-height: calc(100dvh - 16px - var(--m-safe-top) - var(--m-safe-bottom)) !important;
+    box-sizing: border-box !important;
+    overflow-x: hidden !important;
+}
+
+body.device-mobile #modal-content.modal-card > .modal-scroll-body,
+body.device-mobile #modal-content.modal-card .modal-body-scroll {
+    flex: 1 1 auto !important;
+    min-height: 0 !important;
+    overflow-y: auto !important;
+    overflow-x: hidden !important;
+    -webkit-overflow-scrolling: touch;
+}
+
+/* NHÓM 1: Điện thoại nhỏ / màn hình ngang thấp (iPhone SE, Android nhỏ xoay ngang <= 390px) */
+@media (max-height: 390px) {
+    body.device-mobile {
+        --m-topbar-h: 36px;
+        --m-btn-h: 30px;
+        --m-pad: 6px;
+        --m-gap: 4px;
+    }
+
+    body.device-mobile #mobile-top-bar {
+        min-height: 36px !important;
+        padding-top: max(2px, var(--m-safe-top)) !important;
+        padding-bottom: 2px !important;
+    }
+
+    body.device-mobile #mobile-top-bar .mob-top-icon-btn,
+    body.device-mobile #mobile-top-bar .mob-top-atlas-btn {
+        height: 30px !important;
+        min-height: 30px !important;
+        min-width: 30px !important;
+        font-size: 12px !important;
+    }
+
+    body.device-mobile #mobile-bottom-dock {
+        padding: 4px 6px !important;
+        gap: 4px !important;
+    }
+
+    body.device-mobile #mobile-bottom-dock .mob-dock-ap-strip {
+        padding: 3px 6px !important;
+        font-size: 11px !important;
+    }
+
+    body.device-mobile #mobile-bottom-dock .mob-dock-btn {
+        height: 32px !important;
+        min-height: 32px !important;
+        min-width: 32px !important;
+        font-size: 12px !important;
+    }
+
+    body.device-mobile #btn-mob-context-action {
+        max-width: 42dvw !important;
+        font-size: 11px !important;
+        padding: 5px 9px !important;
+        min-height: 32px !important;
+    }
+
+    body.device-mobile #modal-content.modal-card {
+        max-height: 95dvh !important;
+        padding: 6px 8px !important;
+    }
+}
+
+/* NHÓM 2: Điện thoại tiêu chuẩn & cỡ lớn (iPhone 14/15/16 Pro Max, Samsung S/A) */
+@media (min-height: 391px) and (max-height: 450px) and (orientation: landscape),
+       (max-width: 480px) and (orientation: portrait) {
+    body.device-mobile {
+        --m-btn-h: 36px;
+    }
+
+    body.device-mobile #mobile-bottom-dock .mob-dock-btn {
+        height: var(--m-btn-h) !important;
+        min-height: var(--m-btn-h) !important;
+    }
+
+    body.device-mobile #btn-mob-context-action {
+        min-height: var(--m-btn-h) !important;
+        font-size: var(--m-font-sm) !important;
+    }
+}
+
+/* NHÓM 3: Điện thoại xoay dọc (Portrait) */
+@media (orientation: portrait) {
+    body.device-mobile #mobile-top-bar {
+        gap: 4px !important;
+    }
+
+    body.device-mobile #mobile-top-bar .mob-top-atlas-label {
+        display: none !important;
+    }
+
+    body.device-mobile #modal-content.modal-card {
+        width: min(94dvw, 520px) !important;
+        max-height: 88dvh !important;
+    }
+
+    body.device-mobile #modal-content.is-fdi-modal .fdi-field-list,
+    body.device-mobile #modal-content.is-monument-modal .monument-showcase-layout,
+    body.device-mobile #modal-content.is-quests-modal .quest-public-asymmetric {
+        grid-template-columns: minmax(0, 1fr) !important;
+    }
+}
+
+/* NHÓM 4: Máy tính bảng / màn hình vừa */
+@media (min-width: 768px) and (min-height: 550px) {
+    body.device-mobile #modal-content.modal-card {
+        max-width: 780px !important;
+    }
+
+    body.device-mobile #mobile-bottom-dock {
+        max-width: 360px !important;
+    }
+}
+
+/* ============================================================================
+   PC & MOBILE — TUTORIAL CHAPTER COMPLETION TRANSITION MODAL
+   ============================================================================ */
+#modal-overlay.is-tut-chapter-complete-overlay {
+    z-index: 21000 !important;
+}
+
+#modal-content.modal-card.is-tut-chapter-complete-modal {
+    width: min(560px, 90vw) !important;
+    max-width: min(560px, 90vw) !important;
+    padding: 16px 18px !important;
+    box-sizing: border-box !important;
+    overflow-x: hidden !important;
+}
+
+.tut-ch-complete-card {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+}
+
+.tut-ch-complete-head {
+    margin: 0 !important;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+}
+
+.tut-ch-complete-body {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 12px 14px;
+    border-radius: 12px;
+    background: rgba(16, 42, 67, 0.94);
+    border: 1.5px solid rgba(200, 155, 60, 0.55);
+}
+
+.tut-ch-complete-avatar {
+    width: 72px !important;
+    height: 72px !important;
+    min-width: 72px !important;
+    flex-shrink: 0;
+}
+
+.tut-ch-complete-text {
+    flex: 1 1 auto;
+    min-width: 0;
+    font-size: 13.5px;
+    line-height: 1.55;
+    color: #f5e8c7;
+}
+
+.tut-ch-complete-text strong {
+    color: #fde68a;
+}
+
+.tut-ch-complete-progress {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding: 10px 12px;
+    border-radius: 10px;
+    background: rgba(20, 51, 77, 0.12);
+    border: 1px solid rgba(156, 122, 60, 0.45);
+}
+
+.tut-ch-progress-meta {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    font-size: 12.5px;
+    font-weight: 700;
+    color: #102a43;
+}
+
+.tut-ch-progress-track {
+    width: 100%;
+    height: 9px;
+    border-radius: 999px;
+    background: rgba(16, 42, 67, 0.22);
+    overflow: hidden;
+    border: 1px solid rgba(156, 122, 60, 0.45);
+}
+
+.tut-ch-progress-fill {
+    height: 100%;
+    border-radius: 999px;
+    background: linear-gradient(90deg, #e5a93c 0%, #f5d061 100%);
+    transition: width 0.35s ease;
+}
+
+.tut-ch-complete-actions {
+    display: grid;
+    grid-template-columns: 1fr 1.25fr;
+    gap: 10px;
+}
+
+.tut-ch-btn-home,
+.tut-ch-btn-next {
+    min-height: 42px;
+    padding: 8px 14px;
+    border-radius: 10px;
+    font-size: 13.5px;
+    font-weight: 800;
+    cursor: pointer;
+    transition: transform 0.12s ease, filter 0.15s ease;
+    touch-action: manipulation;
+}
+
+.tut-ch-btn-home {
+    background: #14334d;
+    border: 1.5px solid rgba(196, 158, 84, 0.7);
+    color: #fdf6e3;
+}
+
+.tut-ch-btn-next {
+    background: linear-gradient(180deg, #f0c259 0%, #c88d24 100%);
+    border: 1.5px solid #fde68a;
+    color: #1e1408;
+    box-shadow: 0 4px 12px rgba(200, 141, 36, 0.35);
+}
+
+.tut-ch-btn-home:hover,
+.tut-ch-btn-next:hover {
+    filter: brightness(1.08);
+    transform: translateY(-1px);
+}
+
+body.device-mobile #modal-content.modal-card.is-tut-chapter-complete-modal {
+    width: min(480px, 92dvw) !important;
+    max-width: min(480px, 92dvw) !important;
+    max-height: 88dvh !important;
+    overflow-y: auto !important;
+    overflow-x: hidden !important;
+    -webkit-overflow-scrolling: touch;
+    padding: 12px 14px !important;
+}
+
+@media (max-height: 440px) {
+    body.device-mobile #modal-content.modal-card.is-tut-chapter-complete-modal {
+        padding: 8px 12px !important;
+    }
+
+    body.device-mobile .tut-ch-complete-card {
+        gap: 8px !important;
+    }
+
+    body.device-mobile .tut-ch-complete-body {
+        padding: 8px 10px !important;
+        gap: 10px !important;
+    }
+
+    body.device-mobile .tut-ch-complete-avatar {
+        width: 52px !important;
+        height: 52px !important;
+        min-width: 52px !important;
+    }
+
+    body.device-mobile .tut-ch-complete-text {
+        font-size: 12px !important;
+        line-height: 1.4 !important;
+    }
+
+    body.device-mobile .tut-ch-complete-progress {
+        padding: 6px 10px !important;
+        gap: 4px !important;
+    }
+
+    body.device-mobile .tut-ch-progress-meta {
+        font-size: 11.5px !important;
+    }
+
+    body.device-mobile .tut-ch-btn-home,
+    body.device-mobile .tut-ch-btn-next {
+        min-height: 36px !important;
+        padding: 6px 10px !important;
+        font-size: 12.5px !important;
+    }
+}
+
+/* ============================================================================
+   PC & MOBILE — KNOWLEDGE LEDGER FULL-HEIGHT FLEX CHAIN (ZERO MID-CUTOFF)
+   ============================================================================ */
+#modal-content.modal-card.is-profile-modal {
+    display: flex !important;
+    flex-direction: column !important;
+    overflow: hidden !important;
+}
+
+#modal-content.is-profile-modal .prof-unified-top {
+    flex: 0 0 auto !important;
+}
+
+#modal-content.is-profile-modal .prof-knowledge-wrap {
+    flex: 1 1 auto !important;
+    min-height: 0 !important;
+    overflow: hidden !important;
+    align-items: stretch !important;
+}
+
+#modal-content.is-profile-modal .prof-ledger-col {
+    display: flex !important;
+    flex-direction: column !important;
+    flex: 1 1 auto !important;
+    height: 100% !important;
+    min-height: 0 !important;
+    max-height: none !important;
+    overflow: hidden !important;
+}
+
+#modal-content.is-profile-modal .prof-ledger-col > .prof-section-head,
+#modal-content.is-profile-modal .prof-ledger-col > .prof-region-filter-bar {
+    flex: 0 0 auto !important;
+}
+
+#modal-content.is-profile-modal .prof-missed-list {
+    flex: 1 1 auto !important;
+    min-height: 0 !important;
+    max-height: none !important;
+    height: auto !important;
+    overflow-y: auto !important;
+    overflow-x: hidden !important;
+    -webkit-overflow-scrolling: touch;
+    padding-bottom: 10px !important;
+}
+
+@media (orientation: portrait) {
+    body.device-mobile #modal-content.is-profile-modal .prof-knowledge-wrap {
+        display: flex !important;
+        flex-direction: column !important;
+        flex: 1 1 auto !important;
+        min-height: 0 !important;
+        overflow: hidden !important;
+    }
+
+    body.device-mobile #modal-content.is-profile-modal .prof-ach-col {
+        flex: 0 0 auto !important;
+        height: auto !important;
+        max-height: 42% !important;
+    }
+
+    body.device-mobile #modal-content.is-profile-modal .prof-ledger-col {
+        flex: 1 1 auto !important;
+        height: auto !important;
+        min-height: 0 !important;
+    }
+}
+
+/* ============================================================================
+   PC & MOBILE — ATLAS & RULEBOOK 3-TIER FLEX (NO OVERLAPPING STICKY FOOTER)
+   ============================================================================ */
+#modal-content.modal-card.is-atlas-modal,
+#modal-content.modal-card.is-rulebook-modal {
+    display: flex !important;
+    flex-direction: column !important;
+    overflow: hidden !important;
+    box-sizing: border-box !important;
+}
+
+body.device-desktop #modal-content.modal-card.is-atlas-modal,
+body.device-desktop #modal-content.modal-card.is-rulebook-modal {
+    max-height: 88vh !important;
+}
+
+#modal-content.is-atlas-modal .modal-sticky-top,
+#modal-content.is-rulebook-modal .modal-sticky-top {
+    flex: 0 0 auto !important;
+    position: static !important;
+    top: auto !important;
+}
+
+#modal-content.is-rulebook-modal #rulebook-dynamic-body {
+    flex: 1 1 auto !important;
+    min-height: 0 !important;
+    overflow-y: auto !important;
+    overflow-x: hidden !important;
+    -webkit-overflow-scrolling: touch;
+    padding-bottom: 16px !important;
+}
+
+body.device-desktop #modal-content.is-atlas-modal .atlas-v5-layout {
+    flex: 1 1 auto !important;
+    min-height: 0 !important;
+    height: 100% !important;
+    overflow: hidden !important;
+    align-items: stretch !important;
+}
+
+body.device-desktop #modal-content.is-atlas-modal .atlas-v5-sidebar {
+    position: static !important;
+    top: auto !important;
+    min-height: 0 !important;
+    max-height: 100% !important;
+    overflow-y: auto !important;
+    overflow-x: hidden !important;
+    padding-bottom: 8px !important;
+}
+
+#modal-content.is-atlas-modal .atlas-v5-main {
+    flex: 1 1 auto !important;
+    min-height: 0 !important;
+    height: 100% !important;
+    overflow-y: auto !important;
+    overflow-x: hidden !important;
+    -webkit-overflow-scrolling: touch;
+    padding-bottom: 16px !important;
+    box-sizing: border-box !important;
+}
+
+body.device-desktop #modal-content.is-atlas-modal .rule-footer-nav,
+body.device-desktop #modal-content.is-rulebook-modal .rule-footer-nav {
+    flex: 0 0 auto !important;
+    position: static !important;
+    bottom: auto !important;
+    z-index: auto !important;
+    margin: 0 !important;
+    padding: 8px 14px !important;
+    display: flex !important;
+    justify-content: flex-end !important;
+    align-items: center !important;
+    background: linear-gradient(180deg, #f1e5c8 0%, #e5d4ab 100%) !important;
+    border-top: 1px solid rgba(160, 128, 72, 0.35) !important;
+}
+
+body.device-mobile #modal-content.is-atlas-modal .rule-footer-nav,
+body.device-mobile #modal-content.is-rulebook-modal .rule-footer-nav {
+    display: none !important;
+}
+
+/* ============================================================================
+   PC & MOBILE — ATLAS 6-REGION COMPARISON (6-CARD GRID + ZERO HORIZONTAL SCROLL)
+   ============================================================================ */
+#modal-content.is-atlas-modal .atlas-v5-main,
+#modal-content.is-atlas-modal .atlas-v4-table-wrap.is-no-x-scroll {
+    overflow-x: hidden !important;
+    scrollbar-width: thin;
+    scrollbar-color: rgba(200, 155, 60, 0.55) rgba(10, 26, 44, 0.25);
+}
+
+#modal-content.is-atlas-modal .atlas-v5-main::-webkit-scrollbar,
+#modal-content.is-atlas-modal .atlas-v4-table-wrap.is-no-x-scroll::-webkit-scrollbar {
+    width: 6px;
+}
+
+#modal-content.is-atlas-modal .atlas-v5-main::-webkit-scrollbar-track,
+#modal-content.is-atlas-modal .atlas-v4-table-wrap.is-no-x-scroll::-webkit-scrollbar-track {
+    background: rgba(10, 26, 44, 0.16);
+    border-radius: 999px;
+}
+
+#modal-content.is-atlas-modal .atlas-v5-main::-webkit-scrollbar-thumb,
+#modal-content.is-atlas-modal .atlas-v4-table-wrap.is-no-x-scroll::-webkit-scrollbar-thumb {
+    background: rgba(200, 155, 60, 0.55);
+    border-radius: 999px;
+}
+
+#modal-content.is-atlas-modal .atlas-v4-topic-bar {
+    display: flex !important;
+    align-items: center !important;
+    gap: 6px !important;
+    margin: 0 0 8px 0 !important;
+}
+
+body.device-desktop #modal-content.is-atlas-modal .atlas-v4-topic-bar {
+    flex-wrap: nowrap !important;
+    overflow-x: auto !important;
+    scrollbar-width: none;
+}
+
+body.device-mobile #modal-content.is-atlas-modal .atlas-v4-topic-bar {
+    flex-wrap: nowrap !important;
+    overflow-x: auto !important;
+    white-space: nowrap !important;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+    padding-bottom: 2px;
+}
+
+#modal-content.is-atlas-modal .atlas-v4-topic-bar::-webkit-scrollbar {
+    display: none;
+}
+
+#modal-content.is-atlas-modal .atlas-v4-topic-btn {
+    flex: 0 0 auto !important;
+    padding: 6px 10px !important;
+    font-size: 12px !important;
+    font-weight: 700 !important;
+    border-radius: 8px !important;
+    background: #14334d !important;
+    color: #fdf6e3 !important;
+    border: 1px solid rgba(218, 179, 98, 0.45) !important;
+    white-space: nowrap !important;
+    cursor: pointer !important;
+    transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease !important;
+}
+
+#modal-content.is-atlas-modal .atlas-v4-topic-btn.active {
+    background: #f0b429 !important;
+    color: #102a43 !important;
+    border-color: #fde68a !important;
+    font-weight: 800 !important;
+}
+
+#modal-content.is-atlas-modal .atlas-cmp-hint {
+    font-size: 12px;
+    font-weight: 600;
+    color: #5a4321;
+    margin: 0 0 8px 2px;
+    line-height: 1.35;
+}
+
+#modal-content.is-atlas-modal .atlas-v4-table-wrap.is-no-x-scroll {
+    width: 100% !important;
+    max-width: 100% !important;
+    overflow-x: hidden !important;
+    background: transparent !important;
+    border: none !important;
+    box-shadow: none !important;
+    padding: 0 !important;
+    margin: 0 !important;
+}
+
+/* 6-Card Grid for "📋 Tất cả" */
+#modal-content.is-atlas-modal .atlas-cmp-cards-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+    width: 100%;
+    box-sizing: border-box;
+}
+
+@media (orientation: portrait) {
+    body.device-mobile #modal-content.is-atlas-modal .atlas-cmp-cards-grid {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}
+
+#modal-content.is-atlas-modal .atlas-cmp-card {
+    background: #102a43;
+    border: 1px solid rgba(218, 179, 98, 0.28);
+    border-left-width: 4px;
+    border-left-style: solid;
+    border-radius: 12px;
+    padding: 10px 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    min-width: 0;
+    box-sizing: border-box;
+    cursor: pointer;
+    transition: border-color 0.16s ease, background 0.16s ease, transform 0.14s ease, box-shadow 0.16s ease;
+}
+
+#modal-content.is-atlas-modal .atlas-cmp-card:hover {
+    background: #153654;
+    border-color: rgba(240, 180, 41, 0.72);
+    box-shadow: 0 6px 18px rgba(10, 26, 44, 0.35);
+    transform: translateY(-1px);
+}
+
+#modal-content.is-atlas-modal .atlas-cmp-card-head {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 8px;
+    padding-bottom: 6px;
+    border-bottom: 1px solid rgba(218, 179, 98, 0.22);
+}
+
+#modal-content.is-atlas-modal .atlas-cmp-card-title-wrap {
+    min-width: 0;
+    flex: 1 1 auto;
+}
+
+#modal-content.is-atlas-modal .atlas-cmp-card-name {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 13.5px;
+    font-weight: 800;
+    color: #fdf6e3;
+    line-height: 1.25;
+}
+
+#modal-content.is-atlas-modal .atlas-cmp-card-port {
+    font-size: 11.5px;
+    font-weight: 600;
+    color: #cbd5e1;
+    margin-top: 2px;
+    line-height: 1.25;
+}
+
+#modal-content.is-atlas-modal .atlas-cmp-card-cta {
+    flex-shrink: 0;
+    font-size: 11.5px;
+    font-weight: 800;
+    color: #ffd166;
+    white-space: nowrap;
+    padding: 2px 7px;
+    border-radius: 999px;
+    background: rgba(240, 180, 41, 0.14);
+    border: 1px solid rgba(240, 180, 41, 0.38);
+}
+
+#modal-content.is-atlas-modal .atlas-cmp-card-rows {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+}
+
+#modal-content.is-atlas-modal .atlas-cmp-row {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 5px;
+    font-size: 12.5px;
+    line-height: 1.4;
+    align-items: baseline;
+}
+
+#modal-content.is-atlas-modal .atlas-cmp-k {
+    font-weight: 800;
+    color: #fde68a;
+    white-space: nowrap;
+}
+
+#modal-content.is-atlas-modal .atlas-cmp-v {
+    color: #f1f5f9;
+    min-width: 0;
+    overflow-wrap: break-word;
+}
+
+/* 2-Column Clean Table for Individual Topic Tabs (Zero Horizontal Scroll) */
+#modal-content.is-atlas-modal .atlas-v4-table.is-two-col {
+    width: 100% !important;
+    min-width: 0 !important;
+    table-layout: fixed !important;
+    border-collapse: collapse !important;
+    background: #102a43 !important;
+    border-radius: 12px !important;
+    overflow: hidden !important;
+}
+
+#modal-content.is-atlas-modal .atlas-v4-table.is-two-col th.atlas-col-reg {
+    width: 30% !important;
+}
+
+#modal-content.is-atlas-modal .atlas-v4-table.is-two-col th,
+#modal-content.is-atlas-modal .atlas-v4-table.is-two-col td {
+    white-space: normal !important;
+    overflow-wrap: break-word !important;
+    word-break: break-word !important;
+}
+
+/* ============================================================================
+   PC & MOBILE — PROFILE "🎨 CÁ NHÂN HÓA" AUTO-HEIGHT & 4x2 BANNER GRID
+   ============================================================================ */
+body.device-desktop #modal-content.modal-card.is-profile-modal.is-profile-customize {
+    height: auto !important;
+    min-height: 0 !important;
+    max-height: 88vh !important;
+    overflow-y: auto !important;
+    overflow-x: hidden !important;
+    padding: 14px !important;
+}
+
+body.device-mobile #modal-content.modal-card.is-profile-modal.is-profile-customize {
+    height: auto !important;
+    min-height: 0 !important;
+    max-height: 90dvh !important;
+    overflow-y: auto !important;
+    overflow-x: hidden !important;
+    -webkit-overflow-scrolling: touch;
+}
+
+#modal-content.is-profile-modal .prof-customize-wrap {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    padding: 2px 0 2px;
+    box-sizing: border-box;
+}
+
+#modal-content.is-profile-modal .prof-preview-wrap {
+    margin: 0 !important;
+    gap: 10px !important;
+}
+
+#modal-content.is-profile-modal .prof-name-edit-row {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex: 1 1 210px;
+    min-width: 0;
+}
+
+#modal-content.is-profile-modal .prof-banner-section {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+#modal-content.is-profile-modal .prof-banner-head-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+
+#modal-content.is-profile-modal .prof-banner-heading {
+    font-size: 13px;
+    font-weight: 800;
+    color: var(--ink-primary, #102a43);
+}
+
+#modal-content.is-profile-modal .prof-reset-banner-btn {
+    padding: 5px 10px !important;
+    font-size: 12px !important;
+    font-weight: 700 !important;
+    border-radius: 8px !important;
+    min-height: 30px !important;
+    white-space: nowrap !important;
+}
+
+#modal-content.is-profile-modal .prof-presets-grid {
+    display: grid !important;
+    grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+    gap: 10px !important;
+    margin: 0 !important;
+    width: 100% !important;
+    box-sizing: border-box !important;
+}
+
+@media (orientation: portrait) {
+    body.device-mobile #modal-content.is-profile-modal .prof-presets-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+        gap: 8px !important;
+    }
+}
+
+#modal-content.is-profile-modal .prof-preset-tile {
+    height: 96px !important;
+    min-height: 96px !important;
+    border-radius: 10px !important;
+    background-size: cover !important;
+    background-position: center !important;
+    position: relative !important;
+    overflow: hidden !important;
+    display: flex !important;
+    align-items: flex-end !important;
+    justify-content: flex-start !important;
+    padding: 0 !important;
+    border: 1.5px solid rgba(156, 122, 60, 0.55) !important;
+    box-sizing: border-box !important;
+}
+
+body.device-mobile #modal-content.is-profile-modal .prof-preset-tile {
+    height: 72px !important;
+    min-height: 72px !important;
+}
+
+#modal-content.is-profile-modal .prof-preset-tile.is-selected {
+    border: 2px solid #f0c259 !important;
+    box-shadow: 0 0 0 2px rgba(240, 194, 89, 0.32), 0 4px 12px rgba(10, 26, 44, 0.35) !important;
+}
+
+#modal-content.is-profile-modal .prof-preset-tile:not(.prof-upload-tile) .prof-preset-label {
+    width: 100%;
+    padding: 14px 8px 6px 8px !important;
+    background: linear-gradient(180deg, rgba(10, 26, 44, 0) 0%, rgba(10, 26, 44, 0.88) 100%) !important;
+    color: #fdf6e3 !important;
+    font-size: 11.5px !important;
+    font-weight: 800 !important;
+    text-align: left !important;
+    line-height: 1.25 !important;
+    white-space: nowrap !important;
+    overflow: hidden !important;
+    text-overflow: ellipsis !important;
+    box-sizing: border-box !important;
+}
+
+#modal-content.is-profile-modal .prof-preset-tile.prof-upload-tile {
+    background: rgba(20, 51, 77, 0.92) !important;
+    border: 1.5px dashed #c89b3c !important;
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: center !important;
+    justify-content: center !important;
+    gap: 3px !important;
+    padding: 8px !important;
+    color: #fdf6e3 !important;
+    cursor: pointer !important;
+    transition: background 0.15s ease, border-color 0.15s ease !important;
+}
+
+#modal-content.is-profile-modal .prof-preset-tile.prof-upload-tile:hover {
+    background: #1b4263 !important;
+    border-color: #fde68a !important;
+}
+
+#modal-content.is-profile-modal .prof-upload-tile-icon {
+    font-size: 18px;
+    line-height: 1;
+}
+
+#modal-content.is-profile-modal .prof-upload-tile-title {
+    font-size: 12px;
+    font-weight: 800;
+    color: #fde68a;
+    line-height: 1.2;
+}
+
+#modal-content.is-profile-modal .prof-upload-tile-sub {
+    font-size: 10.5px;
+    font-weight: 600;
+    color: #cbd5e1;
+    line-height: 1.2;
 }
 
 /* ============================================================================
@@ -36223,9 +37492,101 @@ class GoldenJourneyGame {
         } catch (e) {}
     }
 
+    getTutorialChaptersCatalog() {
+        return [
+            { id: 1, title: "Chương 1/6: Làm Chủ Bản Đồ & Lái Tàu", shortTitle: "Làm Chủ Bản Đồ & Lái Tàu" },
+            { id: 2, title: "Chương 2/6: Giải Mã Bảng Điều Khiển (HUD)", shortTitle: "Giải Mã Bảng Điều Khiển (HUD)" },
+            { id: 3, title: "Chương 3/6: Khai Thác Mỏ & Cắm Cờ", shortTitle: "Khai Thác Mỏ & Cắm Cờ" },
+            { id: 4, title: "Chương 4/6: Đơn Hàng Mật & Thương Cảng", shortTitle: "Đơn Hàng Mật & Thương Cảng" },
+            { id: 5, title: "Chương 5/6: Kiểm Định Vận Đơn Tàu FDI", shortTitle: "Kiểm Định Vận Đơn Tàu FDI" },
+            { id: 6, title: "Chương 6/6: Chinh Phục Di Tích & Thực Chiến", shortTitle: "Chinh Phục Di Tích & Thực Chiến" }
+        ];
+    }
+
+    getTutorialPlayerStorageKey(nameOverride = null) {
+        let rawName = nameOverride;
+        if (!rawName && this.roomState && this.roomState.localPlayerName) {
+            rawName = this.roomState.localPlayerName;
+        }
+        if (!rawName && this.playerProfile && this.playerProfile.name) {
+            rawName = this.playerProfile.name;
+        }
+        if (!rawName && typeof document !== "undefined") {
+            const inp = document.getElementById("player-name-input") || document.getElementById("menu-player-name");
+            if (inp && inp.value) rawName = inp.value;
+        }
+        const cleaned = String(rawName || "default").trim().toLowerCase();
+        const ascii = (typeof cleaned.normalize === "function")
+            ? cleaned.normalize("NFD").replace(/[\u0300-\u036f]/g, "")
+            : cleaned;
+        const slug = ascii.replace(/[^a-z0-9]+/g, "_").replace(/^_+|_+$/g, "") || "default";
+        return `tgj_tutorial_progress_v1_${slug}`;
+    }
+
+    loadTutorialProgressForPlayer(nameOverride = null) {
+        const totalChapters = this.getTutorialChaptersCatalog().length;
+        const fallback = { completedChapters: [], nextChapter: 1, graduated: false };
+        try {
+            if (typeof localStorage === "undefined" || !localStorage) return fallback;
+            const key = this.getTutorialPlayerStorageKey(nameOverride);
+            const raw = localStorage.getItem(key);
+            if (!raw) return fallback;
+            const parsed = JSON.parse(raw);
+            const list = Array.isArray(parsed && parsed.completedChapters)
+                ? Array.from(new Set(parsed.completedChapters.map(Number).filter(n => Number.isInteger(n) && n >= 1 && n <= totalChapters))).sort((a, b) => a - b)
+                : [];
+            const graduated = Boolean((parsed && parsed.graduated) || list.length >= totalChapters);
+            let nextChapter = totalChapters;
+            for (let ch = 1; ch <= totalChapters; ch++) {
+                if (!list.includes(ch)) {
+                    nextChapter = ch;
+                    break;
+                }
+            }
+            return { completedChapters: list, nextChapter, graduated };
+        } catch (e) {
+            return fallback;
+        }
+    }
+
+    saveTutorialProgressForPlayer({ completedChapter = null, graduated = false, nameOverride = null } = {}) {
+        const totalChapters = this.getTutorialChaptersCatalog().length;
+        const cur = this.loadTutorialProgressForPlayer(nameOverride);
+        const set = new Set(cur.completedChapters);
+        if (Number.isInteger(Number(completedChapter))) {
+            const chNum = Number(completedChapter);
+            if (chNum >= 1 && chNum <= totalChapters) set.add(chNum);
+        }
+        const completedChapters = Array.from(set).sort((a, b) => a - b);
+        const isGrad = Boolean(cur.graduated || graduated || completedChapters.length >= totalChapters);
+        let nextChapter = totalChapters;
+        for (let ch = 1; ch <= totalChapters; ch++) {
+            if (!completedChapters.includes(ch)) {
+                nextChapter = ch;
+                break;
+            }
+        }
+        const payload = {
+            completedChapters,
+            nextChapter,
+            graduated: isGrad,
+            updatedAt: Date.now()
+        };
+        try {
+            if (typeof localStorage !== "undefined" && localStorage) {
+                const key = this.getTutorialPlayerStorageKey(nameOverride);
+                localStorage.setItem(key, JSON.stringify(payload));
+                localStorage.setItem("tgj_tutorial_seen", "1");
+                if (isGrad) localStorage.setItem("tgj_tutorial_completed", "1");
+            }
+        } catch (e) {}
+        return payload;
+    }
+
     isTutorialCompletedFlag() {
         try {
-            return Boolean(typeof localStorage !== "undefined" && localStorage && localStorage.getItem("tgj_tutorial_completed") === "1");
+            const prog = this.loadTutorialProgressForPlayer();
+            return Boolean(prog && prog.graduated);
         } catch (e) {
             return false;
         }
@@ -36292,6 +37653,7 @@ class GoldenJourneyGame {
         let bodyHtml = "";
         if (tab === "customize") {
             const presets = window.PROFILE_BANNER_PRESETS || [];
+            const isCustomBanner = Boolean(prof.banner && prof.banner.type === "custom");
             const presetsHtml = presets.map(pr => {
                 const selected = (prof.banner && prof.banner.type === "preset" && prof.banner.value === pr.id);
                 const tileStyle = pr.type === "gradient"
@@ -36305,45 +37667,52 @@ class GoldenJourneyGame {
                 `;
             }).join("");
 
+            const uploadTileHtml = `
+                <button type="button" class="prof-preset-tile prof-upload-tile ${isCustomBanner ? 'is-selected' : ''}"
+                    onclick="document.getElementById('prof-banner-file-input').click()"
+                    title="Tự động cắt ngang 320×96 & nén JPEG nhẹ (<25 KB)">
+                    <span class="prof-upload-tile-icon">📤</span>
+                    <span class="prof-upload-tile-title">${isCustomBanner ? '✅ ' : ''}Tải Ảnh Từ Máy</span>
+                    <span class="prof-upload-tile-sub">320×96 • &lt;25KB</span>
+                </button>
+            `;
+
             bodyHtml = `
-                <div class="prof-preview-wrap">
-                    <div class="prof-preview-banner" style="${previewStyle}">
-                        <div class="mm-avatar-crest" style="width:40px; height:40px; font-size:19px">⚓</div>
-                        <div style="min-width:0; flex:1">
-                            <div class="prof-preview-name">${prof.name || 'Thuyền Trưởng'}</div>
-                            <div class="prof-preview-sub">👑 Xem trước thẻ tên trong Phòng Chờ PvP</div>
+                <div class="prof-customize-wrap">
+                    <div class="prof-preview-wrap">
+                        <div class="prof-preview-banner" style="${previewStyle}">
+                            <div class="mm-avatar-crest" style="width:40px; height:40px; font-size:19px">⚓</div>
+                            <div style="min-width:0; flex:1">
+                                <div class="prof-preview-name">${prof.name || 'Thuyền Trưởng'}</div>
+                                <div class="prof-preview-sub">👑 Xem trước thẻ tên trong Phòng Chờ PvP</div>
+                            </div>
+                        </div>
+                        <div class="prof-name-edit-row">
+                            <input type="text" id="prof-modal-name-input" class="mm-name-input" maxlength="24"
+                                value="${(prof.name || 'Thuyền Trưởng').replace(/"/g, '&quot;')}"
+                                placeholder="Tên Thuyền Trưởng..." style="flex:1; padding:7px 10px" />
+                            <button type="button" class="btn-primary-gold" style="padding:7px 12px; font-size:12px"
+                                onclick="window.GAME.saveProfileModalName()">💾 Lưu tên</button>
                         </div>
                     </div>
-                    <div style="display:flex; align-items:center; gap:6px; flex:1; min-width:210px">
-                        <input type="text" id="prof-modal-name-input" class="mm-name-input" maxlength="24"
-                            value="${(prof.name || 'Thuyền Trưởng').replace(/"/g, '&quot;')}"
-                            placeholder="Tên Thuyền Trưởng..." style="flex:1; padding:7px 10px" />
-                        <button type="button" class="btn-primary-gold" style="padding:7px 12px; font-size:12px"
-                            onclick="window.GAME.saveProfileModalName()">💾 Lưu tên</button>
-                    </div>
-                </div>
 
-                <div style="font-size:12.5px; font-weight:800; color:var(--ink-primary); margin-bottom:4px">
-                    🖼️ Chọn Hình Nền (Banner) Đại Diện 6 Vùng
-                </div>
-                <div class="prof-presets-grid">
-                    ${presetsHtml}
-                </div>
-
-                <div class="prof-upload-row">
-                    <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap">
+                    <div class="prof-banner-section">
+                        <div class="prof-banner-head-row">
+                            <div class="prof-banner-heading">
+                                🖼️ Chọn Hình Nền (Banner) Đại Diện 6 Vùng
+                            </div>
+                            <button type="button" class="btn-secondary prof-reset-banner-btn"
+                                onclick="window.GAME.selectProfileBannerPreset('preset_halong')">
+                                ↺ Về Nền Mặc Định
+                            </button>
+                        </div>
                         <input type="file" id="prof-banner-file-input" accept="image/png,image/jpeg,image/webp" style="display:none"
                             onchange="window.GAME.handleProfileBannerFileSelect(this)" />
-                        <button type="button" class="btn-primary-gold" style="padding:7px 13px; font-size:12px"
-                            onclick="document.getElementById('prof-banner-file-input').click()">
-                            📤 Tải Ảnh Nền Từ Máy
-                        </button>
-                        <button type="button" class="btn-secondary" style="padding:7px 12px; font-size:12px"
-                            onclick="window.GAME.selectProfileBannerPreset('preset_halong')">
-                            ↺ Về Nền Mặc Định
-                        </button>
+                        <div class="prof-presets-grid">
+                            ${presetsHtml}
+                            ${uploadTileHtml}
+                        </div>
                     </div>
-                    <span style="font-size:11px; color:var(--ink-secondary)">Tự động cắt ngang 320×96 &amp; nén JPEG nhẹ (&lt;25 KB)</span>
                 </div>
             `;
         } else {
@@ -37179,6 +38548,9 @@ class GoldenJourneyGame {
         this.stormReadingTimerInterval = null;
         clearInterval(this.victoryCountdownInterval);
         this.victoryCountdownInterval = null;
+        this.returnToVictoryModal = false;
+        this._victoryModalHtml = null;
+        this._victoryCountdownSec = 0;
         clearInterval(this.roomPollTimer);
         this.roomPollTimer = null;
         clearInterval(this.openRoomsPollTimer);
@@ -37213,7 +38585,7 @@ class GoldenJourneyGame {
             this.clearPendingQuiz();
         }
         if (typeof this.closeModal === "function") {
-            this.closeModal();
+            this.closeModal(false, { forceCloseAll: true });
         }
         if (typeof this.releaseMobileTutorialDrawer === "function") {
             this.releaseMobileTutorialDrawer();
@@ -38931,21 +40303,33 @@ class GoldenJourneyGame {
         this.updateUI();
         this.updateClockAndTickerUI();
 
+        const savedProg = this.loadTutorialProgressForPlayer();
+        const shouldResume = Boolean(
+            !savedProg.graduated &&
+            savedProg.completedChapters.length > 0 &&
+            savedProg.nextChapter >= 2 &&
+            savedProg.nextChapter <= 6
+        );
+        const initialChapter = shouldResume ? savedProg.nextChapter : 1;
+
         if (typeof window !== "undefined" && window.TutorialUI) {
             window.TutorialUI.setExitHandler(() => this.confirmExitTutorialMode());
-            window.TutorialUI.setChaptersConfig([
-                { id: 1, title: "Chương 1/6: Làm Chủ Bản Đồ & Lái Tàu" },
-                { id: 2, title: "Chương 2/6: Giải Mã Bảng Điều Khiển (HUD)" },
-                { id: 3, title: "Chương 3/6: Khai Thác Mỏ & Cắm Cờ" },
-                { id: 4, title: "Chương 4/6: Đơn Hàng Mật & Thương Cảng" },
-                { id: 5, title: "Chương 5/6: Kiểm Định Vận Đơn Tàu FDI" },
-                { id: 6, title: "Chương 6/6: Chinh Phục Di Tích & Thực Chiến" }
-            ], (chapterId) => {
-                this.startTutorialChapter(chapterId);
-            });
-            window.TutorialUI.setCurrentChapter(1, []);
+            window.TutorialUI.setChaptersConfig(
+                this.getTutorialChaptersCatalog().map(c => ({ id: c.id, title: c.title })),
+                (chapterId) => {
+                    this.startTutorialChapter(chapterId);
+                }
+            );
+            window.TutorialUI.setCurrentChapter(initialChapter, savedProg.completedChapters);
         }
-        this.runTutorialStep(0);
+        if (shouldResume) {
+            this.startTutorialChapter(initialChapter);
+            if (typeof this.showToast === "function") {
+                this.showToast(`🧭 Tiếp tục hành trình từ Chương ${initialChapter}...`);
+            }
+        } else {
+            this.runTutorialStep(0);
+        }
     }
 
     // ------------------------------------------------------------------------
@@ -38959,9 +40343,8 @@ class GoldenJourneyGame {
         this.state.tutorialStep = step;
         const chByStep = { 0: 1, 1: 1, 2: 2, 3: 3, 4: 4, 5: 5, 6: 6 };
         const curCh = chByStep[step] || 1;
-        const doneChs = [];
-        for (let k = 1; k < curCh; k++) doneChs.push(k);
-        ui.setCurrentChapter(curCh, doneChs);
+        const prog = this.loadTutorialProgressForPlayer();
+        ui.setCurrentChapter(curCh, prog.completedChapters);
 
         // Reset 100% trạng thái sạch sẽ, độc lập cho Chương sắp chạy (trừ khi chuyển nội bộ từ 1B -> 1C)
         if (step !== 1) {
@@ -39271,15 +40654,108 @@ class GoldenJourneyGame {
         }
     }
 
-    completeTutorialAndShowGraduation() {
-        try {
-            if (typeof localStorage !== "undefined" && localStorage) {
-                localStorage.setItem("tgj_tutorial_completed", "1");
-                localStorage.setItem("tgj_tutorial_seen", "1");
-            }
-        } catch (e) {}
+    completeTutorialChapter(chapterNum) {
+        if (!this.state || !this.state.isTutorial) return;
+        const catalog = this.getTutorialChaptersCatalog();
+        const total = catalog.length;
+        const ch = Math.max(1, Math.min(total, Number(chapterNum) || 1));
 
+        // Nếu là chương cuối -> lưu tốt nghiệp & mở thẳng bảng Tốt Nghiệp Hoa Tiêu
+        if (ch >= total) {
+            this.completeTutorialAndShowGraduation();
+            return;
+        }
+
+        // 1. Lưu tiến trình chương vừa xong ngay lập tức
+        const prog = this.saveTutorialProgressForPlayer({ completedChapter: ch });
+
+        // 2. Dừng sạch giọng đọc .mp3 cũ, hẹn giờ, spotlight & tạm ẩn hộp thoại hiện tại
+        this.clearTutorialPraiseTimer();
+        this.cleanupTutorialInputListeners();
+        if (typeof window !== "undefined" && window.BeCatVoice && typeof window.BeCatVoice.stop === "function") {
+            window.BeCatVoice.stop();
+        }
         if (typeof window !== "undefined" && window.TutorialUI) {
+            window.TutorialUI.setCurrentChapter(ch, prog.completedChapters);
+            window.TutorialUI.hideAll();
+        }
+        if (this.world && typeof this.world.clearTutorialBeacon === "function") {
+            this.world.clearTutorialBeacon();
+        }
+        if (window.SFX && typeof window.SFX.playCoin === "function") {
+            window.SFX.playCoin();
+        }
+
+        const curMeta = catalog.find(c => c.id === ch) || { shortTitle: `Chương ${ch}` };
+        const nextCh = ch + 1;
+        const nextMeta = catalog.find(c => c.id === nextCh) || { shortTitle: `Chương ${nextCh}` };
+        const doneCount = prog.completedChapters.length;
+        const pct = Math.min(100, Math.round((doneCount / total) * 100));
+        const playerName = this.escapeHtmlText(
+            (this.roomState && this.roomState.localPlayerName) ||
+            (this.playerProfile && this.playerProfile.name) ||
+            "Thuyền Trưởng"
+        );
+
+        const html = `
+            <div class="tut-ch-complete-card">
+                <div class="modal-header-badge tut-ch-complete-head" style="background:#142B3B; border-color:#F2C96B; color:#fde68a">
+                    <span>🎉 HOÀN THÀNH CHƯƠNG ${ch} / ${total}</span>
+                    <span class="badge-tag">✅ Đã lưu</span>
+                </div>
+                <div class="tut-ch-complete-body">
+                    <div class="tut-cat-portrait tut-ch-complete-avatar">
+                        <img src="assets/mascots/be_nghe_vui_ve.png" class="tut-mascot-img" alt="Hoa Tiêu Bé Nghé" />
+                    </div>
+                    <div class="tut-ch-complete-text">
+                        Đã xong <strong>Chương ${ch}: ${this.escapeHtmlText(curMeta.shortTitle)}</strong>! Tiến trình của Thuyền trưởng <strong>${playerName}</strong> đã được lưu lại. Thuyền trưởng có muốn khám phá tiếp <strong>Chương ${nextCh}: ${this.escapeHtmlText(nextMeta.shortTitle)}</strong> không?
+                    </div>
+                </div>
+                <div class="tut-ch-complete-progress">
+                    <div class="tut-ch-progress-meta">
+                        <span>🧭 Tiến độ huấn luyện</span>
+                        <strong>Tiến độ: ${doneCount} / ${total} chương</strong>
+                    </div>
+                    <div class="tut-ch-progress-track">
+                        <div class="tut-ch-progress-fill" style="width:${pct}%"></div>
+                    </div>
+                </div>
+                <div class="tut-ch-complete-actions">
+                    <button type="button" class="tut-ch-btn-home" onclick="window.GAME && window.GAME.saveAndExitTutorialToMenu()">
+                        🏠 Lưu &amp; Về Sảnh
+                    </button>
+                    <button type="button" class="tut-ch-btn-next" onclick="window.GAME && window.GAME.continueToNextTutorialChapter(${nextCh})">
+                        ▶ Khám phá Chương ${nextCh}
+                    </button>
+                </div>
+            </div>
+        `;
+        this.showModal(html, { hideTopClose: true });
+    }
+
+    continueToNextTutorialChapter(nextChapterNum) {
+        if (window.SFX && typeof window.SFX.playClick === "function") window.SFX.playClick();
+        const overlay = (typeof document !== "undefined") ? document.getElementById("modal-overlay") : null;
+        if (overlay && overlay.classList) overlay.classList.remove("is-tut-chapter-complete-overlay");
+        this.closeModal();
+        this.startTutorialChapter(nextChapterNum);
+    }
+
+    async saveAndExitTutorialToMenu() {
+        if (window.SFX && typeof window.SFX.playClick === "function") window.SFX.playClick();
+        const overlay = (typeof document !== "undefined") ? document.getElementById("modal-overlay") : null;
+        if (overlay && overlay.classList) overlay.classList.remove("is-tut-chapter-complete-overlay");
+        this.closeModal();
+        await this.returnToMainMenu({ confirmIfPlaying: false });
+    }
+
+    completeTutorialAndShowGraduation() {
+        const prog = this.saveTutorialProgressForPlayer({ completedChapter: 6, graduated: true });
+        if (typeof window !== "undefined" && window.BeCatVoice && typeof window.BeCatVoice.stop === "function") {
+            window.BeCatVoice.stop();
+        }
+        if (typeof window !== "undefined" && window.TutorialUI) {
+            window.TutorialUI.setCurrentChapter(6, prog.completedChapters);
             window.TutorialUI.hideAll();
         }
         if (this.world && typeof this.world.clearTutorialBeacon === "function") {
@@ -40077,7 +41553,7 @@ class GoldenJourneyGame {
                         [
                             "Xong phần giao diện rồi! Giờ bạn đã hiểu mọi con số trên màn hình. Hãy bước sang <strong>Chương 3</strong> để tìm hiểu <strong>Tài Nguyên là gì</strong> và tự tay khai thác mỏ đầu tiên!"
                         ],
-                        () => this.runTutorialStep(3)
+                        () => this.completeTutorialChapter(2)
                     );
                 }
             );
@@ -40163,10 +41639,10 @@ class GoldenJourneyGame {
                             [
                                 "🎉 Xuất sắc! Bạn đã thành thạo cả <strong>2 cách lái tàu</strong> (Bấm 2 lần &amp; Giữ kéo chuột). Sang <strong>Chương 2</strong>, mình sẽ bật từng bảng chỉ số HUD lên để bạn hiểu rõ mọi con số trên tàu!"
                             ],
-                            () => this.runTutorialStep(2)
+                            () => this.completeTutorialChapter(1)
                         );
                     } else {
-                        this.runTutorialStep(2);
+                        this.completeTutorialChapter(1);
                     }
                 }
             }
@@ -42026,7 +43502,7 @@ class GoldenJourneyGame {
                 this.closeModal();
                 this.completeTutorialTaskWithPraise(
                     "🎉 <strong>Xuất sắc Thuyền Trưởng!</strong> Bạn đã giải mã đúng Thương Cảng Cái Lân, giao xong <strong>🕵️ Đơn Hàng Mật</strong> và nhận thưởng 💰 Xu cùng ⭐ Vinh Quang — giờ hãy sang <strong>Chương 5: Kiểm Định Vận Đơn Tàu FDI</strong> nhé!",
-                    () => this.startTutorialChapter(5),
+                    () => this.completeTutorialChapter(4),
                     2600
                 );
             }, 450);
@@ -44571,24 +46047,28 @@ class GoldenJourneyGame {
             : "";
 
         let rulesDescHtml = "";
+        let mobCompactRuleHtml = "";
         if (isRevenge) {
             rulesDescHtml = `
                 🔥 <strong style="color:#fde68a">Trả lời đúng lần này để củng cố kiến thức và nhận thưởng hồi phục!</strong><br/>
                 • <strong>ĐÚNG:</strong> Nhận đủ <strong>+2 ${rMeta.icon}</strong> + thưởng <strong>+1 ❤️ HP</strong> (nếu đang thiếu máu) hoặc <strong>+1 💰 Xu</strong> (nếu đầy 5/5 HP)!<br/>
                 • <strong>VẪN SAI:</strong> Câu hỏi sẽ được giữ lại để phục thù sau 2 vòng nữa.${yagiWarnHtml}
             `;
+            mobCompactRuleHtml = `🔥 Phục Thù: Đúng +2 ${rMeta.icon} &amp; +1❤️/💰 • Sai: giữ lại sau 2 vòng`;
         } else if (mode === "contest") {
             rulesDescHtml = `
                 ⚔️ <strong>Luật Tranh Quyền Mỏ (0 💰 • Câu Khó):</strong> Trả lời trong <strong>60 giây</strong>:<br/>
                 • <strong>ĐÚNG:</strong> Nhận <strong>+2 ${rMeta.icon}</strong>, <strong>cướp cờ</strong> từ ${ownerAtStart ? ownerAtStart.name : 'đối thủ'} và nhận thưởng <strong>+1 💰 Xu</strong>!<br/>
                 • <strong>SAI / HẾT GIỜ:</strong> Nhận <strong>0 tài nguyên</strong>, mất 1 AP; chủ mỏ giữ cờ &amp; nhận +1 💰 bảo vệ.${yagiWarnHtml}
             `;
+            mobCompactRuleHtml = `⚔️ Đúng: +2 ${rMeta.icon}, cướp cờ &amp; +1💰 • Sai/Hết giờ: 0 tài nguyên`;
         } else if (mode === "peaceful") {
             rulesDescHtml = `
                 🤝 <strong>Luật Khai Thác Hòa Bình (0 💰):</strong> Trả lời trong <strong>60 giây</strong>:<br/>
                 • <strong>ĐÚNG:</strong> Nhận <strong>+2 ${rMeta.icon}</strong>, chủ mỏ ${ownerAtStart ? ownerAtStart.name : ''} giữ cờ &amp; nhận +1 💰 hoa hồng từ hệ thống.<br/>
                 • <strong>SAI / HẾT GIỜ:</strong> Nhận <strong>0 tài nguyên</strong>.${yagiWarnHtml}
             `;
+            mobCompactRuleHtml = `🤝 Đúng: +2 ${rMeta.icon} (chủ mỏ +1💰) • Sai/Hết giờ: 0 tài nguyên`;
         } else {
             const claimHint = !ownerAtStart ? ` &amp; <strong>tự động cắm cờ đội bạn</strong>!` : `!`;
             rulesDescHtml = `
@@ -44596,6 +46076,7 @@ class GoldenJourneyGame {
                 • Trả lời <strong>ĐÚNG</strong>: Nhận <strong>+2 ${rMeta.icon} ${rMeta.name}</strong>${claimHint}<br/>
                 • Trả lời <strong>SAI / HẾT GIỜ</strong>: Nhận <strong>+1 ${rMeta.icon} ${rMeta.name}</strong>.${yagiWarnHtml}
             `;
+            mobCompactRuleHtml = `📦 Đúng: +2 ${rMeta.icon} ${!ownerAtStart ? '&amp; cắm cờ ' : ''}• Sai/Hết giờ: +1 ${rMeta.icon}`;
         }
 
         const atlasNoteHtml = usedAtlasHint
@@ -44628,7 +46109,8 @@ class GoldenJourneyGame {
                 </div>
             </div>
             <h2 class="modal-title">${isRevenge ? `🔥 Phục Thù Kiến Thức tại ${mineName}` : (mode === "contest" ? `⚔️ Tranh Quyền: ${mineName}` : `Khai Thác ${mineName}`)}</h2>
-            <p class="modal-desc">${rulesDescHtml}</p>
+            <p class="modal-desc quiz-rules-full">${rulesDescHtml}</p>
+            ${mobCompactRuleHtml ? `<p class="modal-desc quiz-rules-mob-compact">${mobCompactRuleHtml}</p>` : ""}
             ${atlasRescueHintHtml}
             ${atlasNoteHtml}
             ${retryBannerHtml}
@@ -46853,27 +48335,32 @@ class GoldenJourneyGame {
         return `
             <div class="modal-header-badge" style="background:#c59b2728; border-color:#c59b27">
                 <span>🚢 KIỂM ĐỊNH VẬN ĐƠN HẢI QUAN — TÀU THƯƠNG ĐOÀN FDI</span>
-                <span id="active-quiz-countdown" class="quiz-countdown-pill">⏱️ 01:00</span>
+                <div class="fdi-header-right">
+                    <button type="button" class="btn-quest-atlas fdi-mob-header-atlas ${showRescueGlow ? 'atlas-rescue-glow' : ''}" onclick="window.GAME.openAtlasFromFDIManifest()">📖 Tra Cẩm Nang</button>
+                    <span id="active-quiz-countdown" class="quiz-countdown-pill">⏱️ 01:00</span>
+                </div>
             </div>
             <div class="fdi-manifest-sheet">
-                <div class="fdi-manifest-head">
-                    <div class="fdi-manifest-head-info">
-                        <span class="fdi-manifest-code">📄 MÃ VẬN ĐƠN: ${manifest.code}</span>
-                        <div class="fdi-manifest-title">🚢 ${manifest.title}</div>
+                <div class="fdi-manifest-scroll">
+                    <div class="fdi-manifest-head">
+                        <div class="fdi-manifest-head-info">
+                            <span class="fdi-manifest-code">📄 MÃ VẬN ĐƠN: ${manifest.code}</span>
+                            <div class="fdi-manifest-title">🚢 ${manifest.title}</div>
+                        </div>
+                        <button type="button" class="btn-quest-atlas ${showRescueGlow ? 'atlas-rescue-glow' : ''}" onclick="window.GAME.openAtlasFromFDIManifest()">
+                            📖 Tra Cẩm Nang
+                        </button>
                     </div>
-                    <button type="button" class="btn-quest-atlas ${showRescueGlow ? 'atlas-rescue-glow' : ''}" onclick="window.GAME.openAtlasFromFDIManifest()">
-                        📖 Tra Cẩm Nang
-                    </button>
-                </div>
-                ${atlasRescueHintHtml}
-                ${atlasNoticeHtml}
-                ${rookieFdiHintHtml}
-                ${rookieFdiLifelineHtml}
-                <div class="fdi-manifest-guide">
-                    Kiểm tra 4 dòng thông tin Địa lý – Kinh tế dưới đây. Nếu phát hiện <strong>1 dòng sai</strong>, bấm chọn dòng đó rồi bấm <strong>🚨 Bắt Lỗi</strong>; nếu cả 4 dòng đều chính xác, bấm <strong>✅ Duyệt Thông Quan</strong>.
-                </div>
-                <div class="fdi-field-list">
-                    ${fieldsHtml}
+                    ${atlasRescueHintHtml}
+                    ${atlasNoticeHtml}
+                    ${rookieFdiHintHtml}
+                    ${rookieFdiLifelineHtml}
+                    <div class="fdi-manifest-guide">
+                        Kiểm tra 4 dòng thông tin Địa lý – Kinh tế dưới đây. Nếu phát hiện <strong>1 dòng sai</strong>, bấm chọn dòng đó rồi bấm <strong>🚨 Bắt Lỗi</strong>; nếu cả 4 dòng đều chính xác, bấm <strong>✅ Duyệt Thông Quan</strong>.
+                    </div>
+                    <div class="fdi-field-list">
+                        ${fieldsHtml}
+                    </div>
                 </div>
                 <div class="fdi-manifest-actions">
                     <button type="button" class="fdi-btn-approve" onclick="window.GAME.resolveFDIManifest('approve', false)">
@@ -48952,11 +50439,32 @@ class GoldenJourneyGame {
                 </div>
                 ${missedHtml}
                 <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap">
-                    <button type="button" class="btn-quest-atlas" onclick="window.GAME.openPlayerProfileModal('knowledge')">📖 Mở Nhật Ký Thuyền Trưởng</button>
+                    <button type="button" class="btn-quest-atlas" onclick="window.GAME.openKnowledgeLedgerFromVictory()">📖 Mở Nhật Ký Thuyền Trưởng</button>
                     <button type="button" class="btn-quest-atlas" onclick="window.GAME.exportKnowledgeStudySheet()">📥 Tải Phiếu Ôn Tập</button>
                 </div>
             </div>
         `;
+    }
+
+    openKnowledgeLedgerFromVictory() {
+        if (this.matchWinner && this._victoryModalHtml) {
+            this.returnToVictoryModal = true;
+        }
+        this.openPlayerProfileModal("knowledge");
+    }
+
+    restoreVictoryModalFromKnowledgeLedger() {
+        if (!this.returnToVictoryModal || !this.matchWinner || !this._victoryModalHtml) {
+            this.returnToVictoryModal = false;
+            return false;
+        }
+        this.returnToVictoryModal = false;
+        this.showModal(this._victoryModalHtml);
+        const secEl = (typeof document !== "undefined") ? document.getElementById("victory-countdown-sec") : null;
+        if (secEl && typeof this._victoryCountdownSec === "number") {
+            secEl.textContent = `${Math.max(0, this._victoryCountdownSec)}s`;
+        }
+        return true;
     }
 
     showVictoryScreen(winner, lastQuiz = null, lastChosenIdx = null, winMode = "points") {
@@ -49137,14 +50645,16 @@ class GoldenJourneyGame {
                 </button>
             </div>
         `;
+        this.returnToVictoryModal = false;
+        this._victoryModalHtml = html;
+        this._victoryCountdownSec = 25;
         this.showModal(html);
 
-        let secLeft = 25;
         this.victoryCountdownInterval = setInterval(() => {
-            secLeft -= 1;
+            this._victoryCountdownSec = Math.max(0, (this._victoryCountdownSec || 0) - 1);
             const secEl = document.getElementById("victory-countdown-sec");
-            if (secEl) secEl.textContent = `${Math.max(0, secLeft)}s`;
-            if (secLeft <= 0) {
+            if (secEl) secEl.textContent = `${Math.max(0, this._victoryCountdownSec)}s`;
+            if (this._victoryCountdownSec <= 0) {
                 clearInterval(this.victoryCountdownInterval);
                 this.returnToRoomLobbyAfterVictory();
             }
@@ -49153,7 +50663,11 @@ class GoldenJourneyGame {
 
     async returnToRoomLobbyAfterVictory() {
         clearInterval(this.victoryCountdownInterval);
+        this.victoryCountdownInterval = null;
         clearTimeout(this.autoEndTurnTimer);
+        this.returnToVictoryModal = false;
+        this._victoryModalHtml = null;
+        this._victoryCountdownSec = 0;
         this.matchWinner = null;
         this.liveQuizState = null;
 
@@ -49177,7 +50691,7 @@ class GoldenJourneyGame {
             this.roomState.status = "waiting";
         }
 
-        document.getElementById("modal-overlay").classList.add("hidden");
+        this.closeModal(false, { forceCloseAll: true });
         this.showWaitingScreen();
         this.showToast("🏁 Ván đấu đã khép lại! Đã đưa bạn về lại Phòng chờ ban đầu.");
     }
@@ -50223,41 +51737,54 @@ class GoldenJourneyGame {
 
             const tableHtml = topic === "all"
                 ? `
-                    <table class="atlas-v4-table">
-                        <thead>
-                            <tr>
-                                <th>Vùng &amp; Cảng cửa ngõ</th>
-                                <th>⛰️ Tự nhiên &amp; Khí hậu</th>
-                                <th>⛏️ Khoáng sản &amp; Năng lượng</th>
-                                <th>🌾 Nông – Lâm – Ngư</th>
-                                <th>⚓ Kinh tế &amp; Vai trò</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            ${allRegions.map(r => {
-                                const meta = this.getAtlasRegionMeta(r.id);
-                                const qt = (r.atlasGuide && r.atlasGuide.quickTags) || {};
-                                return `
-                                    <tr onclick="window.GAME.openAtlasModal('${r.id}')" title="Bấm để mở 4 thẻ chi tiết ${r.name}">
-                                        <td class="atlas-v4-region-cell" style="border-left-color:${r.color}">
-                                            <div class="atlas-v4-reg-name"><span class="atlas-tab-dot" style="background:${r.color}"></span>${r.id + 1}. ${this.getAtlasV4ShortTabName(r.id)}</div>
-                                            <div class="atlas-v4-reg-port">⚓ ${meta.portName}</div>
-                                        </td>
-                                        <td>${qt.nature || r.climateDesc || ""}</td>
-                                        <td>${qt.mineral || ""}</td>
-                                        <td>${qt.agri || (r.specialty && r.specialty.shortName) || ""}</td>
-                                        <td>${qt.economy || r.strengths || ""}</td>
-                                    </tr>
-                                `;
-                            }).join("")}
-                        </tbody>
-                    </table>
+                    <div class="atlas-cmp-cards-grid">
+                        ${allRegions.map(r => {
+                            const meta = this.getAtlasRegionMeta(r.id);
+                            const qt = (r.atlasGuide && r.atlasGuide.quickTags) || {};
+                            return `
+                                <div class="atlas-cmp-card" role="button" tabindex="0"
+                                     style="border-left-color:${r.color}"
+                                     onclick="window.GAME.openAtlasModal('${r.id}')"
+                                     onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();window.GAME.openAtlasModal('${r.id}');}"
+                                     title="Bấm để mở chi tiết ${r.name}">
+                                    <div class="atlas-cmp-card-head">
+                                        <div class="atlas-cmp-card-title-wrap">
+                                            <div class="atlas-cmp-card-name">
+                                                <span class="atlas-tab-dot" style="background:${r.color}"></span>
+                                                <span>${r.id + 1}. ${this.getAtlasV4ShortTabName(r.id)}</span>
+                                            </div>
+                                            <div class="atlas-cmp-card-port">⚓ ${meta.portName}</div>
+                                        </div>
+                                        <span class="atlas-cmp-card-cta">Chi tiết ▸</span>
+                                    </div>
+                                    <div class="atlas-cmp-card-rows">
+                                        <div class="atlas-cmp-row">
+                                            <span class="atlas-cmp-k">⛰️ Tự nhiên:</span>
+                                            <span class="atlas-cmp-v">${qt.nature || r.climateDesc || ""}</span>
+                                        </div>
+                                        <div class="atlas-cmp-row">
+                                            <span class="atlas-cmp-k">⛏️ Khoáng sản:</span>
+                                            <span class="atlas-cmp-v">${qt.mineral || ""}</span>
+                                        </div>
+                                        <div class="atlas-cmp-row">
+                                            <span class="atlas-cmp-k">🌾 Nông – Lâm – Ngư:</span>
+                                            <span class="atlas-cmp-v">${qt.agri || (r.specialty && r.specialty.shortName) || ""}</span>
+                                        </div>
+                                        <div class="atlas-cmp-row">
+                                            <span class="atlas-cmp-k">⚓ Kinh tế:</span>
+                                            <span class="atlas-cmp-v">${qt.economy || r.strengths || ""}</span>
+                                        </div>
+                                    </div>
+                                </div>
+                            `;
+                        }).join("")}
+                    </div>
                 `
                 : `
-                    <table class="atlas-v4-table">
+                    <table class="atlas-v4-table is-two-col">
                         <thead>
                             <tr>
-                                <th>Vùng &amp; Cảng cửa ngõ</th>
+                                <th class="atlas-col-reg">Vùng &amp; Cảng cửa ngõ</th>
                                 <th>${topicHeaderMap[topic] || "Chuyên đề đối chiếu"}</th>
                             </tr>
                         </thead>
@@ -50284,11 +51811,11 @@ class GoldenJourneyGame {
                                     items = [...locPort, ...econArr];
                                 }
                                 return `
-                                    <tr onclick="window.GAME.openAtlasModal('${r.id}')" title="Bấm để mở 4 thẻ chi tiết ${r.name}">
+                                    <tr onclick="window.GAME.openAtlasModal('${r.id}')" title="Bấm để mở chi tiết ${r.name}">
                                         <td class="atlas-v4-region-cell" style="border-left-color:${r.color}">
                                             <div class="atlas-v4-reg-name"><span class="atlas-tab-dot" style="background:${r.color}"></span>${r.id + 1}. ${this.getAtlasV4ShortTabName(r.id)}</div>
                                             <div class="atlas-v4-reg-port">⚓ ${meta.portName}</div>
-                                            <div class="atlas-v4-reg-hint">Bấm để xem chi tiết →</div>
+                                            <div class="atlas-v4-reg-hint">Chi tiết ▸</div>
                                         </td>
                                         <td>
                                             ${badgeText ? `<div class="atlas-v4-focus-tag">${badgeText}</div>` : ""}
@@ -50312,11 +51839,11 @@ class GoldenJourneyGame {
                         </button>
                     `).join("")}
                 </div>
-                <div class="atlas-v4-table-wrap">
-                    ${tableHtml}
+                <div class="atlas-cmp-hint">
+                    💡 Bấm vào từng vùng để mở nhanh chi tiết chuyên sâu của vùng đó.
                 </div>
-                <div style="font-size:11.5px; color:#9cc4d4; margin-top:7px; text-align:center">
-                    💡 Bấm vào bất kỳ dòng vùng nào trên bảng để mở nhanh <strong>4 thẻ dữ kiện chi tiết</strong> của vùng đó.
+                <div class="atlas-v4-table-wrap is-no-x-scroll">
+                    ${tableHtml}
                 </div>
             `;
         }
@@ -50503,8 +52030,7 @@ class GoldenJourneyGame {
                 </div>
             </div>
 
-            <div class="rule-footer-nav">
-                <span style="font-size:13px; color:#5a4326; font-weight:600">💡 Bấm ra ngoài vùng tối hoặc nút ✕ để đóng nhanh.</span>
+            <div class="rule-footer-nav atlas-footer-nav">
                 <button type="button" class="btn-primary-gold" onclick="window.GAME.closeModal()">
                     ⚓ Đóng Cẩm Nang
                 </button>
@@ -51081,8 +52607,7 @@ class GoldenJourneyGame {
                 ${this.renderRulebookBodyHtml(activeTab, "")}
             </div>
 
-            <div class="rule-footer-nav">
-                <span style="font-size:13px; color:#5a4326; font-weight:600">💡 Bấm ra ngoài vùng tối hoặc nút ✕ để đóng nhanh.</span>
+            <div class="rule-footer-nav rulebook-footer-nav">
                 <button type="button" class="btn-primary-gold" onclick="window.GAME.closeModal()">
                     ⚓ Đã Hiểu — Ra Khơi!
                 </button>
@@ -51125,10 +52650,23 @@ class GoldenJourneyGame {
         if (!overlay._backdropCloseBound && typeof overlay.addEventListener === "function") {
             overlay._backdropCloseBound = true;
             overlay.addEventListener("click", (e) => {
-                if (e.target === overlay && !this.isQuizSideChatOpen && !this.hasActiveUnansweredQuiz()) {
+                if (e.target === overlay && !overlay.classList.contains("is-tut-chapter-complete-overlay") && !this.isQuizSideChatOpen && !this.hasActiveUnansweredQuiz()) {
                     this.closeModal();
                 }
             });
+            if (typeof document !== "undefined" && typeof document.addEventListener === "function") {
+                document.addEventListener("keydown", (e) => {
+                    if (e.key !== "Escape") return;
+                    const ov = document.getElementById("modal-overlay");
+                    if (!ov || ov.classList.contains("hidden")) return;
+                    if (ov.classList.contains("is-tut-chapter-complete-overlay")) return;
+                    if (this.isQuizSideChatOpen || this.hasActiveUnansweredQuiz()) return;
+                    if (this.returnToVictoryModal) {
+                        e.preventDefault();
+                        this.closeModal();
+                    }
+                });
+            }
         }
         if (typeof document !== "undefined" && document.body && document.body.classList) {
             const isTut = Boolean(this.state && this.state.isTutorial);
@@ -51154,15 +52692,23 @@ class GoldenJourneyGame {
         const isProfileModal = /prof-tabs-bar|HỒ SƠ THUYỀN TRƯỞNG/i.test(htmlStr);
         const isRulebookModal = /rulebook-dynamic-body|LUẬT CHƠI NHANH/i.test(htmlStr);
         const isAtlasModal = /atlas-v5-layout|CẨM NANG 6 VÙNG/i.test(htmlStr);
+        const isMonumentModal = /monument-showcase-layout|mon-compact-layout/i.test(htmlStr);
+        const isFdiModal = /class="fdi-manifest-sheet"/i.test(htmlStr);
+        const isTutChapterCompleteModal = /tut-ch-complete-card/i.test(htmlStr);
         if (overlay && overlay.classList) {
             overlay.classList.toggle("is-profile-overlay", isProfileModal);
+            overlay.classList.toggle("is-tut-chapter-complete-overlay", isTutChapterCompleteModal);
         }
         if (content && content.classList) {
             content.classList.toggle("is-quiz-modal", isQuizModal);
             content.classList.toggle("is-quests-modal", isQuestsModal);
             content.classList.toggle("is-profile-modal", isProfileModal);
+            content.classList.toggle("is-profile-customize", isProfileModal && /prof-customize-wrap/i.test(htmlStr));
             content.classList.toggle("is-rulebook-modal", isRulebookModal);
             content.classList.toggle("is-atlas-modal", isAtlasModal);
+            content.classList.toggle("is-monument-modal", isMonumentModal);
+            content.classList.toggle("is-fdi-modal", isFdiModal);
+            content.classList.toggle("is-tut-chapter-complete-modal", isTutChapterCompleteModal);
         }
         const quizSideChatEl = document.getElementById("quiz-side-chat");
         if (quizSideChatEl) {
@@ -51441,7 +52987,16 @@ class GoldenJourneyGame {
         this.closeModal();
     }
 
-    closeModal(fromSpectatorSync = false) {
+    closeModal(fromSpectatorSync = false, options = {}) {
+        const forceCloseAll = Boolean(options && options.forceCloseAll);
+        if (!fromSpectatorSync && !forceCloseAll && this.returnToVictoryModal && this.matchWinner && this._victoryModalHtml) {
+            if (this.restoreVictoryModalFromKnowledgeLedger()) {
+                return;
+            }
+        }
+        if (forceCloseAll) {
+            this.returnToVictoryModal = false;
+        }
         if (typeof window !== "undefined" && window.BeCatVoice && typeof window.BeCatVoice.stop === "function") {
             window.BeCatVoice.stop();
         }
@@ -51451,7 +53006,7 @@ class GoldenJourneyGame {
         const overlay = document.getElementById("modal-overlay");
         if (overlay) {
             overlay.classList.add("hidden");
-            overlay.classList.remove("has-quiz-chat");
+            overlay.classList.remove("has-quiz-chat", "is-profile-overlay", "is-tut-chapter-complete-overlay");
         }
         const modalContentEl = document.getElementById("modal-content");
         if (modalContentEl) modalContentEl.classList.remove("tut-ch4-port-lock");
@@ -51483,12 +53038,12 @@ class GoldenJourneyGame {
                         [
                             "Xuất sắc! Bạn đã có <strong>Tài Nguyên</strong> trong kho và cắm xong <strong>🚩 Cờ Chủ Quyền</strong> đầu tiên. Giờ hãy biến nó thành <strong>💰 Xu</strong> và <strong>⭐ Điểm Vinh Quang</strong> ở Chương 4 nhé!"
                         ],
-                        () => this.runTutorialStep(4)
+                        () => this.completeTutorialChapter(3)
                     );
                 }
             } else if (this.state.tutorialStep === 4 && this.state.tutorialStep4Delivered) {
                 this.state.tutorialStep4Delivered = false;
-                this.runTutorialStep(5);
+                this.completeTutorialChapter(4);
             } else if (this.state.tutorialStep === 5 && this.state.tutorialPendingAfterFdiClose) {
                 this.state.tutorialPendingAfterFdiClose = false;
                 if (typeof window !== "undefined" && window.TutorialUI) {
@@ -51498,7 +53053,7 @@ class GoldenJourneyGame {
                         [
                             "Mắt tinh quá Thuyền Trưởng ơi! Bạn đã nhận đủ vật tư thưởng cùng <strong>1 🔑 Chìa Khóa Cấp 1</strong>. Nào, tiến tới <strong>Chương 6</strong> để chinh phục Di Tích và mở kho 16 ô!"
                         ],
-                        () => this.runTutorialStep(6)
+                        () => this.completeTutorialChapter(5)
                     );
                 }
             } else if (this.state.tutorialStep === 6 && this.state.tutorialPendingAfterMonumentClose) {
@@ -52519,6 +54074,24 @@ class GoldenJourneyGame {
             this.syncMobileStormToggleBtn();
             this.updateMobileTopBarAndDrawers();
             this.updateMobileMoveConfirmBar();
+            if (typeof this.syncMobileDockHeightVar === "function") this.syncMobileDockHeightVar();
+        }
+    }
+
+    syncMobileDockHeightVar() {
+        if (typeof document === "undefined" || !document.documentElement) return;
+        const dock = document.getElementById("mobile-bottom-dock");
+        const topBar = document.getElementById("mobile-top-bar");
+        let dockH = 0;
+        if (dock && !dock.classList.contains("hidden") && typeof dock.getBoundingClientRect === "function") {
+            dockH = Math.ceil(dock.getBoundingClientRect().height || 0);
+        }
+        document.documentElement.style.setProperty("--mobile-dock-height", `${dockH}px`);
+        if (topBar && !topBar.classList.contains("hidden") && typeof topBar.getBoundingClientRect === "function") {
+            const topH = Math.ceil(topBar.getBoundingClientRect().height || 0);
+            if (topH > 0) {
+                document.documentElement.style.setProperty("--mobile-topbar-height", `${topH}px`);
+            }
         }
     }
 
@@ -52565,11 +54138,34 @@ class GoldenJourneyGame {
                 }
             }
         });
+        if (!this._mobDockResizeObserverBound && typeof window !== "undefined") {
+            this._mobDockResizeObserverBound = true;
+            const scheduleSync = () => {
+                if (typeof requestAnimationFrame === "function") {
+                    requestAnimationFrame(() => this.syncMobileDockHeightVar());
+                } else {
+                    this.syncMobileDockHeightVar();
+                }
+            };
+            const dockEl = document.getElementById("mobile-bottom-dock");
+            const topBarEl = document.getElementById("mobile-top-bar");
+            if (typeof ResizeObserver === "function") {
+                try {
+                    this._mobDockResizeObserver = new ResizeObserver(scheduleSync);
+                    if (dockEl) this._mobDockResizeObserver.observe(dockEl);
+                    if (topBarEl) this._mobDockResizeObserver.observe(topBarEl);
+                } catch (e) {}
+            }
+            window.addEventListener("resize", scheduleSync, { passive: true });
+            window.addEventListener("orientationchange", scheduleSync, { passive: true });
+            scheduleSync();
+        }
     }
 
     toggleMobileBottomDock() {
         this.isMobileDockCollapsed = !Boolean(this.isMobileDockCollapsed);
         this.syncMobileControlsVisibility();
+        this.syncMobileDockHeightVar();
     }
 
     toggleMobileCargoPopover(ev) {
