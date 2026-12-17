@@ -1,5 +1,5 @@
 // ============================================================================
-// THE GOLDEN JOURNEY — MONUMENT QUIZZES TIER 1 (Cấp 1 (Dễ))
+// THE GOLDEN JOURNEY — MONUMENT QUIZZES TIER 1 (2025–2026 STANDARD: 34 PROVINCES)
 // Automatically attaches to window.GAME_DATA.monuments[*].tieredQuizzes[1]
 // ============================================================================
 window.GAME_DATA = window.GAME_DATA || {};
@@ -8,31 +8,31 @@ window.GAME_DATA = window.GAME_DATA || {};
     const tier1ByMonumentId = {
     "mon_halong": [
         {
-            "q": "[Cấp 1 - Dễ] Vịnh Hạ Long thuộc tỉnh nào của vùng Trung du và Miền núi Bắc Bộ?",
+            "q": "[Cấp 1 - Dễ] Vịnh Hạ Long thuộc tỉnh nào của vùng Đồng bằng sông Hồng?",
             "options": [
-                "Thành phố Hải Phòng (vùng Đồng bằng Sông Hồng)",
+                "Tỉnh Ninh Bình (nổi tiếng quần thể Tràng An)",
                 "Tỉnh Quảng Ninh",
-                "Tỉnh Thanh Hóa (vùng Bắc Trung Bộ ven biển)",
-                "Tỉnh Khánh Hòa (vùng Duyên hải Nam Trung Bộ)"
+                "Tỉnh Thanh Hóa (thuộc vùng Bắc Trung Bộ)",
+                "Tỉnh Khánh Hòa (thuộc vùng Duyên hải Nam Trung Bộ và Tây Nguyên)"
             ],
             "correct": 1,
-            "explanation": "Vịnh Hạ Long thuộc tỉnh Quảng Ninh — tỉnh ven biển duy nhất nằm trong vùng kinh tế Trung du và Miền núi Bắc Bộ.",
+            "explanation": "Vịnh Hạ Long thuộc tỉnh Quảng Ninh — một trong 6 tỉnh/thành phố của vùng Đồng bằng sông Hồng (đã mở rộng thành Di sản Thiên nhiên Thế giới liên tỉnh Vịnh Hạ Long – Quần đảo Cát Bà).",
             "visualImg": "assets/monuments/halong.jpg",
-            "visualCaption": "Quần thể đảo đá vôi Vịnh Hạ Long tại tỉnh Quảng Ninh (Vùng Trung du & Miền núi Bắc Bộ).",
+            "visualCaption": "Quần thể đảo đá vôi Vịnh Hạ Long tại tỉnh Quảng Ninh (vùng Đồng bằng sông Hồng).",
             "visualCredit": "Ảnh: NKSTTSSHNVN / Wikimedia Commons (CC BY-SA 4.0) • Nguồn: UNESCO World Heritage Centre"
         },
         {
             "q": "[Cấp 1 - Dễ] Khoáng sản nhiên liệu nào có trữ lượng lớn nhất cả nước tại tỉnh Quảng Ninh?",
             "options": [
                 "Than đá Antraxit",
-                "Quặng Bô-xít bazan",
+                "Quặng Bô-xít badan",
                 "Dầu thô thềm lục địa",
                 "Khí đốt tự nhiên"
             ],
             "correct": 0,
-            "explanation": "Bể than Đông Bắc tại Quảng Ninh chiếm trên 90% trữ lượng than đá của toàn Việt Nam, cung cấp nhiên liệu cho nhiệt điện và xuất khẩu.",
+            "explanation": "Bể than Quảng Ninh (vùng Đồng bằng sông Hồng) có trữ lượng than đá antraxit lớn nhất cả nước, chất lượng tốt hàng đầu Đông Nam Á, phục vụ nhiệt điện và công nghiệp.",
             "visualImg": "assets/monuments/halong.jpg",
-            "visualCaption": "Quảng Ninh vừa sở hữu Di sản Vịnh Hạ Long vừa có bể than đá Antraxit lớn nhất Đông Nam Á.",
+            "visualCaption": "Quảng Ninh vừa sở hữu Di sản Vịnh Hạ Long vừa có bể than đá Antraxit trữ lượng lớn nhất Việt Nam.",
             "visualCredit": "Ảnh: NKSTTSSHNVN / Wikimedia Commons (CC BY-SA 4.0) • Nguồn: Cổng TTĐT tỉnh Quảng Ninh"
         }
     ],
@@ -40,35 +40,35 @@ window.GAME_DATA = window.GAME_DATA || {};
         {
             "q": "[Cấp 1 - Dễ] Đỉnh núi Fansipan ('Nóc nhà Đông Dương', cao 3.147,3 m) nằm trên dãy núi nào?",
             "options": [
-                "Dãy Trường Sơn Bắc kéo dài dọc miền Trung",
+                "Dãy Trường Sơn Bắc kéo dài dọc Bắc Trung Bộ",
                 "Dãy núi cánh cung Đông Triều ở Đông Bắc",
                 "Dãy Hoàng Liên Sơn",
-                "Dãy Bạch Mã đâm ngang ra biển tại Huế"
+                "Dãy Bạch Mã đâm ngang ra biển tại TP. Huế"
             ],
             "correct": 2,
-            "explanation": "Đỉnh Fansipan nằm trên dãy Hoàng Liên Sơn thuộc vùng núi Tây Bắc (giáp ranh hai tỉnh Lào Cai và Lai Châu).",
+            "explanation": "Đỉnh Fansipan nằm trên dãy Hoàng Liên Sơn thuộc vùng Trung du và miền núi phía Bắc (giáp ranh hai tỉnh Lào Cai và Lai Châu).",
             "visualImg": "assets/monuments/sapa.jpg",
             "visualCaption": "Cảnh quan núi cao dãy Hoàng Liên Sơn và thung lũng ruộng bậc thang Sa Pa (Lào Cai).",
             "visualCredit": "Ảnh: Bùi Thụy Đào Nguyên / Wikimedia Commons (Public Domain) • Nguồn: Cổng TTĐT tỉnh Lào Cai"
         },
         {
-            "q": "[Cấp 1 - Dễ] Thị xã du lịch Sa Pa và danh thắng ruộng bậc thang nổi tiếng thuộc tỉnh nào?",
+            "q": "[Cấp 1 - Dễ] Khu du lịch Sa Pa và danh thắng ruộng bậc thang Mường Hoa nổi tiếng thuộc tỉnh nào?",
             "options": [
                 "Tỉnh Điện Biên",
                 "Tỉnh Sơn La",
-                "Tỉnh Hà Giang",
+                "Tỉnh Tuyên Quang",
                 "Tỉnh Lào Cai"
             ],
             "correct": 3,
-            "explanation": "Sa Pa nằm ở phía Tây Bắc tỉnh Lào Cai, nổi tiếng với đỉnh Fansipan, khí hậu mát mẻ quanh năm và ruộng bậc thang kỳ vĩ.",
+            "explanation": "Sa Pa thuộc tỉnh Lào Cai (vùng Trung du và miền núi phía Bắc), nổi tiếng với đỉnh Fansipan, khí hậu mát mẻ quanh năm và ruộng bậc thang kỳ vĩ.",
             "visualImg": "assets/monuments/sapa.jpg",
-            "visualCaption": "Hệ thống ruộng bậc thang giữ nước và chống xói mòn đất trên sườn núi dốc Sa Pa.",
+            "visualCaption": "Hệ thống ruộng bậc thang giữ nước và chống xói mòn đất trên sườn núi dốc Sa Pa (Lào Cai).",
             "visualCredit": "Ảnh: Bùi Thụy Đào Nguyên / Wikimedia Commons (Public Domain) • Nguồn: Cục Di sản Văn hóa"
         }
     ],
     "mon_vanmieu": [
         {
-            "q": "[Cấp 1 - Dễ] Đồng bằng Sông Hồng được bồi đắp chủ yếu bởi phù sa của hai hệ thống sông nào?",
+            "q": "[Cấp 1 - Dễ] Đồng bằng châu thổ sông Hồng được bồi đắp chủ yếu bởi phù sa của hai hệ thống sông nào?",
             "options": [
                 "Sông Tiền và sông Hậu",
                 "Sông Hồng và sông Thái Bình",
@@ -76,39 +76,39 @@ window.GAME_DATA = window.GAME_DATA || {};
                 "Sông Đồng Nai và sông Sài Gòn"
             ],
             "correct": 1,
-            "explanation": "Đồng bằng châu thổ sông Hồng (rộng khoảng 15.000 km²) được hình thành do phù sa của hệ thống sông Hồng và hệ thống sông Thái Bình bồi tụ.",
+            "explanation": "Phần đồng bằng châu thổ sông Hồng (khoảng 15 nghìn km², trong toàn vùng Đồng bằng sông Hồng rộng trên 21 nghìn km²) được hình thành do phù sa của hệ thống sông Hồng và hệ thống sông Thái Bình bồi tụ.",
             "visualImg": "assets/monuments/vanmieu.jpg",
             "visualCaption": "Văn Miếu – Quốc Tử Giám tại Thủ đô Hà Nội, trung tâm vùng châu thổ sông Hồng – Thái Bình.",
             "visualCredit": "Ảnh: Chuoibk / Wikimedia Commons (CC BY-SA 3.0) • Nguồn: TTXVN"
         },
         {
-            "q": "[Cấp 1 - Dễ] Văn Miếu – Quốc Tử Giám tọa lạc tại đô thị trung tâm nào của vùng Đồng bằng Sông Hồng?",
+            "q": "[Cấp 1 - Dễ] Văn Miếu – Quốc Tử Giám tọa lạc tại đô thị trung tâm nào của vùng Đồng bằng sông Hồng?",
             "options": [
                 "Thủ đô Hà Nội",
                 "Thành phố cảng Hải Phòng ven vịnh Bắc Bộ",
-                "Thành phố Nam Định ở phía Nam đồng bằng",
-                "Thành phố Ninh Bình gần quần thể Tràng An"
+                "Tỉnh Hưng Yên ở trung tâm đồng bằng",
+                "Tỉnh Ninh Bình gần quần thể Tràng An"
             ],
             "correct": 0,
-            "explanation": "Văn Miếu – Quốc Tử Giám nằm tại Thủ đô Hà Nội, là trường đại học đầu tiên của Việt Nam và biểu tượng truyền thống hiếu học của vùng Đồng bằng Sông Hồng.",
+            "explanation": "Văn Miếu (xây dựng năm 1070) – Quốc Tử Giám (thành lập năm 1076) tọa lạc tại Thủ đô Hà Nội, là trường đại học đầu tiên của Việt Nam và biểu tượng truyền thống hiếu học vùng Đồng bằng sông Hồng.",
             "visualImg": "assets/monuments/vanmieu.jpg",
-            "visualCaption": "Truyền thống hiếu học ngàn năm tại Văn Miếu – Quốc Tử Giám tạo nền tảng nhân lực chất lượng cao cho vùng ĐBSH.",
+            "visualCaption": "Truyền thống hiếu học ngàn năm tại Văn Miếu – Quốc Tử Giám tạo nền tảng nhân lực chất lượng cao cho vùng Đồng bằng sông Hồng.",
             "visualCredit": "Ảnh: Chuoibk / Wikimedia Commons (CC BY-SA 3.0) • Nguồn: Trung tâm VHKH Văn Miếu - Quốc Tử Giám"
         }
     ],
     "mon_phongnha": [
         {
-            "q": "[Cấp 1 - Dễ] Hang Sơn Đoòng và Vườn Quốc gia Phong Nha – Kẻ Bàng thuộc tỉnh nào của Bắc Trung Bộ?",
+            "q": "[Cấp 1 - Dễ] Hang Sơn Đoòng và Vườn Quốc gia Phong Nha – Kẻ Bàng thuộc tỉnh nào của vùng Bắc Trung Bộ?",
             "options": [
                 "Tỉnh Nghệ An",
                 "Tỉnh Hà Tĩnh",
-                "Tỉnh Quảng Bình",
+                "Tỉnh Thanh Hóa",
                 "Tỉnh Quảng Trị"
             ],
-            "correct": 2,
-            "explanation": "Vườn Quốc gia Phong Nha – Kẻ Bàng và hang Sơn Đoòng nằm tại tỉnh Quảng Bình — vùng Bắc Trung Bộ.",
+            "correct": 3,
+            "explanation": "Vườn Quốc gia Phong Nha – Kẻ Bàng và hang Sơn Đoòng nằm tại tỉnh Quảng Trị — vùng Bắc Trung Bộ, nơi có phần eo đất hẹp ngang nhất Việt Nam (chưa đầy 50 km).",
             "visualImg": "assets/monuments/phongnha.jpg",
-            "visualCaption": "Hệ thống thạch nhũ kỳ vĩ bên trong động Phong Nha (VQG Phong Nha – Kẻ Bàng, Quảng Bình).",
+            "visualCaption": "Hệ thống thạch nhũ kỳ vĩ bên trong động Phong Nha (VQG Phong Nha – Kẻ Bàng, Quảng Trị).",
             "visualCredit": "Ảnh: Genghiskhanviet / Wikimedia Commons (Public Domain) • Nguồn: BQL VQG Phong Nha - Kẻ Bàng"
         },
         {
@@ -120,59 +120,59 @@ window.GAME_DATA = window.GAME_DATA || {};
                 "Di sản Thiên nhiên Thế giới về địa chất – sinh học"
             ],
             "correct": 3,
-            "explanation": "VQG Phong Nha – Kẻ Bàng hai lần được UNESCO công nhận là Di sản Thiên nhiên Thế giới theo tiêu chí địa chất – địa mạo (2003) và đa dạng sinh học (2015).",
+            "explanation": "VQG Phong Nha – Kẻ Bàng (Quảng Trị) hai lần được UNESCO công nhận là Di sản Thiên nhiên Thế giới theo tiêu chí địa chất – địa mạo (2003) và đa dạng sinh học (2015).",
             "visualImg": "assets/monuments/phongnha.jpg",
-            "visualCaption": "Quảng Bình nằm ở phần eo đất hẹp ngang nhất Việt Nam, lưng tựa dãy Trường Sơn Bắc, mặt hướng ra Biển Đông.",
-            "visualCredit": "Ảnh: Genghiskhanviet / Wikimedia Commons (Public Domain) • Nguồn: Cổng TTĐT tỉnh Quảng Bình"
+            "visualCaption": "Tỉnh Quảng Trị nằm ở phần eo đất hẹp ngang nhất Việt Nam, lưng tựa dãy Trường Sơn Bắc, mặt hướng ra Biển Đông.",
+            "visualCredit": "Ảnh: Genghiskhanviet / Wikimedia Commons (Public Domain) • Nguồn: BQL VQG Phong Nha - Kẻ Bàng"
         }
     ],
     "mon_hue": [
         {
             "q": "[Cấp 1 - Dễ] Quần thể Di tích Cố đô Huế được xây dựng bên bờ con sông nổi tiếng nào?",
             "options": [
-                "Sông Thu Bồn chảy qua vùng Quảng Nam – Hội An",
+                "Sông Thu Bồn chảy qua địa phận TP. Đà Nẵng",
                 "Sông Hương",
-                "Sông Hàn chảy qua trung tâm thành phố Đà Nẵng",
-                "Sông Gianh chảy qua địa phận tỉnh Quảng Bình"
+                "Sông Hàn chảy qua trung tâm TP. Đà Nẵng",
+                "Sông Gianh chảy qua địa phận tỉnh Quảng Trị"
             ],
             "correct": 1,
-            "explanation": "Sông Hương chảy qua trung tâm Kinh thành Huế là trục cảnh quan thiên nhiên và phong thủy quan trọng nhất của Cố đô.",
+            "explanation": "Sông Hương chảy qua trung tâm Kinh thành Huế (TP. Huế) là trục cảnh quan thiên nhiên và phong thủy quan trọng nhất của Cố đô.",
             "visualImg": "assets/monuments/hue.jpg",
-            "visualCaption": "Ngọ Môn – Đại Nội Kinh thành Huế tọa lạc bên bờ bắc sông Hương.",
+            "visualCaption": "Ngọ Môn – Đại Nội Kinh thành Huế tọa lạc bên bờ bắc sông Hương (TP. Huế).",
             "visualCredit": "Ảnh: NguyenThanhBac123 / Wikimedia Commons (CC0) • Nguồn: Trung tâm Bảo tồn Di tích Cố đô Huế"
         },
         {
-            "q": "[Cấp 1 - Dễ] Hệ thống đầm phá nước lợ lớn nhất Đông Nam Á dọc ven biển Huế có tên là gì?",
+            "q": "[Cấp 1 - Dễ] Hệ thống đầm phá nước lợ lớn nhất Đông Nam Á dọc ven biển TP. Huế có tên là gì?",
             "options": [
                 "Đầm phá Tam Giang – Cầu Hai",
-                "Đầm Thị Nại – Quy Nhơn",
-                "Đầm Ô Loan – Phú Yên",
-                "Vịnh Vân Phong – Khánh Hòa"
+                "Đầm Thị Nại – Quy Nhơn (Gia Lai)",
+                "Đầm Ô Loan (Đắk Lắk)",
+                "Vịnh Vân Phong (Khánh Hòa)"
             ],
             "correct": 0,
-            "explanation": "Hệ đầm phá Tam Giang – Cầu Hai dài gần 70 km dọc bờ biển Huế là hệ đầm phá nước lợ lớn nhất khu vực Đông Nam Á.",
+            "explanation": "Hệ đầm phá Tam Giang – Cầu Hai dài gần 70 km dọc bờ biển TP. Huế là hệ đầm phá nước lợ lớn nhất khu vực Đông Nam Á.",
             "visualImg": "assets/monuments/hue.jpg",
-            "visualCaption": "Thừa Thiên Huế sở hữu Quần thể Di tích Cố đô Huế và hệ đầm phá Tam Giang – Cầu Hai rộng hơn 216 km².",
-            "visualCredit": "Ảnh: NguyenThanhBac123 / Wikimedia Commons (CC0) • Nguồn: Cổng TTĐT Thừa Thiên Huế"
+            "visualCaption": "TP. Huế sở hữu Quần thể Di tích Cố đô Huế và hệ đầm phá Tam Giang – Cầu Hai rộng hơn 216 km².",
+            "visualCredit": "Ảnh: NguyenThanhBac123 / Wikimedia Commons (CC0) • Nguồn: Cổng TTĐT TP. Huế"
         }
     ],
     "mon_myson": [
         {
             "q": "[Cấp 1 - Dễ] Thánh địa Mỹ Sơn và Đô thị cổ Hội An cùng nằm trên lưu vực con sông lớn nào?",
             "options": [
-                "Sông Đà Rằng chảy qua vùng Phú Yên",
+                "Sông Ba (Đà Rằng) chảy qua tỉnh Đắk Lắk",
                 "Sông Trà Khúc chảy qua tỉnh Quảng Ngãi",
                 "Sông Thu Bồn",
-                "Sông Cái chảy qua thành phố Nha Trang"
+                "Sông Cái chảy qua tỉnh Khánh Hòa"
             ],
             "correct": 2,
-            "explanation": "Sông Thu Bồn chảy từ miền núi Quảng Nam qua vùng phụ cận Mỹ Sơn và đổ ra biển tại Cửa Đại (Hội An), kết nối giao thương đường thủy từ thời cổ đại.",
+            "explanation": "Sông Thu Bồn chảy qua vùng phụ cận Thánh địa Mỹ Sơn và đổ ra biển tại Cửa Đại – Hội An (TP. Đà Nẵng), kết nối giao thương đường thủy từ thời cổ đại.",
             "visualImg": "assets/monuments/myson.jpg",
-            "visualCaption": "Quần thể đền tháp Champa cổ tại Thánh địa Mỹ Sơn nằm trong thung lũng bên lưu vực sông Thu Bồn (Quảng Nam).",
+            "visualCaption": "Quần thể đền tháp Champa cổ tại Thánh địa Mỹ Sơn nằm trong thung lũng bên lưu vực sông Thu Bồn (TP. Đà Nẵng).",
             "visualCredit": "Ảnh: Chainwit. / Wikimedia Commons (CC BY 4.0) • Nguồn: Ban Quản lý Di sản Văn hóa Mỹ Sơn"
         },
         {
-            "q": "[Cấp 1 - Dễ] Thánh địa Mỹ Sơn (tỉnh Quảng Nam) là Di sản Văn hóa Thế giới tiêu biểu của nền văn hóa cổ nào?",
+            "q": "[Cấp 1 - Dễ] Thánh địa Mỹ Sơn (TP. Đà Nẵng) là Di sản Văn hóa Thế giới tiêu biểu của nền văn hóa cổ nào?",
             "options": [
                 "Văn hóa Đông Sơn thời đại Hùng Vương",
                 "Văn hóa Óc Eo ở vùng châu thổ Nam Bộ",
@@ -180,39 +180,39 @@ window.GAME_DATA = window.GAME_DATA || {};
                 "Văn hóa Champa với quần thể đền tháp gạch"
             ],
             "correct": 3,
-            "explanation": "Thánh địa Mỹ Sơn là trung tâm tôn giáo và kiến trúc đền tháp gạch nung rực rỡ nhất của Vương quốc Champa cổ, được UNESCO vinh danh năm 1999.",
+            "explanation": "Thánh địa Mỹ Sơn (TP. Đà Nẵng) là trung tâm tôn giáo và kiến trúc đền tháp gạch nung rực rỡ nhất của Vương quốc Champa cổ, được UNESCO vinh danh năm 1999.",
             "visualImg": "assets/monuments/myson.jpg",
-            "visualCaption": "Duyên hải Nam Trung Bộ kết hợp du lịch Con đường Di sản Thế giới với kinh tế hàng hải và thủy sản.",
+            "visualCaption": "Vùng Duyên hải Nam Trung Bộ và Tây Nguyên kết hợp du lịch di sản với kinh tế hàng hải và cây công nghiệp.",
             "visualCredit": "Ảnh: Chainwit. / Wikimedia Commons (CC BY 4.0) • Nguồn: UNESCO Ref. 949"
         }
     ],
     "mon_taynguyen": [
         {
-            "q": "[Cấp 1 - Dễ] Trong 6 vùng kinh tế của Việt Nam, vùng nào là vùng DUY NHẤT không giáp biển?",
+            "q": "[Cấp 1 - Dễ] Trong 6 vùng kinh tế – xã hội hiện nay của Việt Nam, vùng nào là vùng DUY NHẤT hoàn toàn không giáp biển?",
             "options": [
-                "Vùng Trung du và Miền núi Bắc Bộ",
-                "Vùng Tây Nguyên",
+                "Vùng Trung du và miền núi phía Bắc",
+                "Vùng Duyên hải Nam Trung Bộ và Tây Nguyên",
                 "Vùng Đông Nam Bộ",
-                "Vùng Đồng bằng Sông Hồng"
+                "Vùng Đồng bằng sông Hồng"
             ],
-            "correct": 1,
-            "explanation": "Tây Nguyên gồm 5 tỉnh cao nguyên nội địa (Kon Tum, Gia Lai, Đắk Lắk, Đắk Nông, Lâm Đồng), là vùng kinh tế duy nhất ở Việt Nam không có đường bờ biển.",
+            "correct": 0,
+            "explanation": "Theo 6 vùng kinh tế – xã hội hiện hành (34 tỉnh/TP), Trung du và miền núi phía Bắc (9 tỉnh nội địa) là vùng duy nhất không giáp biển; còn 5 vùng còn lại (kể cả Duyên hải Nam Trung Bộ và Tây Nguyên) đều giáp biển.",
             "visualImg": "assets/monuments/taynguyen.jpg",
-            "visualCaption": "Không gian văn hóa Cồng chiêng Tây Nguyên — vùng kinh tế duy nhất của Việt Nam không giáp biển.",
+            "visualCaption": "Không gian văn hóa Cồng chiêng Tây Nguyên nay thuộc vùng Duyên hải Nam Trung Bộ và Tây Nguyên kết nối liền mạch ra Biển Đông.",
             "visualCredit": "Ảnh: Bùi Thụy Đào Nguyên / Wikimedia Commons (CC BY-SA 3.0) • Nguồn: Bộ Văn hóa, Thể thao & Du lịch"
         },
         {
-            "q": "[Cấp 1 - Dễ] Loại đất chiếm diện tích lớn nhất và thích hợp nhất để trồng Cà phê ở Tây Nguyên là gì?",
+            "q": "[Cấp 1 - Dễ] Loại đất đặc trưng có diện tích lớn nhất cả nước tập trung trên các cao nguyên Tây Nguyên và thích hợp nhất để trồng Cà phê là gì?",
             "options": [
                 "Đất phù sa ngọt ven các con sông lớn",
                 "Đất phèn và đất mặn ở vùng trũng thấp",
-                "Đất đỏ bazan",
+                "Đất đỏ badan",
                 "Đất cát biển ven các dải cồn cát dài"
             ],
             "correct": 2,
-            "explanation": "Đất đỏ bazan ở Tây Nguyên có tầng phong hóa dày, giàu dinh dưỡng, là nền tảng tạo nên vùng chuyên canh cà phê lớn nhất cả nước.",
+            "explanation": "Đất đỏ badan trên các cao nguyên Tây Nguyên có tầng phong hóa dày, giàu dinh dưỡng và diện tích lớn nhất cả nước, là nền tảng tạo nên vùng chuyên canh cà phê đứng đầu Việt Nam.",
             "visualImg": "assets/monuments/taynguyen.jpg",
-            "visualCaption": "Vùng cao nguyên đất đỏ bazan Tây Nguyên là thủ phủ cà phê số 1 Việt Nam.",
+            "visualCaption": "Vùng cao nguyên đất đỏ badan là thủ phủ cà phê số 1 Việt Nam.",
             "visualCredit": "Ảnh: Bùi Thụy Đào Nguyên / Wikimedia Commons (CC BY-SA 3.0) • Nguồn: Báo Điện tử Chính phủ"
         }
     ],
@@ -223,7 +223,7 @@ window.GAME_DATA = window.GAME_DATA || {};
                 "Sông Sài Gòn",
                 "Sông Đồng Nai",
                 "Sông Vàm Cỏ",
-                "Sông Tiền Giang"
+                "Sông Tiền"
             ],
             "correct": 0,
             "explanation": "Bến Nhà Rồng tọa lạc tại ngã ba sông Sài Gòn – kênh Bến Nghé (TP. Hồ Chí Minh), nơi người thanh niên Nguyễn Tất Thành ra đi tìm đường cứu nước năm 1911.",
@@ -240,7 +240,7 @@ window.GAME_DATA = window.GAME_DATA || {};
                 "Dầu thô và khí tự nhiên thềm lục địa"
             ],
             "correct": 3,
-            "explanation": "Thềm lục địa phía Nam thuộc vùng Đông Nam Bộ là trung tâm khai thác dầu thô và khí đốt tự nhiên lớn nhất Việt Nam.",
+            "explanation": "Thềm lục địa phía Nam thuộc vùng Đông Nam Bộ (TP. Hồ Chí Minh) là trung tâm khai thác dầu thô và khí đốt tự nhiên lớn nhất Việt Nam.",
             "visualImg": "assets/monuments/bennharong.jpg",
             "visualCaption": "Cụm cảng biển và thềm lục địa Đông Nam Bộ là tâm điểm kinh tế hàng hải và dầu khí của cả nước.",
             "visualCredit": "Ảnh: Gary Todd / Wikimedia Commons (CC0) • Nguồn: Cổng TTĐT TP. Hồ Chí Minh"
@@ -248,7 +248,7 @@ window.GAME_DATA = window.GAME_DATA || {};
     ],
     "mon_cairang": [
         {
-            "q": "[Cấp 1 - Dễ] Hai nhánh sông chính của sông Mê Công khi chảy vào Đồng bằng Sông Cửu Long là gì?",
+            "q": "[Cấp 1 - Dễ] Hai nhánh sông chính của sông Mê Công khi chảy vào Đồng bằng sông Cửu Long là gì?",
             "options": [
                 "Sông Hồng và sông Thái Bình",
                 "Sông Tiền và sông Hậu",
@@ -256,13 +256,13 @@ window.GAME_DATA = window.GAME_DATA || {};
                 "Sông Hương và sông Thu Bồn"
             ],
             "correct": 1,
-            "explanation": "Sông Mê Công khi vào Đồng bằng Sông Cửu Long chia thành 2 nhánh lớn là sông Tiền và sông Hậu, đổ ra biển qua nhiều cửa sông.",
+            "explanation": "Sông Mê Công khi vào Đồng bằng sông Cửu Long chia thành 2 nhánh lớn là sông Tiền và sông Hậu, đổ ra biển qua nhiều cửa sông.",
             "visualImg": "assets/monuments/mekong_basin.png",
             "visualCaption": "Bản đồ lưu vực sông Mê Công chảy vào Việt Nam qua hai nhánh sông Tiền và sông Hậu.",
             "visualCredit": "Bản đồ: Shannon1 / Wikimedia Commons (CC BY-SA 4.0) • Nguồn: Ủy hội Sông Mê Công Việt Nam"
         },
         {
-            "q": "[Cấp 1 - Dễ] Cây sào tre dựng trên mũi ghe để treo mẫu nông sản bán tại Chợ nổi Cái Răng (Cần Thơ) gọi là gì?",
+            "q": "[Cấp 1 - Dễ] Cây sào tre dựng trên mũi ghe để treo mẫu nông sản bán tại Chợ nổi Cái Răng (TP. Cần Thơ) gọi là gì?",
             "options": [
                 "Cây Bẹo",
                 "Cột buồm gió mùa Tây Nam truyền thống",

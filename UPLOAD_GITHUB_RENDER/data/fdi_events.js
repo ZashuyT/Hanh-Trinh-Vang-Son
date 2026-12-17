@@ -1,5 +1,5 @@
 // ============================================================================
-// THE GOLDEN JOURNEY — INTERNATIONAL FDI MERCHANT SHIP EVENTS (npcEvents)
+// THE GOLDEN JOURNEY — INTERNATIONAL FDI MERCHANT SHIP EVENTS (2025–2026)
 // ============================================================================
 window.GAME_DATA = window.GAME_DATA || {};
 
@@ -44,22 +44,22 @@ window.GAME_DATA.npcEvents = [
         "story": "Phái đoàn đầu tư cảng nước sâu trên Tàu FDI đang khảo sát quy mô vùng biển Việt Nam để mở rộng tuyến thương mại quốc tế. Hãy cung cấp thông tin địa lý biển đảo chính xác để nhận gói tài trợ FDI!",
         "q": "Hai quần đảo xa bờ giữ vị trí chiến lược về an ninh – hàng hải trên vùng biển rộng khoảng 1 triệu km² của Việt Nam thuộc đơn vị hành chính nào?",
         "options": [
-            "Hoàng Sa (Đà Nẵng) và Trường Sa (Khánh Hòa)",
-            "Hoàng Sa (Quảng Ninh) và Trường Sa (Bà Rịa – Vũng Tàu)",
-            "Hoàng Sa (Thừa Thiên Huế) và Trường Sa (Kiên Giang)",
-            "Hoàng Sa (Quảng Ngãi) và Trường Sa (Ninh Thuận)"
+            "Hoàng Sa (TP. Đà Nẵng) và Trường Sa (tỉnh Khánh Hòa)",
+            "Hoàng Sa (tỉnh Quảng Ninh) và Trường Sa (TP. Hồ Chí Minh)",
+            "Hoàng Sa (TP. Huế) và Trường Sa (tỉnh An Giang)",
+            "Hoàng Sa (tỉnh Quảng Ngãi) và Trường Sa (tỉnh Lâm Đồng)"
         ],
         "correct": 0,
-        "explanation": "Vùng biển Việt Nam rộng khoảng 1 triệu km² trên Biển Đông, trong đó huyện đảo Hoàng Sa trực thuộc TP. Đà Nẵng và huyện đảo Trường Sa trực thuộc tỉnh Khánh Hòa.",
+        "explanation": "Vùng biển Việt Nam rộng khoảng 1 triệu km² trên Biển Đông, trong đó quần đảo Hoàng Sa trực thuộc TP. Đà Nẵng và quần đảo Trường Sa trực thuộc tỉnh Khánh Hòa.",
         "visualImg": "assets/monuments/halong.jpg",
-        "visualCaption": "Biển Đông của Việt Nam rộng khoảng 1 triệu km² với hàng ngàn đảo ven bờ và hai quần đảo Hoàng Sa, Trường Sa.",
+        "visualCaption": "Biển Đông của Việt Nam rộng khoảng 1 triệu km² với hàng ngàn đảo ven bờ và hai quần đảo Hoàng Sa (TP. Đà Nẵng), Trường Sa (Khánh Hòa).",
         "visualCredit": "Ảnh: NKSTTSSHNVN / Wikimedia Commons (CC BY-SA 4.0) • Nguồn: Luật Biển Việt Nam 2012"
     },
     {
         "title": "Khảo Sát Trung Tâm Thu Hút FDI & Cảng Nước Sâu Quốc Tế",
         "npcName": "🚢 Thương Đoàn Quốc Tế (Tàu FDI)",
         "story": "Đoàn doanh nghiệp logistics châu Âu đang chọn khu vực đặt trung tâm trung chuyển container kết hợp cụm khu công nghiệp công nghệ cao tại Việt Nam!",
-        "q": "Vì sao Đông Nam Bộ luôn dẫn đầu cả nước về thu hút vốn FDI và giá trị xuất khẩu công nghiệp chế biến, chế tạo?",
+        "q": "Vì sao Đông Nam Bộ dẫn đầu cả nước về quy mô thu hút vốn FDI và phát triển công nghiệp chế biến, chế tạo?",
         "options": [
             "Sở hữu diện tích đất trồng lúa lớn nhất và nguồn than đá Antraxit dồi dào nhất nước",
             "Có mật độ rừng tự nhiên lớn nhất và trữ lượng quặng Bô-xít đứng đầu cả nước",
@@ -67,9 +67,9 @@ window.GAME_DATA.npcEvents = [
             "Vị trí cửa ngõ quốc tế, hạ tầng khu công nghiệp đồng bộ và cảng nước sâu Cái Mép – Thị Vải"
         ],
         "correct": 3,
-        "explanation": "Đông Nam Bộ hội tụ vị trí trung tâm giao thương quốc tế, lao động lành nghề, hạ tầng khu công nghiệp phát triển sớm và cụm cảng nước sâu Cái Mép – Thị Vải đón siêu tàu mẹ.",
+        "explanation": "Đông Nam Bộ (TP. Hồ Chí Minh, Đồng Nai, Tây Ninh) hội tụ vị trí trung tâm giao thương quốc tế, lao động lành nghề, hạ tầng khu công nghiệp phát triển sớm và cụm cảng nước sâu Cái Mép – Thị Vải đón siêu tàu mẹ.",
         "visualImg": "assets/monuments/bennharong.jpg",
-        "visualCaption": "Đông Nam Bộ với hạt nhân TP. Hồ Chí Minh và cụm cảng Cái Mép – Thị Vải là đầu tàu thu hút FDI số 1 cả nước.",
+        "visualCaption": "Đông Nam Bộ với hạt nhân TP. Hồ Chí Minh và cụm cảng Cái Mép – Thị Vải là đầu tàu thu hút FDI hàng đầu cả nước.",
         "visualCredit": "Ảnh: Gary Todd / Wikimedia Commons (CC0) • Nguồn: Cổng TTĐT TP. Hồ Chí Minh"
     }
 ];

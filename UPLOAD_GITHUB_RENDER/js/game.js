@@ -1785,7 +1785,7 @@
             return speakQueue([text], options);
         },
         speakSample() {
-            const sample = "Chào Thuyền Trưởng! Bé Nghé sẽ cùng bạn khám phá ĐBSCL, ĐBSH và TD & MN Bắc Bộ để chinh phục 15 ⭐ Vinh Quang nhé!";
+            const sample = "Chào Thuyền Trưởng! Bé Nghé sẽ cùng bạn khám phá ĐBSCL, ĐBSH và Trung du, miền núi phía Bắc để chinh phục 15 ⭐ Vinh Quang nhé!";
             return speakQueue([sample], { force: true });
         },
         isSpeaking() { return isSpeaking; },
@@ -2035,7 +2035,8 @@ class GoldenJourneyGame {
     }
 
     createEmptyLobbySeats() {
-        return window.GAME_DATA.shipArchetypes.map((arch, idx) => ({
+        const MAX_LOBBY_PLAYERS = 5;
+        return window.GAME_DATA.shipArchetypes.slice(0, MAX_LOBBY_PLAYERS).map((arch, idx) => ({
             seatIndex: idx,
             name: idx === 0 ? "Thuyền Trưởng Hồng Hà" : "Đang chờ người chơi...",
             vesselTitle: arch.vesselTitle,
@@ -2517,12 +2518,12 @@ class GoldenJourneyGame {
             return quiz.hint.trim();
         }
         const regNames = [
-            "Trung du & Miền núi Bắc Bộ",
-            "Đồng bằng Sông Hồng",
-            "Bắc Trung Bộ & Duyên hải Miền Trung",
-            "Tây Nguyên",
+            "Trung du và miền núi phía Bắc",
+            "Đồng bằng sông Hồng",
+            "Bắc Trung Bộ",
+            "Duyên hải Nam Trung Bộ và Tây Nguyên",
             "Đông Nam Bộ",
-            "Đồng bằng Sông Cửu Long"
+            "Đồng bằng sông Cửu Long"
         ];
         const correctOpt = (quiz && Array.isArray(quiz.options) && quiz.correct !== undefined && quiz.options[quiz.correct])
             ? String(quiz.options[quiz.correct]).trim().toLowerCase()
@@ -2550,15 +2551,16 @@ class GoldenJourneyGame {
             "hạn chế lớn nhất", "biện pháp hàng đầu", "nguyên nhân chính", "quan trọng nhất",
             "đặc trưng nhất", "lớn nhất", "cao nhất", "nhiều nhất", "nhỏ nhất", "duy nhất",
             "chủ yếu", "dẫn đầu", "năng suất", "sản lượng", "mùa mưa lệch", "xâm nhập mặn",
-            "đất đỏ bazan", "đất bazan", "đất phèn", "đê ngăn lũ", "nước trồi", "thuận thiên",
+            "đất đỏ badan", "đất badan", "đất phèn", "đê ngăn lũ", "nước trồi", "thuận thiên",
             "3 đai cao", "Thu – Đông", "Thu - Đông", "mùa đông", "mùa khô", "gió Lào", "gió Phơn",
             "Vụ Đông", "Karst", "số 1", "KHÔNG",
-            // Nhóm địa danh, khoáng sản & kinh tế tiêu biểu
-            "BTB & DH Miền Trung", "TD & MN Bắc Bộ", "ĐB Sông Cửu Long", "ĐB Sông Hồng",
+            // Nhóm địa danh, khoáng sản & kinh tế tiêu biểu (Chuẩn 2025–2026)
+            "DHNTB & Tây Nguyên", "TD&MN phía Bắc", "Bắc Trung Bộ", "ĐB sông Cửu Long", "ĐB sông Hồng",
             "Cái Mép – Thị Vải", "Cái Mép - Thị Vải", "Tam Giang – Cầu Hai", "Tam Giang - Cầu Hai",
             "Hồ Dầu Tiếng", "Đèo Hải Vân", "Đông Nam Bộ", "Quốc lộ 19", "Quảng Ninh",
-            "Tây Nguyên", "Hải Phòng", "Sóc Trăng", "Quy Nhơn", "Sông Hồng", "Sông Tiền",
-            "Sông Hậu", "Cần Thơ", "Đà Nẵng", "Lào Cai", "Cái Lân", "Tiên Sa", "Sông Đà",
+            "Tây Nguyên", "Hải Phòng", "Quảng Trị", "Quy Nhơn", "Sông Hồng", "Sông Tiền",
+            "Sông Hậu", "Cần Thơ", "Đà Nẵng", "Lào Cai", "Cái Lân", "Chân Mây", "Tiên Sa", "Sông Đà",
+            "TP. Huế", "Gia Lai", "Khánh Hòa", "Lâm Đồng", "An Giang", "Hoàng Sa", "Trường Sa",
             "Than đá", "Antraxit", "Cà Mau", "TP.HCM", "Sê San", "Srêpốk", "Apatit",
             "Bô-xít", "Dầu mỏ", "Cà phê", "Cao su", "ĐBSCL", "ĐBSH", "GRDP", "ST25", "Chè", "FDI"
         ].sort((a, b) => b.length - a.length);
@@ -2683,12 +2685,12 @@ class GoldenJourneyGame {
 
     buildKnowledgeProfileTabHtml(prof) {
         const regionNames = [
-            "1. TD & MN Bắc Bộ",
-            "2. ĐB Sông Hồng",
-            "3. BTB & DH Miền Trung",
-            "4. Tây Nguyên",
+            "1. TD&MN phía Bắc",
+            "2. ĐB sông Hồng",
+            "3. Bắc Trung Bộ",
+            "4. DHNTB & Tây Nguyên",
             "5. Đông Nam Bộ",
-            "6. ĐB Sông Cửu Long"
+            "6. ĐB sông Cửu Long"
         ];
         const stats = prof.regionStats || {};
         const rows = regionNames.map((label, rId) => {
@@ -2938,12 +2940,12 @@ class GoldenJourneyGame {
     buildStudySheetHtmlString() {
         const prof = window.PLAYER_PROFILE ? window.PLAYER_PROFILE.get() : { name: "Thuyền Trưởng", regionStats: {}, missedBank: [] };
         const regionNames = [
-            "1. Trung du & Miền núi Bắc Bộ",
-            "2. Đồng bằng Sông Hồng",
-            "3. Bắc Trung Bộ & Duyên hải Miền Trung",
-            "4. Tây Nguyên",
+            "1. Trung du và miền núi phía Bắc",
+            "2. Đồng bằng sông Hồng",
+            "3. Bắc Trung Bộ",
+            "4. Duyên hải Nam Trung Bộ và Tây Nguyên",
             "5. Đông Nam Bộ",
-            "6. Đồng bằng Sông Cửu Long"
+            "6. Đồng bằng sông Cửu Long"
         ];
         const srcMap = { monument: "Di tích", mine: "Mỏ tài nguyên", fdi: "Vận đơn FDI", storm: "Giông Bão" };
         const regionRowsHtml = regionNames.map((name, idx) => {
@@ -3648,9 +3650,14 @@ class GoldenJourneyGame {
         // ====================================================================
         // VIEW 2: INSIDE A WAITING ROOM LOBBY (5 PLAYER SEATS, RANDOM SHIPS)
         // ====================================================================
-        const seats = this.roomState.seats || [];
+        const MAX_LOBBY_PLAYERS = 5;
+        const seats = (this.roomState.seats || []).slice(0, MAX_LOBBY_PLAYERS);
+        if (Array.isArray(this.roomState.seats) && this.roomState.seats.length > MAX_LOBBY_PLAYERS) {
+            this.roomState.seats = seats;
+        }
         const activeSeats = seats.filter(s => s.type === "human" || s.type === "ai");
-        const canStart = activeSeats.length >= 1 && activeSeats.length <= 5;
+        const isRoomFull = activeSeats.length >= MAX_LOBBY_PLAYERS;
+        const canStart = activeSeats.length >= 2 && activeSeats.length <= MAX_LOBBY_PLAYERS;
 
         const slotsHtml = seats.map((seat, idx) => {
             const isLocalSeat = (seat.clientId === this.clientId || idx === this.roomState.localSeatIdx);
@@ -3685,9 +3692,10 @@ class GoldenJourneyGame {
                 cardClass = "slot-empty";
                 titleDisplay = `Vị trí #${idx + 1} <span class="slot-status-pill empty-pill">Slot trống</span>`;
                 subText = this.isGameStarted ? "Vị trí trống trong trận đấu này" : "Đang chờ người chơi tham gia hoặc thêm Tàu Máy (Bot)...";
-                if (this.roomState.isHost && !this.isGameStarted) {
+                if (this.roomState.isHost && !this.isGameStarted && !isRoomFull) {
+                    const disableAddBot = Boolean(this._seatActionInFlight);
                     actionButtons = `
-                        <button class="btn-trade-action" onclick="window.GAME.hostAddBotToSeat(${idx})">
+                        <button class="btn-trade-action" ${disableAddBot ? 'disabled' : ''} onclick="window.GAME.hostAddBotToSeat(${idx})">
                             + Thêm Tàu Máy (Bot)
                         </button>
                     `;
@@ -4300,6 +4308,15 @@ class GoldenJourneyGame {
 
     async hostAddBotToSeat(seatIdx) {
         if (!this.roomState.code || !this.roomState.isHost) return;
+        if (this._seatActionInFlight) return;
+        const MAX_LOBBY_PLAYERS = 5;
+        const seats = (this.roomState.seats || []).slice(0, MAX_LOBBY_PLAYERS);
+        const activeCount = seats.filter(s => s.type === "human" || s.type === "ai").length;
+        if (seatIdx < 0 || seatIdx >= MAX_LOBBY_PLAYERS || activeCount >= MAX_LOBBY_PLAYERS) {
+            this.showToast("⚠️ Phòng đã đủ 5 thuyền trưởng!");
+            return;
+        }
+        this._seatActionInFlight = true;
         try {
             const resp = await fetch("/api/room/update-seat", {
                 method: "POST",
@@ -4312,17 +4329,25 @@ class GoldenJourneyGame {
             });
             const data = await resp.json();
             if (data && data.ok && data.room) {
-                this.roomState.seats = data.room.seats;
+                this.roomState.seats = (data.room.seats || []).slice(0, MAX_LOBBY_PLAYERS);
                 this.roomState.version = data.room.version;
                 this.broadcastRoomMessage({ type: "ROOM_UPDATED", roomState: this.roomState });
                 this.renderWaitingScreen();
                 this.showToast(`🤖 Đã thêm Tàu Máy (Bot) vào Slot #${seatIdx + 1}!`);
+            } else if (data && data.error) {
+                this.showToast(`⚠️ ${data.error}`);
             }
-        } catch (e) {}
+        } catch (e) {
+        } finally {
+            this._seatActionInFlight = false;
+        }
     }
 
     async hostClearSeat(seatIdx) {
         if (!this.roomState.code || !this.roomState.isHost) return;
+        if (this._seatActionInFlight) return;
+        const MAX_LOBBY_PLAYERS = 5;
+        this._seatActionInFlight = true;
         try {
             const resp = await fetch("/api/room/update-seat", {
                 method: "POST",
@@ -4335,13 +4360,16 @@ class GoldenJourneyGame {
             });
             const data = await resp.json();
             if (data && data.ok && data.room) {
-                this.roomState.seats = data.room.seats;
+                this.roomState.seats = (data.room.seats || []).slice(0, MAX_LOBBY_PLAYERS);
                 this.roomState.version = data.room.version;
                 this.broadcastRoomMessage({ type: "ROOM_UPDATED", roomState: this.roomState });
                 this.renderWaitingScreen();
                 this.showToast(`🪑 Đã làm trống Vị trí #${seatIdx + 1}.`);
             }
-        } catch (e) {}
+        } catch (e) {
+        } finally {
+            this._seatActionInFlight = false;
+        }
     }
 
     async leaveMultiplayerRoom() {
@@ -5284,21 +5312,21 @@ class GoldenJourneyGame {
                 () => {
                     if (!this.state || !this.state.isTutorial || this.state.tutorialStep !== 5) return;
                     const pool = (window.GAME_DATA && Array.isArray(window.GAME_DATA.fdiManifestsPool)) ? window.GAME_DATA.fdiManifestsPool : [];
-                    const sampleManifest = pool.find(m => m && !m.isValid && /Tây Nguyên/i.test(JSON.stringify(m)))
+                    const sampleManifest = pool.find(m => m && !m.isValid && m.id === "fdi_m5")
                         || pool.find(m => m && !m.isValid)
                         || {
                             id: "tut_fdi_sample",
                             code: "FDI-TUT-01",
-                            title: "Vận Đơn Cà Phê Robusta Xuất Khẩu",
+                            title: "Vận Đơn Chè Shan Tuyết Xuất Khẩu",
                             fields: [
-                                { label: "Hàng hóa", value: "Cà phê Robusta nguyên hạt" },
-                                { label: "Xuất xứ", value: "Đắk Lắk – Gia Lai (Tây Nguyên)" },
-                                { label: "Cảng xuất bến", value: "Cảng biển nội vùng Tây Nguyên (xuất tàu trực tiếp ra Biển Đông)" },
-                                { label: "Ghi chú", value: "Tây Nguyên là thủ phủ cà phê số 1 cả nước trên đất đỏ bazan" }
+                                { label: "Hàng hóa", value: "Chè Shan tuyết và nông sản cận nhiệt" },
+                                { label: "Xuất xứ", value: "Tỉnh Sơn La (Trung du và miền núi phía Bắc)" },
+                                { label: "Cảng xuất bến", value: "Xuất thẳng bằng tàu biển qua Cảng biển Sơn La" },
+                                { label: "Ghi chú", value: "Trung du và miền núi phía Bắc dẫn đầu cả nước về cây Chè" }
                             ],
                             isValid: false,
                             errorFieldIndex: 2,
-                            explanation: "Tây Nguyên là vùng kinh tế DUY NHẤT Việt Nam không giáp biển — hàng phải trung chuyển ra Cảng Quy Nhơn (Duyên hải Miền Trung)!"
+                            explanation: "Trung du và miền núi phía Bắc là vùng kinh tế – xã hội duy nhất Việt Nam không giáp biển nên tỉnh Sơn La không có cảng biển — hàng phải vận chuyển ra cụm cảng Hải Phòng – Cái Lân!"
                         };
                     ui.showActionTask(
                         "Chương 5/6 • Kiểm Định FDI",
@@ -6472,13 +6500,20 @@ class GoldenJourneyGame {
     }
 
     async startRoomGameSession(enableSandbox = false) {
-        const activeSeats = (this.roomState.seats || []).filter(s => s.type === "human" || s.type === "ai");
+        const MAX_LOBBY_PLAYERS = 5;
+        const normalizedSeats = (this.roomState.seats || []).slice(0, MAX_LOBBY_PLAYERS);
+        this.roomState.seats = normalizedSeats;
+        const activeSeats = normalizedSeats.filter(s => s.type === "human" || s.type === "ai");
+        if (!enableSandbox && activeSeats.length < 2) {
+            this.showToast("⚠️ Cần tối thiểu 2 thuyền trưởng (người hoặc Tàu Máy) để bắt đầu!");
+            return;
+        }
         if (activeSeats.length < 1) {
             this.showToast("⚠️ Cần tối thiểu 1 người chơi trong phòng để bắt đầu!");
             return;
         }
-        if (activeSeats.length > 5) {
-            this.showToast("⚠️ Tối đa 5 người chơi trong 1 phòng!");
+        if (activeSeats.length > MAX_LOBBY_PLAYERS) {
+            this.showToast("⚠️ Phòng chỉ cho phép tối đa 5 thuyền trưởng!");
             return;
         }
 
@@ -9051,24 +9086,24 @@ class GoldenJourneyGame {
     // ------------------------------------------------------------------------
     pickRegionalVesselTitle(regionId, usedVesselTitles = new Set()) {
         const pools = (window.GAME_DATA && window.GAME_DATA.regionVesselNames) || {
-            0: ["Tàu Than Cái Lân", "Tàu Vịnh Hạ Long", "Tàu Hải Trình Vân Đồn"],
-            1: ["Tàu Bạch Đằng", "Tàu Cảng Hải Phòng", "Tàu Viễn Dương Hồng Hà"],
-            2: ["Tàu Tiên Sa", "Tàu Sông Hàn", "Tàu Nghinh Phong Miền Trung"],
-            3: ["Tàu Thị Nại", "Tàu Hàng Quy Nhơn", "Tàu Cao Nguyên Hướng Biển"],
-            4: ["Tàu Hàng Cái Mép", "Tàu Cửa Thị Vải", "Tàu Viễn Hải Sài Gòn"],
-            5: ["Tàu Tây Đô", "Tàu Hậu Giang", "Tàu Phương Nam Cửu Long"]
+            0: ["Tàu Sông Đà", "Tàu Sơn Cước", "Tàu Hoàng Liên"],
+            1: ["Tàu Bạch Đằng", "Tàu Thăng Long", "Tàu Vịnh Hạ Long"],
+            2: ["Tàu Hương Giang", "Tàu Trường Sơn", "Tàu Chân Mây"],
+            3: ["Tàu Đại Ngàn – Biển Đông", "Tàu Hoàng Sa – Trường Sa", "Tàu Tiên Sa"],
+            4: ["Tàu Sài Gòn – Cái Mép", "Tàu Phương Nam", "Tàu Cửa Thị Vải"],
+            5: ["Tàu Cửu Long", "Tàu Phù Sa", "Tàu Tây Đô"]
         };
         const targetRegion = (regionId !== undefined && regionId !== null && pools[regionId]) ? regionId : 4;
-        const primaryPool = pools[targetRegion] || pools[4] || ["Tàu Viễn Hải Sài Gòn"];
+        const primaryPool = pools[targetRegion] || pools[4] || ["Tàu Sài Gòn – Cái Mép"];
         const availablePrimary = primaryPool.filter(name => !usedVesselTitles.has(name));
         let chosen = null;
         if (availablePrimary.length > 0) {
-            chosen = availablePrimary[Math.floor(Math.random() * availablePrimary.length)];
+            chosen = availablePrimary[0];
         } else {
             const allNames = Object.values(pools).flat();
             const availableAny = allNames.filter(name => !usedVesselTitles.has(name));
             chosen = availableAny.length > 0
-                ? availableAny[Math.floor(Math.random() * availableAny.length)]
+                ? availableAny[0]
                 : primaryPool[0];
         }
         usedVesselTitles.add(chosen);
@@ -9195,7 +9230,7 @@ class GoldenJourneyGame {
         const portTile = (this.world && Array.isArray(this.world.hexTiles))
             ? this.world.hexTiles.find(t => t.isPort && t.regionId === regId)
             : null;
-        const shortPortMap = { 0: "Cái Lân", 1: "Hải Phòng", 2: "Tiên Sa", 3: "Quy Nhơn", 4: "Cái Mép", 5: "Cần Thơ" };
+        const shortPortMap = { 0: "Cái Lân", 1: "Hải Phòng", 2: "Chân Mây", 3: "Quy Nhơn", 4: "Cái Mép", 5: "Cần Thơ" };
         const portShort = shortPortMap[regId] || (portTile ? portTile.portName : "Thương Cảng");
 
         const msg = (localP.charterRegionId !== undefined && localP.charterRegionId !== null)
@@ -11211,10 +11246,10 @@ class GoldenJourneyGame {
     resetAllPortInventories(notify = true) {
         this.portResetRemainingSec = this.portResetIntervalSec;
         const portNames = [
-            "Thương Cảng Cái Lân (Quảng Ninh)",
+            "Thương Cảng Cái Lân (Cửa ngõ TD&MN phía Bắc)",
             "Thương Cảng Hải Phòng",
-            "Thương Cảng Tiên Sa (Đà Nẵng)",
-            "Thương Cảng Liên Vùng Tây Nguyên – Quy Nhơn",
+            "Thương Cảng Chân Mây (TP. Huế)",
+            "Thương Cảng Quy Nhơn (Gia Lai)",
             "Thương Cảng Quốc Tế Cái Mép – Sài Gòn",
             "Thương Cảng Cần Thơ – Cửu Long"
         ];
@@ -11299,7 +11334,7 @@ class GoldenJourneyGame {
         }
 
         if (notify && this.isGameStarted) {
-            const shortNames = ["Cái Lân", "Hải Phòng", "Tiên Sa", "Quy Nhơn", "Cái Mép", "Cần Thơ"];
+            const shortNames = ["Cái Lân", "Hải Phòng", "Chân Mây", "Quy Nhơn", "Cái Mép", "Cần Thơ"];
             const stockedEntries = [];
             const insStockedNames = [];
             for (let rId = 0; rId < 6; rId++) {
@@ -11422,7 +11457,7 @@ class GoldenJourneyGame {
             : ((portHex && portHex.region && typeof portHex.region.id === "number") ? portHex.region.id : 0);
         const targetPortLabel = (portHex && portHex.portName)
             ? portHex.portName
-            : "Thương Cảng Cái Lân (Quảng Ninh)";
+            : "Thương Cảng Cái Lân (Cửa ngõ TD&MN phía Bắc)";
 
         if (reset || !this.tutorialState.activeSecretOrder) {
             this.tutorialState.activeSecretOrder = {
@@ -11432,7 +11467,7 @@ class GoldenJourneyGame {
                 completed: false,
                 isDecoded: true,
                 title: "🕵️ Đơn Hàng Mật: Cảng Biển Miền Đông Bắc",
-                clue: "Cảng nước sâu thuộc tỉnh ven biển duy nhất của Trung du & Miền núi Bắc Bộ — cửa ngõ Vịnh Hạ Long!",
+                clue: "Cảng cửa ngõ ra biển Đông Bắc phục vụ Trung du và miền núi phía Bắc (vùng duy nhất không giáp biển) — ngay gần Vịnh Hạ Long!",
                 targetPortId,
                 portRegionId: targetPortId,
                 portLabel: targetPortLabel,
@@ -14143,7 +14178,7 @@ class GoldenJourneyGame {
         if (!this.insuranceUnlockedNotified && this.matchElapsedSec >= 20 * 60) {
             this.insuranceUnlockedNotified = true;
             if (!this.roomState.code || this.roomState.isHost) {
-                const shortNames = ["Cái Lân", "Hải Phòng", "Tiên Sa", "Quy Nhơn", "Cái Mép", "Cần Thơ"];
+                const shortNames = ["Cái Lân", "Hải Phòng", "Chân Mây", "Quy Nhơn", "Cái Mép", "Cần Thơ"];
                 const insIndices = [0, 1, 2, 3, 4, 5];
                 for (let i = insIndices.length - 1; i > 0; i--) {
                     const j = Math.floor(Math.random() * (i + 1));
@@ -15147,7 +15182,7 @@ class GoldenJourneyGame {
         const qTot = localP ? (localP.quizTotal || 0) : 0;
         const accText = qTot > 0 ? `${qCorr}/${qTot} câu (${Math.round((qCorr / qTot) * 100)}%)` : "Chưa trả lời câu nào";
 
-        const regNames = ["TD & MN Bắc Bộ", "ĐB Sông Hồng", "DH Miền Trung", "Tây Nguyên", "Đông Nam Bộ", "ĐB Sông Cửu Long"];
+        const regNames = ["TD&MN phía Bắc", "ĐB sông Hồng", "Bắc Trung Bộ", "DHNTB & Tây Nguyên", "Đông Nam Bộ", "ĐB sông Cửu Long"];
         const sessStats = (this.state && this.state.sessionRegionStats) || {};
         let bestRegText = "Chưa có dữ liệu";
         let bestScore = -1;
@@ -16120,51 +16155,51 @@ class GoldenJourneyGame {
     getAtlasRegionMeta(regionId) {
         const metaMap = {
             0: {
-                shortTab: "TD&MN Bắc Bộ",
-                portName: "Cảng Cái Lân",
+                shortTab: "TD&MN phía Bắc",
+                portName: "Cửa ngõ Cảng Cái Lân (liên vùng)",
                 tips: [
-                    "<strong>Từ khóa Quiz dễ gặp:</strong> <strong>Quảng Ninh</strong> là tỉnh duy nhất của vùng có biển; dẫn đầu cả nước về <strong>khoáng sản (than Antraxit)</strong>, <strong>thủy điện</strong> và <strong>chè Shan tuyết</strong>.",
-                    "<strong>Liên kết giao thương:</strong> Ôm <em>Chè Shan &amp; Than Quảng Ninh</em> từ Cảng Cái Lân xuôi Nam sang Miền Trung / Nam Bộ ăn chênh lệch tới <span class=\"hl-mint\">+5 💰 Xu</span>!"
+                    "<strong>Từ khóa Quiz dễ gặp:</strong> <strong>Vùng kinh tế duy nhất không giáp biển</strong> (9 tỉnh); dẫn đầu cả nước về <strong>khoáng sản kim loại – apatit</strong>, <strong>thủy điện sông Đà</strong> và <strong>cây chè</strong>.",
+                    "<strong>Liên kết giao thương:</strong> Ôm <em>Chè Shan &amp; Quế – Hồi</em> từ cửa ngõ Cảng Cái Lân xuôi Nam sang Miền Trung / Nam Bộ ăn chênh lệch tới <span class=\"hl-mint\">+5 💰 Xu</span>!"
                 ]
             },
             1: {
-                shortTab: "ĐB Sông Hồng",
-                portName: "Cảng Hải Phòng",
+                shortTab: "ĐB sông Hồng",
+                portName: "Cảng Hải Phòng – Cái Lân",
                 tips: [
-                    "<strong>Từ khóa Quiz dễ gặp:</strong> Phù sa hệ thống sông Hồng – Thái Bình, có <strong>hệ thống đê ngăn lũ</strong>; khí hậu có mùa đông lạnh giúp phát triển <strong>vụ Đông</strong> thành vụ chính và <strong>năng suất lúa cao nhất cả nước</strong>.",
-                    "<strong>Liên kết giao thương:</strong> Cảng Hải Phòng kết nối nhanh với Cái Lân &amp; tuyến xuyên Việt — trung tâm trao đổi <em>Gốm Bát Tràng &amp; Lụa cổ</em>."
+                    "<strong>Từ khóa Quiz dễ gặp:</strong> Gồm 6 tỉnh/TP (kể cả <strong>Quảng Ninh</strong>); châu thổ có <strong>hệ thống đê ngăn lũ</strong>, <strong>bể than antraxit lớn nhất nước</strong>, <strong>Vịnh Hạ Long</strong> và <strong>rau màu vụ Đông</strong>.",
+                    "<strong>Liên kết giao thương:</strong> Cảng Hải Phòng kết nối nhanh cụm cảng Bắc Bộ &amp; tuyến xuyên Việt — trung tâm trao đổi <em>Gốm Bát Tràng &amp; Lụa cổ</em>."
                 ]
             },
             2: {
-                shortTab: "BTB & DH Miền Trung",
-                portName: "Cảng Tiên Sa",
+                shortTab: "Bắc Trung Bộ",
+                portName: "Cảng Chân Mây (TP. Huế)",
                 tips: [
-                    "<strong>Từ khóa Quiz dễ gặp:</strong> Lãnh thổ hẹp ngang; mùa hạ chịu <strong>gió Phơn Tây Nam khô nóng (Gió Lào)</strong>; mùa mưa bão <strong>lệch về thu – đông</strong>; thế mạnh <strong>kinh tế biển tổng hợp &amp; Con đường Di sản</strong>.",
-                    "<strong>Liên kết giao thương:</strong> Vị trí bản lề giữa Bắc – Nam giúp Cảng Tiên Sa xoay vòng Đặc sản hai đầu đất nước cực nhanh."
+                    "<strong>Từ khóa Quiz dễ gặp:</strong> 5 tỉnh/TP <strong>100% giáp biển</strong> (eo đất hẹp nhất tại <strong>Quảng Trị</strong>); lát cắt địa hình Tây – Đông; <strong>gió Phơn Tây Nam (Gió Lào)</strong>; mùa mưa bão <strong>lệch Thu – Đông</strong>; <strong>Phong Nha – Kẻ Bàng &amp; Cố đô Huế</strong>.",
+                    "<strong>Liên kết giao thương:</strong> Vị trí bản lề Bắc – Nam giúp Cảng Chân Mây xoay vòng Đặc sản hai đầu đất nước cực nhanh."
                 ]
             },
             3: {
-                shortTab: "Tây Nguyên",
-                portName: "Cảng Quy Nhơn",
+                shortTab: "DHNTB & Tây Nguyên",
+                portName: "Cảng Quy Nhơn (Gia Lai)",
                 tips: [
-                    "<strong>Từ khóa Quiz dễ gặp:</strong> <strong>Vùng duy nhất không giáp biển</strong>, địa hình cao nguyên xếp tầng phủ <strong>đất đỏ bazan</strong>; đứng số 1 cả nước về <strong>cà phê</strong>, trữ lượng <strong>quặng Bô-xít</strong> khổng lồ.",
-                    "<strong>Liên kết giao thương:</strong> Xuất khẩu <em>Cà phê Buôn Ma Thuột &amp; Hồ tiêu</em> ra biển qua cửa ngõ <strong>Cảng Quy Nhơn</strong> sang hai miền Bắc – Nam."
+                    "<strong>Từ khóa Quiz dễ gặp:</strong> 6 tỉnh/TP <strong>100% giáp biển</strong>; kết hợp cao nguyên <strong>đất đỏ badan</strong> (số 1 <strong>cà phê, hồ tiêu, bô-xít</strong>) với <strong>cảng nước sâu</strong>, nghề muối Sa Huỳnh – Cà Ná và <strong>Hoàng Sa (Đà Nẵng) – Trường Sa (Khánh Hòa)</strong>.",
+                    "<strong>Liên kết giao thương:</strong> Xuất khẩu <em>Cà phê Bazan &amp; Yến sào Khánh Hòa</em> qua Cảng Quy Nhơn sang hai miền Bắc – Nam."
                 ]
             },
             4: {
                 shortTab: "Đông Nam Bộ",
-                portName: "Cảng Cái Mép – Sài Gòn",
+                portName: "Cảng Cái Mép – Sài Gòn (TP. HCM)",
                 tips: [
-                    "<strong>Từ khóa Quiz dễ gặp:</strong> <strong>Đầu tàu kinh tế số 1 Việt Nam</strong> (dẫn đầu GDP, công nghiệp công nghệ cao, FDI); thủ phủ <strong>cây cao su</strong> và khai thác <strong>dầu khí thềm lục địa</strong>.",
+                    "<strong>Từ khóa Quiz dễ gặp:</strong> 3 tỉnh/TP (<strong>TP. Hồ Chí Minh, Đồng Nai, Tây Ninh</strong>); <strong>đầu tàu kinh tế</strong> (GRDP, công nghiệp, FDI); đứng đầu <strong>cây cao su</strong> và <strong>dầu khí thềm lục địa</strong>.",
                     "<strong>Liên kết giao thương:</strong> Trong game, Đông Nam Bộ luôn là <span class=\"hl-mint\">🌐 Vùng Tự Do (Thuế cập bến 0 💰)</span> — bến đỗ an toàn nhất khi kẹt Xu!"
                 ]
             },
             5: {
-                shortTab: "ĐB Sông Cửu Long",
+                shortTab: "ĐB sông Cửu Long",
                 portName: "Cảng Cần Thơ – Cửu Long",
                 tips: [
-                    "<strong>Từ khóa Quiz dễ gặp:</strong> Đồng bằng châu thổ rộng nhất (~40.000 km²), <strong>vựa lúa số 1 Việt Nam</strong> (&gt;50% sản lượng lúa, &gt;90% xuất khẩu gạo ST25) và dẫn đầu <strong>thủy sản, trái cây nhiệt đới</strong>.",
-                    "<strong>Liên kết giao thương:</strong> Gần kề Đông Nam Bộ (kết nối chế biến – xuất khẩu) và cực lời khi chở <em>Gạo thơm ST25</em> ngược ra Miền Bắc bán giá <span class=\"hl-mint\">7 💰 Xu</span>!"
+                    "<strong>Từ khóa Quiz dễ gặp:</strong> 5 tỉnh/TP; châu thổ rộng nhất cả nước (trên 40 nghìn km²), <strong>vựa lúa số 1 Việt Nam</strong> (gạo thơm ST25 – TP. Cần Thơ) và dẫn đầu <strong>thủy sản, trái cây nhiệt đới</strong>.",
+                    "<strong>Liên kết giao thương:</strong> Gần kề Đông Nam Bộ và cực lời khi chở <em>Gạo thơm ST25</em> ngược ra Miền Bắc bán giá <span class=\"hl-mint\">7 💰 Xu</span>!"
                 ]
             }
         };
@@ -16208,7 +16243,8 @@ class GoldenJourneyGame {
             const cleanUrl = String(m.photoSourceUrl).trim();
             citeLines.push(`🔗 Trang nguồn gốc: <a href="${cleanUrl}" target="_blank" rel="noopener noreferrer" class="atlas-lb-source-link">${cleanUrl} ↗</a>`);
         }
-        if (m.articleSourceCite) citeLines.push(`📚 ${m.articleSourceCite}`);
+        const cleanCite = String(m.articleSourceCite || "").trim();
+        if (cleanCite && !/^(undefined|null)$/i.test(cleanCite)) citeLines.push(`📚 ${cleanCite}`);
 
         return `
             <div class="atlas-mon-card">
@@ -16388,10 +16424,10 @@ class GoldenJourneyGame {
 
     getAtlasV4ShortTabName(regionId) {
         const names = {
-            0: "Bắc Bộ",
-            1: "ĐB Sông Hồng",
-            2: "Miền Trung",
-            3: "Tây Nguyên",
+            0: "TD&MN phía Bắc",
+            1: "ĐB sông Hồng",
+            2: "Bắc Trung Bộ",
+            3: "DHNTB & Tây Nguyên",
             4: "Đông Nam Bộ",
             5: "ĐBSCL"
         };
@@ -16417,7 +16453,8 @@ class GoldenJourneyGame {
             const cleanUrl = String(m.photoSourceUrl).trim();
             citeLines.push(`🔗 Trang nguồn gốc: <a href="${cleanUrl}" target="_blank" rel="noopener noreferrer" class="atlas-lb-source-link">${cleanUrl} ↗</a>`);
         }
-        if (m.articleSourceCite) citeLines.push(`📚 ${m.articleSourceCite}`);
+        const cleanCite = String(m.articleSourceCite || "").trim();
+        if (cleanCite && !/^(undefined|null)$/i.test(cleanCite)) citeLines.push(`📚 ${cleanCite}`);
 
         return `
             <div class="atlas-v4-mon-tile">
@@ -16603,34 +16640,34 @@ class GoldenJourneyGame {
 
         const summaryMap = {
             0: {
-                tagline: "Kho báu thủy điện, khoáng sản và chè núi cao phía Bắc",
-                chips: ["⚡ Thủy điện", "⛏️ Than – Apatit", "🍵 Chè Shan Tuyết", "🌲 Lâm sản"],
-                portNote: "Cửa ngõ biển Đông Bắc & trung chuyển khoáng sản"
+                tagline: "Vùng duy nhất không giáp biển — kho báu thủy điện, apatit và chè núi cao",
+                chips: ["⚡ Thủy điện sông Đà", "⛏️ Apatit – Sắt", "🍵 Chè Shan Tuyết", "🌲 Rừng đầu nguồn"],
+                portNote: "Xuất hàng ra biển liên vùng qua cụm Cảng Cái Lân – Hải Phòng"
             },
             1: {
-                tagline: "Cái nôi văn minh lúa nước, trung tâm kinh tế – công nghiệp Bắc Bộ",
-                chips: ["🌾 Lúa gạo", "🏭 Công nghiệp", "🚢 Cảng biển lớn", "🏺 Gốm – Lụa"],
-                portNote: "Cảng cửa ngõ quốc tế lớn nhất miền Bắc"
+                tagline: "Châu thổ văn minh lúa nước, bể than Quảng Ninh và trung tâm công nghệ cao phía Bắc",
+                chips: ["🌾 Lúa & Vụ Đông", "⛏️ Than Quảng Ninh", "🏭 Công nghệ cao", "🏺 Gốm – Lụa"],
+                portNote: "Cụm cảng cửa ngõ quốc tế lớn nhất miền Bắc (Hải Phòng – Cái Lân)"
             },
             2: {
-                tagline: "Hành lang kinh tế biển, cảng nước sâu và chuỗi di sản cố đô",
-                chips: ["🐟 Thủy sản", "🏖️ Du lịch biển", "⚓ Cảng nước sâu", "🌲 Lâm sản"],
-                portNote: "Cửa ngõ hành lang kinh tế Đông – Tây miền Trung"
+                tagline: "Dải đất lát cắt Tây – Đông 100% giáp biển, giàu di sản cố đô và hang động",
+                chips: ["⛰️ Lát cắt Tây–Đông", "⛏️ Sắt Thạch Khê", "⚓ Cảng Chân Mây", "🏛️ Di sản Huế – Phong Nha"],
+                portNote: "Cảng nước sâu cửa ngõ hành lang kinh tế Đông – Tây Bắc Trung Bộ"
             },
             3: {
-                tagline: "Thủ phủ cà phê, cao su, hồ tiêu và bô-xít trên đất đỏ badan",
-                chips: ["☕ Cà phê", "⛏️ Bô-xít", "🌲 Gỗ quý", "🌶️ Hồ tiêu"],
-                portNote: "Cửa ngõ xuất khẩu nông – khoáng sản Tây Nguyên"
+                tagline: "Hội tụ cao nguyên cà phê – bô-xít, cảng nước sâu và quần đảo Hoàng Sa – Trường Sa",
+                chips: ["☕ Cà phê – Hồ tiêu", "⛏️ Bô-xít lớn nhất", "⚓ Cảng nước sâu", "🏝️ Hoàng Sa – Trường Sa"],
+                portNote: "Cảng nước sâu nối QL19 cùng cụm Tiên Sa – Vân Phong"
             },
             4: {
-                tagline: "Đầu tàu công nghiệp, thương cảng quốc tế và thu hút FDI số 1",
-                chips: ["🏭 Công nghiệp", "🛢️ Dầu khí", "🚢 Cảng FDI", "🌳 Cao su"],
+                tagline: "Đầu tàu kinh tế năng động nhất nước, dầu khí thềm lục địa và thủ phủ cao su",
+                chips: ["🏭 Công nghiệp & FDI", "🛢️ Dầu khí TP. HCM", "🚢 Cảng Cái Mép", "🌳 Cao su Đồng Nai"],
                 portNote: "Cảng nước sâu quốc tế • Vùng Tự Do (Thuế 0 Xu)"
             },
             5: {
                 tagline: "Vựa lúa gạo, thủy sản và trái cây nhiệt đới lớn nhất Việt Nam",
-                chips: ["🌾 Lúa gạo", "🦐 Thủy sản", "🥭 Trái cây", "🥥 Dừa miền Tây"],
-                portNote: "Trung tâm xuất khẩu nông sản Đồng bằng sông Cửu Long"
+                chips: ["🌾 Vựa lúa ST25", "🦐 Thủy sản số 1", "🥭 Trái cây nhiệt đới", "🛶 Chợ nổi Cái Răng"],
+                portNote: "Trung tâm xuất khẩu nông – thủy sản Đồng bằng sông Cửu Long"
             }
         };
         const sum = summaryMap[r.id] || {
@@ -16674,7 +16711,7 @@ class GoldenJourneyGame {
                     <div class="atlas-v5-label">⚓ Cảng &amp; Di tích nổi bật</div>
                     <ul class="atlas-v5-highlights">
                         <li><strong>⚓ ${meta.portName}:</strong> ${sum.portNote}</li>
-                        ${highlightMons.map(m => `<li><strong>🏛️ ${m.name}</strong> (${m.province}) — Di tích Cấp ${m.tier}</li>`).join("")}
+                        ${highlightMons.map(m => `<li><strong>🏛️ ${m.name || ""}</strong>${m.province ? ` (${m.province})` : ""}</li>`).join("")}
                     </ul>
                 </div>
 
@@ -16777,6 +16814,7 @@ class GoldenJourneyGame {
             </div>
 
             <div class="rule-footer-nav atlas-footer-nav">
+                <div class="atlas-footer-source">📚 Căn cứ: Chương trình GDPT 2018 môn Địa lí (Thông tư 17/2025/TT-BGDĐT) &amp; Quy hoạch 6 vùng kinh tế – 34 tỉnh, thành Việt Nam (2025–2026).</div>
                 <button type="button" class="btn-primary-gold" onclick="window.GAME.closeModal()">
                     ⚓ Đóng Cẩm Nang
                 </button>
@@ -17123,7 +17161,7 @@ class GoldenJourneyGame {
                 <details class="rule-accordion">
                     <summary>💡 Chi tiết 6 Vùng Kinh Tế &amp; Thương Quyền 5+1</summary>
                     <div class="rule-accordion-body">
-                        <div>• <strong>Thương Quyền 5+1:</strong> Đầu trận chia ngẫu nhiên 5 vùng (Cái Lân, Hải Phòng, Tiên Sa, Quy Nhơn, Cần Thơ) cho 5 tàu; riêng <strong>Đông Nam Bộ (Cái Mép)</strong> luôn là <span class="hl-mint">Vùng Tự Do (Thuế 0 Xu)</span>.</div>
+                        <div>• <strong>Thương Quyền 5+1:</strong> Đầu trận chia ngẫu nhiên 5 vùng (Cái Lân, Hải Phòng, Chân Mây, Quy Nhơn, Cần Thơ) cho 5 tàu; riêng <strong>Đông Nam Bộ (Cái Mép)</strong> luôn là <span class="hl-mint">Vùng Tự Do (Thuế 0 Xu)</span>.</div>
                         <div>• <strong>Lãi buôn Đặc sản xuyên Việt:</strong> Mua <span class="hl-gold">2 💰</span> → cách 1 vùng bán <span class="hl-mint">3 💰 (+1)</span> • cách 2 vùng <span class="hl-mint">5 💰 (+3)</span> • ≥ 3 vùng <span class="hl-mint">7 💰 (+5)</span>!</div>
                         <div>• <strong>Khai thác Mỏ (1 AP):</strong> Đúng <span class="hl-mint">+2 tài nguyên</span> / Sai <span class="hl-gold">+1 tài nguyên</span> (hồi: Lúa 2v, Gỗ 3v, Sắt 4v).</div>
                     </div>
@@ -18185,7 +18223,7 @@ class GoldenJourneyGame {
 
     announcePortKeyAndInsuranceNews(tagLabel = "Tin Cảng") {
         if (!this.portInventories || this.isTutorial) return;
-        const shortNames = ["Cái Lân", "Hải Phòng", "Tiên Sa", "Quy Nhơn", "Cái Mép", "Cần Thơ"];
+        const shortNames = ["Cái Lân", "Hải Phòng", "Chân Mây", "Quy Nhơn", "Cái Mép", "Cần Thơ"];
         const keyParts = [];
         const insParts = [];
         const sigParts = [];
@@ -18250,7 +18288,7 @@ class GoldenJourneyGame {
             .replace(/(Bảo Hiểm Hàng Hải(?: Quốc Tế)?|15 Vàng)/gi, '<span class="log-hl-ins">$1</span>')
             .replace(/(Chìa Khóa|Key\s*[123])/gi, '<span class="log-hl-key">$1</span>')
             .replace(/(Siêu Bão|Giông Bão)/gi, '<span class="log-hl-storm">$1</span>')
-            .replace(/(Cái Lân|Hải Phòng|Tiên Sa|Quy Nhơn|Cái Mép|Cần Thơ)/g, '<span class="log-hl-port">$1</span>');
+            .replace(/(Cái Lân|Hải Phòng|Chân Mây|Tiên Sa|Quy Nhơn|Cái Mép|Cần Thơ)/g, '<span class="log-hl-port">$1</span>');
         item.className = `log-entry${catClass}`;
         item.innerHTML = `<span class="log-turn">[V${roundLabel}]</span> ${formattedMsg}`;
         logBox.prepend(item);
@@ -20239,7 +20277,7 @@ class GoldenJourneyGame {
         const listEl = document.getElementById("mob-news-pop-list");
         if (!pinnedEl || !listEl) return;
 
-        const shortNames = ["Cái Lân", "Hải Phòng", "Tiên Sa", "Quy Nhơn", "Cái Mép", "Cần Thơ"];
+        const shortNames = ["Cái Lân", "Hải Phòng", "Chân Mây", "Quy Nhơn", "Cái Mép", "Cần Thơ"];
         const keyPorts = [];
         const insPorts = [];
         if (this.portInventories) {
@@ -20286,7 +20324,7 @@ class GoldenJourneyGame {
         if (!banner || !textEl) return;
         const clean = String(plainText || "").trim();
         if (!clean) return;
-        const portMatch = clean.match(/(Cái Lân|Hải Phòng|Tiên Sa|Quy Nhơn|Cái Mép|Cần Thơ)/);
+        const portMatch = clean.match(/(Cái Lân|Hải Phòng|Chân Mây|Tiên Sa|Quy Nhơn|Cái Mép|Cần Thơ)/);
         this._mobEventToastPortName = portMatch ? portMatch[1] : null;
         textEl.textContent = clean.length > 110 ? (clean.slice(0, 107) + "...") : clean;
         banner.classList.remove("hidden", "is-fading");
@@ -20357,7 +20395,7 @@ class GoldenJourneyGame {
         const listEl = document.getElementById("mob-news-log-list");
         if (!pinnedEl || !listEl) return;
 
-        const shortNames = ["Cái Lân", "Hải Phòng", "Tiên Sa", "Quy Nhơn", "Cái Mép", "Cần Thơ"];
+        const shortNames = ["Cái Lân", "Hải Phòng", "Chân Mây", "Quy Nhơn", "Cái Mép", "Cần Thơ"];
         const keyPorts = [];
         const insPorts = [];
         if (this.portInventories) {

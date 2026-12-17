@@ -5935,45 +5935,47 @@ class World3D {
 
     // ========================================================================
     // HIGH-RESOLUTION VIETNAM S-CURVE LAND PROFILE (29 ROWS: r = -14 .. +14)
-    // Exact cartographic silhouette of Vietnam with all 6 Economic Regions:
-    //  - Wide Northern Fan (Đông Bắc – Tây Bắc & Đồng Bằng Sông Hồng)
-    //  - Narrow Central Waist (Khúc Ruột Miền Trung, Thanh Hóa -> Hải Vân)
-    //  - Eastern Bulge (Quảng Nam – Quy Nhơn – Phú Yên & Tây Nguyên)
-    //  - Southern Taper & Mekong Peninsula (Đông Nam Bộ & Mũi Cà Mau)
+    // Exact cartographic silhouette of Vietnam with 6 Economic Regions (2025–2026):
+    //  0: Trung du và miền núi phía Bắc (9 inland provinces — no coastline)
+    //  1: Đồng bằng sông Hồng (6 provinces/cities incl. Quảng Ninh)
+    //  2: Bắc Trung Bộ (Thanh Hóa -> TP. Huế, ends at Hải Vân Pass)
+    //  3: Duyên hải Nam Trung Bộ và Tây Nguyên (Đà Nẵng -> Lâm Đồng, unified)
+    //  4: Đông Nam Bộ (TP. Hồ Chí Minh, Đồng Nai, Tây Ninh)
+    //  5: Đồng bằng sông Cửu Long (TP. Cần Thơ, Đồng Tháp, Vĩnh Long, An Giang, Cà Mau)
     // ========================================================================
     getVietnamLandRowSpec(r) {
         const table = {
-            "-14": { minCol: -2, maxCol: 2,  getReg: () => 0 }, // Hà Giang - Cao Bằng
-            "-13": { minCol: -4, maxCol: 3,  getReg: () => 0 }, // Lào Cai - Lạng Sơn
-            "-12": { minCol: -5, maxCol: 3,  getReg: () => 0 }, // Điện Biên - Yên Bái - Quảng Ninh
-            "-11": { minCol: -5, maxCol: 2,  getReg: (c) => (c >= -1 ? 1 : 0) }, // Sơn La - Phú Thọ - Bắc Ninh
-            "-10": { minCol: -5, maxCol: 2,  getReg: (c) => (c >= -2 ? 1 : 0) }, // Hòa Bình - Hà Nội - Hải Phòng
-            "-9":  { minCol: -4, maxCol: 1,  getReg: (c) => (c >= -3 ? 1 : 0) }, // Hưng Yên - Thái Bình - Nam Định
-            "-8":  { minCol: -4, maxCol: 0,  getReg: () => 1 }, // Ninh Bình - Tam Điệp (Filled solid delta)
+            "-14": { minCol: -2, maxCol: 2,  getReg: () => 0 }, // Tuyên Quang – Cao Bằng – Lạng Sơn
+            "-13": { minCol: -4, maxCol: 3,  getReg: () => 0 }, // Lào Cai – Tuyên Quang – Cao Bằng – Lạng Sơn
+            "-12": { minCol: -5, maxCol: 3,  getReg: (c) => (c >= 1 ? 1 : 0) }, // Điện Biên – Lào Cai – Thái Nguyên | Quảng Ninh (ĐBSH)
+            "-11": { minCol: -5, maxCol: 2,  getReg: (c) => (c >= -1 ? 1 : 0) }, // Sơn La – Phú Thọ | Bắc Ninh – Quảng Ninh – Hải Phòng
+            "-10": { minCol: -5, maxCol: 2,  getReg: (c) => (c >= -2 ? 1 : 0) }, // Sơn La – Phú Thọ | Hà Nội – Hưng Yên – Hải Phòng
+            "-9":  { minCol: -4, maxCol: 1,  getReg: (c) => (c >= -3 ? 1 : 0) }, // Phú Thọ | Hưng Yên – Ninh Bình
+            "-8":  { minCol: -4, maxCol: 0,  getReg: () => 1 }, // Ninh Bình
 
             "-7":  { minCol: -5, maxCol: -1, getReg: () => 2 }, // Thanh Hóa
-            "-6":  { minCol: -5, maxCol: -2, getReg: () => 2 }, // Nghệ An (Vinh)
-            "-5":  { minCol: -5, maxCol: -2, getReg: () => 2 }, // Hà Tĩnh (Hoành Sơn)
-            "-4":  { minCol: -4, maxCol: -1, getReg: () => 2 }, // Quảng Bình (Phong Nha)
-            "-3":  { minCol: -3, maxCol: 0,  getReg: () => 2 }, // Quảng Trị - Thừa Thiên Huế
-            "-2":  { minCol: -2, maxCol: 2,  getReg: () => 2 }, // Đà Nẵng - Hội An
+            "-6":  { minCol: -5, maxCol: -2, getReg: () => 2 }, // Nghệ An
+            "-5":  { minCol: -5, maxCol: -2, getReg: () => 2 }, // Hà Tĩnh
+            "-4":  { minCol: -4, maxCol: -1, getReg: () => 2 }, // Quảng Trị (Phong Nha – Kẻ Bàng)
+            "-3":  { minCol: -3, maxCol: 0,  getReg: () => 2 }, // Quảng Trị – TP. Huế (Bắc Đèo Hải Vân)
 
-            "-1":  { minCol: -1, maxCol: 2,  getReg: (c) => (c <= 0 ? 3 : 2) }, // Kon Tum - Quảng Ngãi
-            "0":   { minCol: -1, maxCol: 3,  getReg: (c) => (c <= 1 ? 3 : 2) }, // Gia Lai - Bình Định
-            "1":   { minCol: 0,  maxCol: 4,  getReg: (c) => (c <= 2 ? 3 : 2) }, // Đắk Lắk - Phú Yên (Cực Đông)
-            "2":   { minCol: 0,  maxCol: 4,  getReg: (c) => (c <= 2 ? 3 : 2) }, // Buôn Ma Thuột - Khánh Hòa
-            "3":   { minCol: -1, maxCol: 3,  getReg: (c) => (c <= 1 ? 3 : 2) }, // Đắk Nông - Ninh Thuận
-            "4":   { minCol: -1, maxCol: 2,  getReg: (c) => (c <= 0 ? 3 : 2) }, // Lâm Đồng - Bình Thuận
+            "-2":  { minCol: -2, maxCol: 2,  getReg: () => 3 }, // TP. Đà Nẵng (Hội An – Mỹ Sơn)
+            "-1":  { minCol: -1, maxCol: 2,  getReg: () => 3 }, // Quảng Ngãi
+            "0":   { minCol: -1, maxCol: 3,  getReg: () => 3 }, // Gia Lai (Quy Nhơn)
+            "1":   { minCol: 0,  maxCol: 4,  getReg: () => 3 }, // Đắk Lắk (Cực Đông)
+            "2":   { minCol: 0,  maxCol: 4,  getReg: () => 3 }, // Đắk Lắk – Khánh Hòa
+            "3":   { minCol: -1, maxCol: 3,  getReg: () => 3 }, // Khánh Hòa – Lâm Đồng
+            "4":   { minCol: -1, maxCol: 2,  getReg: () => 3 }, // Lâm Đồng
 
-            "5":   { minCol: -3, maxCol: 1,  getReg: (c) => (c <= 0 ? 4 : 2) }, // Bình Phước - Tây Ninh - Phan Thiết
-            "6":   { minCol: -4, maxCol: 0,  getReg: () => 4 }, // Bình Dương - Đồng Nai - TP.HCM
-            "7":   { minCol: -5, maxCol: 0,  getReg: () => 4 }, // TP.HCM - Bà Rịa Vũng Tàu
+            "5":   { minCol: -3, maxCol: 1,  getReg: (c) => (c <= 0 ? 4 : 3) }, // Đồng Nai – Tây Ninh | Ven biển Lâm Đồng
+            "6":   { minCol: -4, maxCol: 0,  getReg: () => 4 }, // Đồng Nai – TP. Hồ Chí Minh
+            "7":   { minCol: -5, maxCol: 0,  getReg: () => 4 }, // TP. Hồ Chí Minh (Cái Mép – Thị Vải)
 
-            "8":   { minCol: -6, maxCol: -1, getReg: (c) => (c >= -2 ? 4 : 5) }, // Long An - Tiền Giang - Cần Giờ
-            "9":   { minCol: -7, maxCol: -2, getReg: () => 5 }, // Đồng Tháp - Vĩnh Long - Bến Tre
-            "10":  { minCol: -8, maxCol: -2, getReg: () => 5 }, // An Giang - Cần Thơ - Trà Vinh
-            "11":  { minCol: -8, maxCol: -3, getReg: () => 5 }, // Kiên Giang - Hậu Giang - Sóc Trăng
-            "12":  { minCol: -8, maxCol: -4, getReg: () => 5 }, // Bạc Liêu - Bán đảo Cà Mau
+            "8":   { minCol: -6, maxCol: -1, getReg: (c) => (c >= -2 ? 4 : 5) }, // Đồng Tháp | Tây Ninh – Cần Giờ (TP. HCM)
+            "9":   { minCol: -7, maxCol: -2, getReg: () => 5 }, // Đồng Tháp – Vĩnh Long
+            "10":  { minCol: -8, maxCol: -2, getReg: () => 5 }, // An Giang – TP. Cần Thơ – Vĩnh Long
+            "11":  { minCol: -8, maxCol: -3, getReg: () => 5 }, // An Giang – TP. Cần Thơ
+            "12":  { minCol: -8, maxCol: -4, getReg: () => 5 }, // Cà Mau
             "13":  { minCol: -8, maxCol: -5, getReg: () => 5 }, // Cà Mau
             "14":  { minCol: -7, maxCol: -5, getReg: () => 5 }  // Đất Mũi Cà Mau
         };
@@ -5991,29 +5993,30 @@ class World3D {
         this.fairSpawnAnchors = [];
         this.activeNPCTile = null;
 
-        // 5 Balanced Starting Anchorages along the S-Shaped Sea Lane
+        // 6 Balanced Safe Open-Sea Starting Anchorages (1 per Economic Region, 2025–2026)
         const spawnAnchorKeys = new Set([
-            "-10,6", // Anchor 1 (Vịnh Bắc Bộ)
-            "-5,3",  // Anchor 2 (Bắc Trung Bộ)
-            "0,7",   // Anchor 3 (Duyên hải Miền Trung – Tây Nguyên)
-            "6,5",   // Anchor 4 (Đông Nam Bộ)
-            "11,2"   // Anchor 5 (Đồng bằng Sông Cửu Long)
+            "-13,6", // Anchor 0: Cửa ngõ biển Đông Bắc Vịnh Bắc Bộ (TD&MN phía Bắc)
+            "-9,5",  // Anchor 1: Vịnh Bắc Bộ – Hải Phòng & Quảng Ninh (Đồng bằng sông Hồng)
+            "-5,3",  // Anchor 2: Biển Bắc Trung Bộ (Hà Tĩnh – Quảng Trị – TP. Huế)
+            "1,7",   // Anchor 3: Biển Nam Trung Bộ (Gia Lai – Đắk Lắk – Khánh Hòa)
+            "6,5",   // Anchor 4: Cửa biển Cái Mép – TP. Hồ Chí Minh (Đông Nam Bộ)
+            "11,2"   // Anchor 5: Cửa sông Tiền – sông Hậu (Đồng bằng sông Cửu Long)
         ]);
 
         // Special POIs placed in the Coastal & Sea Waters along the 29-row S-Curve
-        // Plus 10 Offshore Resource Nodes ("Tăng thêm các ô khai thác tài nguyên ngoài biển xa đất liền")
+        // All Ports & Monuments sit on navigable coastal/island hexes with >=2 open sea neighbors
         const specialPlacements = {
-            // 1. TRUNG DU & MIỀN NÚI BẮC BỘ (Region 0) — Miền Bắc giàu Sắt, ít Lúa, khan hiếm Gỗ
-            "-14,3":  { terrain: "coast", monumentId: "mon_sapa", regionId: 0, navigable: true },
-            "-13,4":  { terrain: "coast", isPort: true, portName: "Thương Cảng Cái Lân (Quảng Ninh)", regionId: 0, navigable: true },
+            // 1. TRUNG DU VÀ MIỀN NÚI PHÍA BẮC (Region 0) — Vùng duy nhất không giáp biển (cửa ngõ Cái Lân)
+            "-14,4":  { terrain: "coast", monumentId: "mon_sapa", regionId: 0, navigable: true },
+            "-13,4":  { terrain: "coast", isPort: true, portName: "Thương Cảng Cái Lân (Cửa ngõ TD&MN phía Bắc)", regionId: 0, navigable: true },
             "-13,8":  { terrain: "sea", resourceType: "iron", regionId: 0, navigable: true, isOffshore: true },
             "-12,4":  { terrain: "coast", resourceType: "iron", regionId: 0, navigable: true },
             "-12,6":  { terrain: "sea", resourceType: "iron", regionId: 0, navigable: true },
-            "-11,3":  { terrain: "island", monumentId: "mon_halong", regionId: 0, navigable: true },
-            "-11,5":  { terrain: "reef", isReef: true, regionId: 0, navigable: true },
-            "-11,9":  { terrain: "sea", resourceType: "food", regionId: 0, navigable: true, isOffshore: true },
 
-            // 2. ĐỒNG BẰNG SÔNG HỒNG (Region 1) — Cảng Hải Phòng đẩy xuống mép Nam Vùng 1 (cách Cái Lân 6 ô biển)
+            // 2. ĐỒNG BẰNG SÔNG HỒNG (Region 1) — Hà Nội, Hải Phòng, Quảng Ninh, Bắc Ninh, Hưng Yên, Ninh Bình
+            "-11,3":  { terrain: "island", monumentId: "mon_halong", regionId: 1, navigable: true },
+            "-11,5":  { terrain: "reef", isReef: true, regionId: 1, navigable: true },
+            "-11,9":  { terrain: "sea", resourceType: "food", regionId: 1, navigable: true, isOffshore: true },
             "-10,3":  { terrain: "coast", resourceType: "food", regionId: 1, navigable: true },
             "-10,5":  { terrain: "sea", resourceType: "wood", regionId: 1, navigable: true },
             "-9,2":   { terrain: "coast", monumentId: "mon_vanmieu", regionId: 1, navigable: true },
@@ -6022,23 +6025,24 @@ class World3D {
             "-8,1":   { terrain: "coast", isPort: true, portName: "Thương Cảng Hải Phòng", regionId: 1, navigable: true },
             "-8,6":   { terrain: "sea", resourceType: "iron", regionId: 1, navigable: true, isOffshore: true },
 
-            // 3. BẮC TRUNG BỘ & DUYÊN HẢI MIỀN TRUNG (Region 2) — Miền Trung & Tây Nguyên giàu Gỗ, ít Sắt, khan hiếm Lúa
+            // 3. BẮC TRUNG BỘ (Region 2) — Thanh Hóa, Nghệ An, Hà Tĩnh, Quảng Trị, TP. Huế
             "-7,0":   { terrain: "coast", resourceType: "wood", regionId: 2, navigable: true },
             "-6,-1":  { terrain: "coast", resourceType: "wood", regionId: 2, navigable: true },
             "-6,2":   { terrain: "reef", isReef: true, regionId: 2, navigable: true },
             "-6,7":   { terrain: "sea", resourceType: "iron", regionId: 2, navigable: true, isOffshore: true },
+            "-5,-1":  { terrain: "coast", resourceType: "food", regionId: 2, navigable: true },
             "-4,0":   { terrain: "coast", monumentId: "mon_phongnha", regionId: 2, navigable: true },
             "-4,5":   { terrain: "sea", resourceType: "wood", regionId: 2, navigable: true, isOffshore: true },
             "-3,1":   { terrain: "coast", monumentId: "mon_hue", regionId: 2, navigable: true },
-            "-3,3":   { terrain: "reef", isReef: true, regionId: 2, navigable: true },
-            "-2,3":   { terrain: "coast", isPort: true, portName: "Thương Cảng Tiên Sa (Đà Nẵng)", regionId: 2, navigable: true },
-            "-2,8":   { terrain: "archipelago", archipelagoName: "QUẦN ĐẢO HOÀNG SA", archipelagoSub: "TP. Đà Nẵng • Chủ Quyền Việt Nam", regionId: 2, navigable: false },
-            "-1,3":   { terrain: "coast", monumentId: "mon_myson", regionId: 2, navigable: true },
-            "0,4":    { terrain: "coast", resourceType: "food", regionId: 2, navigable: true },
-            "0,5":    { terrain: "reef", isReef: true, regionId: 2, navigable: true },
+            "-3,2":   { terrain: "coast", isPort: true, portName: "Thương Cảng Chân Mây (TP. Huế)", regionId: 2, navigable: true },
+            "-3,4":   { terrain: "reef", isReef: true, regionId: 2, navigable: true },
 
-            // 4. TÂY NGUYÊN & LIÊN KẾT NAM TRUNG BỘ (Region 3)
-            "1,5":    { terrain: "coast", isPort: true, portName: "Thương Cảng Liên Vùng Tây Nguyên – Quy Nhơn", regionId: 3, navigable: true },
+            // 4. DUYÊN HẢI NAM TRUNG BỘ VÀ TÂY NGUYÊN (Region 3) — Đà Nẵng, Quảng Ngãi, Gia Lai, Đắk Lắk, Khánh Hòa, Lâm Đồng
+            "-2,3":   { terrain: "coast", monumentId: "mon_myson", regionId: 3, navigable: true },
+            "-2,8":   { terrain: "archipelago", archipelagoName: "QUẦN ĐẢO HOÀNG SA", archipelagoSub: "TP. Đà Nẵng • Chủ Quyền Việt Nam", regionId: 3, navigable: false },
+            "0,4":    { terrain: "coast", resourceType: "food", regionId: 3, navigable: true },
+            "0,5":    { terrain: "reef", isReef: true, regionId: 3, navigable: true },
+            "1,5":    { terrain: "coast", isPort: true, portName: "Thương Cảng Quy Nhơn (Gia Lai)", regionId: 3, navigable: true },
             "1,9":    { terrain: "sea", resourceType: "wood", regionId: 3, navigable: true, isOffshore: true },
             "2,5":    { terrain: "coast", resourceType: "wood", regionId: 3, navigable: true },
             "2,7":    { terrain: "reef", isReef: true, regionId: 3, navigable: true },
@@ -6046,8 +6050,9 @@ class World3D {
             "3,8":    { terrain: "sea", resourceType: "iron", regionId: 3, navigable: true, isOffshore: true },
             "4,3":    { terrain: "coast", resourceType: "wood", regionId: 3, navigable: true },
             "4,5":    { terrain: "sea", resourceType: "iron", regionId: 3, navigable: true },
+            "8,7":    { terrain: "archipelago", archipelagoName: "QUẦN ĐẢO TRƯỜNG SA", archipelagoSub: "Tỉnh Khánh Hòa • Chủ Quyền Việt Nam", regionId: 3, navigable: false },
 
-            // 5. ĐÔNG NAM BỘ (Region 4) — Miền Nam giàu Lúa, ít Gỗ, khan hiếm Sắt
+            // 5. ĐÔNG NAM BỘ (Region 4) — TP. Hồ Chí Minh, Đồng Nai, Tây Ninh
             "5,2":    { terrain: "coast", resourceType: "wood", regionId: 4, navigable: true },
             "5,4":    { terrain: "reef", isReef: true, regionId: 4, navigable: true },
             "6,1":    { terrain: "coast", isPort: true, portName: "Thương Cảng Quốc Tế Cái Mép – Sài Gòn", regionId: 4, navigable: true },
@@ -6055,9 +6060,8 @@ class World3D {
             "7,1":    { terrain: "coast", monumentId: "mon_bennharong", regionId: 4, navigable: true },
             "7,3":    { terrain: "sea", resourceType: "iron", regionId: 4, navigable: true },
             "8,1":    { terrain: "reef", isReef: true, regionId: 4, navigable: true },
-            "8,7":    { terrain: "archipelago", archipelagoName: "QUẦN ĐẢO TRƯỜNG SA", archipelagoSub: "Tỉnh Khánh Hòa • Chủ Quyền Việt Nam", regionId: 4, navigable: false },
 
-            // 6. ĐỒNG BẰNG SÔNG CỬU LONG (Region 5)
+            // 6. ĐỒNG BẰNG SÔNG CỬU LONG (Region 5) — TP. Cần Thơ, Đồng Tháp, Vĩnh Long, An Giang, Cà Mau
             "9,-1":   { terrain: "coast", resourceType: "food", regionId: 5, navigable: true },
             "9,2":    { terrain: "reef", isReef: true, regionId: 5, navigable: true },
             "10,-1":  { terrain: "coast", monumentId: "mon_cairang", regionId: 5, navigable: true },
@@ -6095,7 +6099,7 @@ class World3D {
                     if (regId === 0) mainTerrain = "mountain";
                     else if (regId === 1) mainTerrain = "delta_land";
                     else if (regId === 2) mainTerrain = (col === rowSpec.minCol && r <= -3) ? "mountain" : "coast_land";
-                    else if (regId === 3) mainTerrain = "highland";
+                    else if (regId === 3) mainTerrain = (col <= rowSpec.maxCol - 1 && r >= -1 && r <= 4) ? "highland" : "coast_land";
                     else if (regId === 4) mainTerrain = "southeast_land";
                     else mainTerrain = "delta_land";
 
@@ -6180,12 +6184,12 @@ class World3D {
     // ------------------------------------------------------------------------
     buildRegionBoundaries3D() {
         const regionColors = [
-            0x22c55e, // 0: Trung du & MN Bắc Bộ (Xanh lá đậm rực)
-            0xfacc15, // 1: Đồng bằng Sông Hồng (Vàng rực)
-            0x38bdf8, // 2: Duyên hải Miền Trung (Xanh lam sáng)
-            0xf97316, // 3: Tây Nguyên (Cam đất đỏ)
+            0x22c55e, // 0: Trung du và miền núi phía Bắc (Xanh lá đậm rực)
+            0xfacc15, // 1: Đồng bằng sông Hồng (Vàng rực)
+            0x38bdf8, // 2: Bắc Trung Bộ (Xanh lam sáng)
+            0xf97316, // 3: Duyên hải Nam Trung Bộ và Tây Nguyên (Cam đất đỏ)
             0xf43f5e, // 4: Đông Nam Bộ (Đỏ hồng năng động)
-            0x84cc16  // 5: Đồng bằng Sông Cửu Long (Xanh cốm tươi)
+            0x84cc16  // 5: Đồng bằng sông Cửu Long (Xanh cốm tươi)
         ];
 
         // Axial neighbor directions for pointy-top hexes:
@@ -6535,7 +6539,7 @@ class World3D {
         const shortPortMap = {
             0: "Cái Lân",
             1: "Hải Phòng",
-            2: "Tiên Sa",
+            2: "Chân Mây",
             3: "Quy Nhơn",
             4: "Cái Mép",
             5: "Cần Thơ"
@@ -6744,15 +6748,15 @@ class World3D {
             // 6 VIETNAMESE ECONOMIC REGIONS — RICH, WARM, NATURAL TOP TURF COLORS (NO WASH-OUT, NO EMISSIVE)
             const rId = spec.regionId;
             if (rId === 0) {
-                // Vùng 0 (TD&MN Bắc Bộ): Xanh rừng núi trầm (#356b3d) xen mảng xanh rêu (#2b5832), địa hình cao hơn đồng bằng
+                // Vùng 0 (Trung du và miền núi phía Bắc): Xanh rừng núi trầm (#356b3d) xen mảng xanh rêu (#2b5832), địa hình cao hơn đồng bằng
                 height = 0.72 + jitter * 0.22;
                 capColor = new THREE.Color(jitter > 0.45 ? 0x356b3d : 0x2b5832);
             } else if (rId === 1) {
-                // Vùng 1 (ĐB Sông Hồng): Xanh lúa đồng bằng ấm (#6b943a) xen đất phù sa nhẹ (#87993c)
+                // Vùng 1 (Đồng bằng sông Hồng): Xanh lúa đồng bằng ấm (#6b943a) xen đất phù sa nhẹ (#87993c)
                 height = 0.34 + jitter * 0.06;
                 capColor = new THREE.Color(jitter > 0.48 ? 0x6b943a : 0x87993c);
             } else if (rId === 2) {
-                // Vùng 2 (Bắc Trung Bộ & DHMT): Xanh đồi duyên hải (#53844a) chuyển sáng nhẹ về phía biển
+                // Vùng 2 (Bắc Trung Bộ): Xanh đồi duyên hải (#53844a) chuyển sáng nhẹ về phía biển
                 const isMountainEdge = (spec.terrain === "mountain");
                 height = isMountainEdge ? (0.58 + jitter * 0.14) : (0.42 + jitter * 0.09);
                 capColor = new THREE.Color(0x53844a);
@@ -6762,15 +6766,20 @@ class World3D {
                     capColor.lerp(new THREE.Color(0x3b683b), 0.35);
                 }
             } else if (rId === 3) {
-                // Vùng 3 (Tây Nguyên): Đất đỏ Bazan đặc trưng (#8f4a27) xen mảng xanh đồi cà phê (#6e5128), cao nguyên nâng rõ
-                height = 0.62 + jitter * 0.16;
-                capColor = new THREE.Color(jitter > 0.40 ? 0x8f4a27 : 0x6e5128);
+                // Vùng 3 (Duyên hải Nam Trung Bộ và Tây Nguyên): Phối 2 tầng — cao nguyên đất đỏ badan (#8f4a27) phía Tây & duyên hải phía Đông
+                if (spec.terrain === "highland") {
+                    height = 0.62 + jitter * 0.16;
+                    capColor = new THREE.Color(jitter > 0.40 ? 0x8f4a27 : 0x6e5128);
+                } else {
+                    height = 0.40 + jitter * 0.08;
+                    capColor = new THREE.Color(jitter > 0.45 ? 0x759450 : 0x608546);
+                }
             } else if (rId === 4) {
                 // Vùng 4 (Đông Nam Bộ): Xanh ô-liu pha đất xám (#5d803d)
                 height = 0.42 + jitter * 0.08;
                 capColor = new THREE.Color(0x5d803d).offsetHSL(0, 0, (jitter - 0.5) * 0.03);
             } else {
-                // Vùng 5 (ĐB Sông Cửu Long): Xanh miệt vườn phù sa tươi dịu (#4c8c3b)
+                // Vùng 5 (Đồng bằng sông Cửu Long): Xanh miệt vườn phù sa tươi dịu (#4c8c3b)
                 height = 0.32 + jitter * 0.06;
                 capColor = new THREE.Color(0x4c8c3b).offsetHSL(0, 0, (jitter - 0.5) * 0.03);
             }

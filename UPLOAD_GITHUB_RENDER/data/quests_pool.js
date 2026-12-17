@@ -1,5 +1,5 @@
 // ============================================================================
-// THE GOLDEN JOURNEY — PUBLIC & SECRET QUEST POOLS
+// THE GOLDEN JOURNEY — PUBLIC & SECRET QUEST POOLS (2025–2026 STANDARD)
 // ============================================================================
 window.GAME_DATA = window.GAME_DATA || {};
 
@@ -8,7 +8,7 @@ window.GAME_DATA.publicQuestsPool = [
         "id": "pq_ct_steel_wood",
         "title": "Củng Cố Cầu Cảng Cửu Long",
         "portRegionId": 5,
-        "portLabel": "Thương Cảng Cần Thơ – Cửu Long (ĐBSCL)",
+        "portLabel": "Thương Cảng Cần Thơ – Cửu Long (ĐB sông Cửu Long)",
         "req": {
             "iron": 1,
             "wood": 1
@@ -16,13 +16,13 @@ window.GAME_DATA.publicQuestsPool = [
         "reqText": "1 ⛏️ Sắt + 1 🌲 Gỗ",
         "rewardPoints": 3,
         "rewardCoins": 2,
-        "flavor": "Vận chuyển vật liệu gia cố đê bao và cầu cảng vùng sông nước Tây Nam Bộ."
+        "flavor": "Vận chuyển vật liệu gia cố đê bao và cầu cảng vùng sông nước Đồng bằng sông Cửu Long."
     },
     {
         "id": "pq_sg_rice_spec",
         "title": "Tiếp Tế Đô Thị Đông Nam Bộ",
         "portRegionId": 4,
-        "portLabel": "Thương Cảng Cái Mép – Sài Gòn (Đông Nam Bộ)",
+        "portLabel": "Thương Cảng Cái Mép – Sài Gòn (TP. HCM – Đông Nam Bộ)",
         "req": {
             "food": 2,
             "otherSpec": 1
@@ -30,13 +30,13 @@ window.GAME_DATA.publicQuestsPool = [
         "reqText": "2 🌾 Lúa + 1 📦 Đặc sản vùng khác",
         "rewardPoints": 3,
         "rewardCoins": 0,
-        "flavor": "Cung ứng lương thực và đặc sản liên vùng cho đầu tàu kinh tế phía Nam."
+        "flavor": "Cung ứng lương thực và đặc sản liên vùng cho đầu tàu kinh tế Đông Nam Bộ."
     },
     {
         "id": "pq_hp_rice",
-        "title": "Kho Dự Trữ Đồng Bằng Bắc Bộ",
+        "title": "Kho Dự Trữ Đồng Bằng Sông Hồng",
         "portRegionId": 1,
-        "portLabel": "Thương Cảng Hải Phòng (ĐB Sông Hồng)",
+        "portLabel": "Thương Cảng Hải Phòng (Đồng bằng sông Hồng)",
         "req": {
             "food": 2
         },
@@ -47,9 +47,9 @@ window.GAME_DATA.publicQuestsPool = [
     },
     {
         "id": "pq_cl_iron_food",
-        "title": "Hậu Cần Vùng Mỏ Quảng Ninh",
+        "title": "Hậu Cần Liên Vùng Miền Núi Phía Bắc",
         "portRegionId": 0,
-        "portLabel": "Thương Cảng Cái Lân (TD & MN Bắc Bộ)",
+        "portLabel": "Thương Cảng Cái Lân (Cửa ngõ TD&MN phía Bắc)",
         "req": {
             "iron": 1,
             "food": 1
@@ -57,13 +57,13 @@ window.GAME_DATA.publicQuestsPool = [
         "reqText": "1 ⛏️ Sắt + 1 🌾 Lúa",
         "rewardPoints": 2,
         "rewardCoins": 2,
-        "flavor": "Bổ sung vật tư công nghiệp và lương thực cho tuyến cảng nước sâu Đông Bắc."
+        "flavor": "Trung chuyển vật tư luyện kim và lương thực qua cửa ngõ biển Đông Bắc lên vùng Trung du và miền núi phía Bắc."
     },
     {
         "id": "pq_dn_wood_spec",
-        "title": "Giao Thương Hành Lang Miền Trung",
+        "title": "Giao Thương Hành Lang Bắc Trung Bộ",
         "portRegionId": 2,
-        "portLabel": "Thương Cảng Tiên Sa (Đà Nẵng)",
+        "portLabel": "Thương Cảng Chân Mây (TP. Huế – Bắc Trung Bộ)",
         "req": {
             "wood": 2,
             "otherSpec": 1
@@ -71,13 +71,13 @@ window.GAME_DATA.publicQuestsPool = [
         "reqText": "2 🌲 Gỗ + 1 📦 Đặc sản vùng khác",
         "rewardPoints": 3,
         "rewardCoins": 1,
-        "flavor": "Đóng tàu đánh bắt xa bờ và kết nối đặc sản qua cửa ngõ miền Trung."
+        "flavor": "Đóng tàu đánh bắt xa bờ và kết nối đặc sản qua cửa ngõ cảng nước sâu Bắc Trung Bộ."
     },
     {
         "id": "pq_qn_all_res",
-        "title": "Tuyến Hàng Liên Vùng Tây Nguyên",
+        "title": "Tuyến Hàng Cao Nguyên – Biển Đông",
         "portRegionId": 3,
-        "portLabel": "Thương Cảng Quy Nhơn (Tây Nguyên – NTB)",
+        "portLabel": "Thương Cảng Quy Nhơn (Gia Lai – DHNTB & Tây Nguyên)",
         "req": {
             "food": 1,
             "wood": 1,
@@ -86,13 +86,13 @@ window.GAME_DATA.publicQuestsPool = [
         "reqText": "1 🌾 Lúa + 1 🌲 Gỗ + 1 ⛏️ Sắt",
         "rewardPoints": 3,
         "rewardCoins": 2,
-        "flavor": "Tập kết đủ 3 nguồn tài nguyên chiến lược nối biển Đông lên đại ngàn Tây Nguyên."
+        "flavor": "Tập kết đủ 3 nguồn tài nguyên chiến lược theo Quốc lộ 19 kết nối Biển Đông với cao nguyên đất đỏ badan."
     },
     {
         "id": "pq_sg_iron_wood",
         "title": "Mở Rộng Khu Công Nghiệp Cái Mép",
         "portRegionId": 4,
-        "portLabel": "Thương Cảng Cái Mép – Sài Gòn (Đông Nam Bộ)",
+        "portLabel": "Thương Cảng Cái Mép – Sài Gòn (TP. HCM – Đông Nam Bộ)",
         "req": {
             "iron": 1,
             "wood": 2
@@ -100,13 +100,13 @@ window.GAME_DATA.publicQuestsPool = [
         "reqText": "1 ⛏️ Sắt + 2 🌲 Gỗ",
         "rewardPoints": 3,
         "rewardCoins": 1,
-        "flavor": "Cung cấp nguyên liệu xây dựng nhà xưởng và kho bãi xuất khẩu."
+        "flavor": "Cung cấp nguyên liệu xây dựng nhà xưởng và kho bãi xuất khẩu tại TP. Hồ Chí Minh."
     },
     {
         "id": "pq_hp_spec_wood",
         "title": "Hội Chợ Đặc Sản Đất Cảng",
         "portRegionId": 1,
-        "portLabel": "Thương Cảng Hải Phòng (ĐB Sông Hồng)",
+        "portLabel": "Thương Cảng Hải Phòng (Đồng bằng sông Hồng)",
         "req": {
             "wood": 1,
             "otherSpec": 1
@@ -114,26 +114,26 @@ window.GAME_DATA.publicQuestsPool = [
         "reqText": "1 🌲 Gỗ + 1 📦 Đặc sản vùng khác",
         "rewardPoints": 2,
         "rewardCoins": 2,
-        "flavor": "Đưa sản vật vùng miền về trưng bày và xuất khẩu qua cảng Hải Phòng."
+        "flavor": "Đưa sản vật vùng miền về trưng bày và xuất khẩu qua cụm cảng Hải Phòng – Quảng Ninh."
     },
     {
         "id": "pq_dn_iron",
-        "title": "Lắp Đặt Điện Gió Duyên Hải",
+        "title": "Gia Cố Cảng Biển Bắc Trung Bộ",
         "portRegionId": 2,
-        "portLabel": "Thương Cảng Tiên Sa (Đà Nẵng)",
+        "portLabel": "Thương Cảng Chân Mây (TP. Huế – Bắc Trung Bộ)",
         "req": {
             "iron": 2
         },
         "reqText": "2 ⛏️ Sắt",
         "rewardPoints": 3,
         "rewardCoins": 1,
-        "flavor": "Cung cấp thép kết cấu cho các cánh đồng điện gió ven biển miền Trung."
+        "flavor": "Cung cấp thép kết cấu xây dựng cầu cảng và đê chắn sóng vùng Bắc Trung Bộ."
     },
     {
         "id": "pq_ct_food_spec",
-        "title": "Chợ Đầu Mối Nông Sản Miền Tây",
+        "title": "Chợ Đầu Mối Nông Sản Cửu Long",
         "portRegionId": 5,
-        "portLabel": "Thương Cảng Cần Thơ – Cửu Long (ĐBSCL)",
+        "portLabel": "Thương Cảng Cần Thơ – Cửu Long (ĐB sông Cửu Long)",
         "req": {
             "food": 1,
             "otherSpec": 1
@@ -141,26 +141,26 @@ window.GAME_DATA.publicQuestsPool = [
         "reqText": "1 🌾 Lúa + 1 📦 Đặc sản vùng khác",
         "rewardPoints": 2,
         "rewardCoins": 2,
-        "flavor": "Trao đổi đặc sản liên vùng tại trung tâm kinh tế sông nước Cửu Long."
+        "flavor": "Trao đổi đặc sản liên vùng tại trung tâm kinh tế sông nước TP. Cần Thơ."
     },
     {
         "id": "pq_cl_wood_2",
-        "title": "Đóng Đội Tàu Tuần Tra Vịnh Bắc Bộ",
+        "title": "Hậu Cần Đường Thủy Cửa Ngõ Đông Bắc",
         "portRegionId": 0,
-        "portLabel": "Thương Cảng Cái Lân (TD & MN Bắc Bộ)",
+        "portLabel": "Thương Cảng Cái Lân (Cửa ngõ TD&MN phía Bắc)",
         "req": {
             "wood": 2
         },
         "reqText": "2 🌲 Gỗ",
         "rewardPoints": 2,
         "rewardCoins": 2,
-        "flavor": "Bổ sung gỗ quý đóng mới các tàu vận tải biển tại Quảng Ninh."
+        "flavor": "Bổ sung gỗ đóng mới tàu vận tải hàng hóa liên vùng từ cửa ngõ Đông Bắc đi cả nước."
     },
     {
         "id": "pq_qn_spec_food",
-        "title": "Kết Nối Nông Sản Cao Nguyên",
+        "title": "Kết Nối Nông Sản & Điện Gió Nam Trung Bộ",
         "portRegionId": 3,
-        "portLabel": "Thương Cảng Quy Nhơn (Tây Nguyên – NTB)",
+        "portLabel": "Thương Cảng Quy Nhơn (Gia Lai – DHNTB & Tây Nguyên)",
         "req": {
             "food": 2,
             "otherSpec": 1
@@ -168,7 +168,7 @@ window.GAME_DATA.publicQuestsPool = [
         "reqText": "2 🌾 Lúa + 1 📦 Đặc sản vùng khác",
         "rewardPoints": 3,
         "rewardCoins": 1,
-        "flavor": "Tiếp tế lương thực và trao đổi đặc sản vùng miền tại cảng Quy Nhơn."
+        "flavor": "Tiếp tế lương thực và trao đổi đặc sản vùng miền tại Cảng Quy Nhơn (Gia Lai)."
     }
 ];
 

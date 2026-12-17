@@ -221,6 +221,33 @@ function pushSystemChatMessage(room, text) {
     });
 }
 
+const MAX_PLAYERS = 5;
+
+function enforceRoomSeatLimit(room) {
+    if (!room || !Array.isArray(room.seats)) return false;
+    let changed = false;
+    while (room.seats.length > MAX_PLAYERS) {
+        let dropIdx = -1;
+        for (let i = room.seats.length - 1; i >= 0; i--) {
+            if (!room.seats[i] || room.seats[i].type === "empty") { dropIdx = i; break; }
+        }
+        if (dropIdx === -1) {
+            for (let i = room.seats.length - 1; i >= 0; i--) {
+                if (room.seats[i] && room.seats[i].type === "ai") { dropIdx = i; break; }
+            }
+        }
+        if (dropIdx === -1) dropIdx = room.seats.length - 1;
+        room.seats.splice(dropIdx, 1);
+        changed = true;
+    }
+    if (changed) {
+        room.seats.forEach((seat, idx) => {
+            if (seat) seat.seatIndex = idx;
+        });
+    }
+    return changed;
+}
+
 function loadRoomsFromDisk() {
     try {
         if (fs.existsSync(ROOMS_DB_FILE)) {
@@ -230,6 +257,7 @@ function loadRoomsFromDisk() {
                 const now = Date.now();
                 arr.forEach(r => {
                     if (r && r.code && (now - (r.updatedAt || 0) < 12 * 3600 * 1000)) {
+                        enforceRoomSeatLimit(r);
                         rooms.set(r.code, r);
                     }
                 });
@@ -270,10 +298,10 @@ function normalizeCode(raw) {
 
 const DEFAULT_ARCHETYPES = [
     { name: "Hải Đội Hồng Hà", vesselTitle: "Tàu Bạch Đằng", color: "#ff2424" },
-    { name: "Hải Đội Hạ Long", vesselTitle: "Tàu Vịnh Hạ Long", color: "#00e676" },
-    { name: "Hải Đội Trường Sơn", vesselTitle: "Tàu Tiên Sa", color: "#00b0ff" },
-    { name: "Hải Đội Cửu Long", vesselTitle: "Tàu Tây Đô", color: "#ffea00" },
-    { name: "Hải Đội Sài Gòn", vesselTitle: "Tàu Viễn Hải Sài Gòn", color: "#e040fb" }
+    { name: "Hải Đội Sông Đà", vesselTitle: "Tàu Sông Đà", color: "#00e676" },
+    { name: "Hải Đội Trường Sơn", vesselTitle: "Tàu Hương Giang", color: "#00b0ff" },
+    { name: "Hải Đội Biển Đông – Đại Ngàn", vesselTitle: "Tàu Đại Ngàn – Biển Đông", color: "#ffea00" },
+    { name: "Hải Đội Cửu Long", vesselTitle: "Tàu Cửu Long", color: "#e040fb" }
 ];
 
 function parseBody(req) {
@@ -289,9 +317,11 @@ function parseBody(req) {
 
 function sanitizeRoom(room) {
     if (!room) return null;
+    enforceRoomSeatLimit(room);
     const { password, ...safeRoom } = room;
     return {
         ...safeRoom,
+        maxPlayers: MAX_PLAYERS,
         isPrivate: Boolean(room.isPrivate)
     };
 }
@@ -1137,7 +1167,7 @@ http.createServer(async (req, res) => {
         }
 
         const now = Date.now();
-        const seats = DEFAULT_ARCHETYPES.map((arch, idx) => ({
+        const seats = DEFAULT_ARCHETYPES.slice(0, MAX_PLAYERS).map((arch, idx) => ({
             seatIndex: idx,
             name: idx === 0 ? hostName : "Đang chờ người chơi...",
             vesselTitle: "🎲 Thuyền Ngẫu Nhiên Khi Vào Trận",
@@ -1264,11 +1294,13 @@ http.createServer(async (req, res) => {
             }
         }
 
+        enforceRoomSeatLimit(room);
+        const activeCount = room.seats.filter(s => s.type === "human" || s.type === "ai").length;
         const targetSeat = room.seats.find(s => s.type === "empty");
-        if (!targetSeat) {
+        if (activeCount >= MAX_PLAYERS || !targetSeat) {
             return sendJSON(res, 400, {
                 ok: false,
-                error: `Phòng [${code}] hiện đã đầy 5/5 vị trí!`
+                error: "Phòng đã đủ 5 thuyền trưởng"
             });
         }
 
@@ -1297,12 +1329,20 @@ http.createServer(async (req, res) => {
         const room = rooms.get(code);
         if (!room) return sendJSON(res, 200, { ok: false, roomClosed: true, error: "Phòng đã đóng!" });
 
+        enforceRoomSeatLimit(room);
         const seatIdx = Number(body.seatIndex);
+        if (!Number.isInteger(seatIdx) || seatIdx < 0 || seatIdx >= MAX_PLAYERS) {
+            return sendJSON(res, 400, { ok: false, error: "Vị trí không hợp lệ!" });
+        }
         const seat = room.seats[seatIdx];
         if (!seat) return sendJSON(res, 400, { ok: false, error: "Vị trí không hợp lệ!" });
 
         const action = body.action;
         if (action === "add_bot") {
+            const activeCount = room.seats.filter(s => s.type === "human" || s.type === "ai").length;
+            if (activeCount >= MAX_PLAYERS || seat.type !== "empty") {
+                return sendJSON(res, 400, { ok: false, error: "Phòng đã đủ 5 thuyền trưởng" });
+            }
             const arch = DEFAULT_ARCHETYPES[seatIdx] || DEFAULT_ARCHETYPES[1];
             seat.type = "ai";
             seat.name = `${arch.name} (Tàu Máy)`;
@@ -1435,11 +1475,18 @@ http.createServer(async (req, res) => {
         const room = rooms.get(code);
         if (!room) return sendJSON(res, 200, { ok: false, roomClosed: true, error: "Phòng đã đóng!" });
 
+        enforceRoomSeatLimit(room);
         const activeSeats = room.seats.filter(s => s.type === "human" || s.type === "ai");
-        if (activeSeats.length < 1) {
+        if (activeSeats.length < 2) {
             return sendJSON(res, 400, {
                 ok: false,
-                error: "Cần tối thiểu 1 người chơi trong phòng để bắt đầu ván đấu!"
+                error: "Cần tối thiểu 2 thuyền trưởng (người hoặc Tàu Máy) để bắt đầu ván đấu!"
+            });
+        }
+        if (activeSeats.length > MAX_PLAYERS) {
+            return sendJSON(res, 400, {
+                ok: false,
+                error: "Phòng chỉ cho phép tối đa 5 thuyền trưởng!"
             });
         }
 
